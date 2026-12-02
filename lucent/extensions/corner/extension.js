@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Lucent Corner: a hot corner for Quick Settings.
 //
-// A small invisible actor sits in the top corner of the primary monitor, on the side where the
-// system menu is. Resting the pointer there opens Quick Settings; clicking toggles it. The actor
-// is tracked chrome, so it is hidden while a fullscreen window covers that monitor.
+// A thin invisible strip lies along the top edge of the primary monitor, above the system menu
+// button and on to the corner. Resting the pointer there opens Quick Settings; clicking toggles it.
+// The strip is tracked chrome, so it is hidden while a fullscreen window covers that monitor.
 //
 // A menu the corner opened is a peek: once the pointer has left the menu (and the corner) for a
 // moment, it closes again. Opened by a click (on the corner or the bar), it stays.
@@ -15,6 +15,8 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 // The pointer is clamped to the screen edge, so a few pixels are enough to catch it.
 const HOTSPOT_SIZE = 2;
+// Without a system menu button to measure, the strip is this wide.
+const FALLBACK_WIDTH = 48;
 // The peek: how often the pointer is looked at, how far outside the menu it may stray, and for
 // how long, before the menu closes.
 const LEAVE_POLL = 60;
@@ -26,6 +28,7 @@ export default class LucentCornerExtension extends Extension {
         this._settings = this.getSettings();
         this._dwellId = 0;
         this._leaveId = 0;
+        this._placeId = 0;
         // One visit to the corner opens the menu once. The visit is used up when the dwell
         // fires and a new one starts when the pointer really leaves.
         this._armed = true;
@@ -61,6 +64,9 @@ export default class LucentCornerExtension extends Extension {
 
         Main.layoutManager.addTopChrome(this._hotspot, {trackFullscreen: true});
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
+        // the strip follows the button as the bar's other items come and go
+        // (on the next idle: not from inside the bar's layout pass)
+        Main.panel.statusArea.quickSettings?.connectObject('notify::allocation', () => this._queuePlace(), this);
         this._place();
     }
 
@@ -68,6 +74,10 @@ export default class LucentCornerExtension extends Extension {
         this._cancelDwell();
         this._stopLeave();
         Main.layoutManager.disconnectObject(this);
+        Main.panel.statusArea.quickSettings?.disconnectObject(this);
+        if (this._placeId)
+            GLib.source_remove(this._placeId);
+        this._placeId = 0;
         Main.layoutManager.removeChrome(this._hotspot);
         this._hotspot.destroy();
         this._hotspot = null;
@@ -78,12 +88,29 @@ export default class LucentCornerExtension extends Extension {
         return Main.panel.statusArea.quickSettings?.menu ?? null;
     }
 
+    _queuePlace() {
+        this._placeId ||= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._placeId = 0;
+            this._place();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
     _place() {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
             return;
         const rtl = Clutter.get_default_text_direction() === Clutter.TextDirection.RTL;
-        this._hotspot.set_position(rtl ? monitor.x : monitor.x + monitor.width - HOTSPOT_SIZE, monitor.y);
+        // from the button's far edge to the screen's edge (the bar may be slid away: x still holds)
+        const button = Main.panel.statusArea.quickSettings;
+        let width = FALLBACK_WIDTH;
+        if (button?.has_allocation() && button.width > 0) {
+            const [x] = button.get_transformed_position();
+            width = rtl ? x + button.width - monitor.x : monitor.x + monitor.width - x;
+        }
+        width = Math.max(HOTSPOT_SIZE, Math.min(Math.round(width), monitor.width));
+        this._hotspot.set_size(width, HOTSPOT_SIZE);
+        this._hotspot.set_position(rtl ? monitor.x : monitor.x + monitor.width - width, monitor.y);
     }
 
     _startDwell() {

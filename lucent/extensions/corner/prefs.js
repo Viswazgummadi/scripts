@@ -10,7 +10,7 @@ export default class LucentCornerPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage();
         const group = new Adw.PreferencesGroup({
             title: _('Hot corner'),
-            description: _('The top corner beside the system menu opens Quick Settings.'),
+            description: _('The top edge above the system menu, and the corner, open Quick Settings.'),
         });
 
         const dwell = new Adw.SpinRow({
