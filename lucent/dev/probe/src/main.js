@@ -148,6 +148,7 @@ export class Probe {
                 case 'close-window': results['close-window'] = this._closeWindow(c.title); break;
                 case 'workspace': results.workspace = this._workspace(c.to); break;
                 case 'switcher': results.switcher = this._switcher(c.show !== false); break;
+                case 'js': results[c.as ?? 'js'] = await this._js(c.code); break;
                 case 'reload':
                     this._write(`done-${id}.json`, {id, errors, results, reloaded: true});
                     GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
@@ -425,10 +426,20 @@ export class Probe {
         return obj.debug(c);
     }
 
+    // Run a snippet of shell JavaScript (development only: the command file is the user's own).
+    // `code` is an async function body; it gets Main, St, Clutter, GLib, Gio, the probe and the
+    // trials, and what it returns is put in the results (as JSON).
+    async _js(code) {
+        const AsyncFunction = (async () => {}).constructor;
+        const fn = new AsyncFunction('Main', 'St', 'Clutter', 'GLib', 'Gio', 'probe', 'trials', 'sleep', code);
+        const out = await fn(Main, St, Clutter, GLib, Gio, this, this._trials, sleep);
+        return out === undefined ? null : JSON.parse(JSON.stringify(out, (k, v) => typeof v === 'bigint' ? Number(v) : v));
+    }
+
     // The actor tree under the first actor with this name, as indented text.
     _tree(name, depth) {
         const find = a => {
-            if (a.name === name)
+            if (a.name === name || (name?.startsWith('.') && a.has_style_class_name?.(name.slice(1))))
                 return a;
             for (const child of a.get_children()) {
                 const hit = find(child);
