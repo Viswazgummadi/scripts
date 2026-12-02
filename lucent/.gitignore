@@ -2,3 +2,6 @@ build/
 dist/
 __pycache__/
 *.swp
+# kept on this machine only: screenshots and working plans
+docs/shots/
+docs/*-PLAN.md

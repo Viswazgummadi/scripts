@@ -5,12 +5,12 @@
 #   ./uninstall -n            show what would be restored, change nothing
 #   ./uninstall --packages    also remove the system packages and Flatpak apps ./install added
 #
-# It reads ~/.local/state/env-setup/saved/ (written by ./install), and:
+# It reads ~/.local/state/goldengate/saved/ (written by ./install), and:
 #   - every file or folder ./install replaced gets its old copy back; what ./install created is removed
 #   - every dconf settings folder ./install loaded into is reset and gets its old contents back
 #   - the "start zsh" block is taken out of ~/.bashrc, and the git delta keys ./install added are unset
 #   - packages are only listed (removed with --packages), because other programs may need them by now
-# The saved state is then kept as ~/.local/state/env-setup/restored-<time>/ in case you want to look at it.
+# The saved state is then kept as ~/.local/state/goldengate/restored-<time>/ in case you want to look at it.
 set -u
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

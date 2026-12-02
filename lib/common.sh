@@ -2,7 +2,7 @@
 #
 # The saved state. Before ./install changes anything in $HOME it records what was there, once:
 #
-#   ~/.local/state/env-setup/saved/
+#   ~/.local/state/goldengate/saved/
 #     manifest        one line per path we touched:  present<TAB>/abs/path   or   absent<TAB>/abs/path
 #                     (mkdir<TAB>/abs/dir: a folder created on the way; removed by ./uninstall only if empty)
 #     files/<path>    a copy of every path that was present (same layout as /, e.g. files/home/you/.zshrc)
@@ -18,7 +18,9 @@
 # machine (nothing is sent anywhere) and is moved to restored-<time>/ once ./uninstall has used it.
 
 ROOT=${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
-STATE_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/env-setup
+STATE_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/goldengate
+# (called env-setup before the repo was named Goldengate)
+[ -d "${STATE_DIR%/*}/env-setup" ] && [ ! -e "$STATE_DIR" ] && mv "${STATE_DIR%/*}/env-setup" "$STATE_DIR"
 SAVE=$STATE_DIR/saved
 BIN=$HOME/.local/bin
 DRY=${DRY:-0}

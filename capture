@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# capture — save THIS machine's current terminal and desktop into the repo, so ./install can recreate it.
+# capture — Goldengate: save THIS machine's current terminal and desktop into the repo, so ./install can recreate it.
 #
-#   ./capture            update terminal/files, desktop/ and lucent/ from this machine
+#   ./capture            update terminal/files and desktop/ from this machine (lucent/ is edited here directly)
 #   then look at `git status` / `git diff`, commit and push.
 #
 # The repo is private, but it is still kept free of personal data, on purpose:
@@ -11,14 +11,11 @@
 #   - no notes, clipboard, bookmarks, browser data, keys or passwords (auto-unlock's length is not taken)
 #   - ~/.zshrc.local IS taken (terminal/files/zshrc.local); keep secrets (tokens, passwords) out of it
 # The bundled archives are written byte-for-byte reproducibly: if nothing changed, git sees no change.
-#
-# LUCENT_SRC (default ~/Projects/lucent): Lucent's own git repo; its committed HEAD is copied into lucent/.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 D=$ROOT/desktop
 T=$ROOT/terminal/files
-LUCENT_SRC=${LUCENT_SRC:-$HOME/Projects/lucent}
 . "$ROOT/lib/common.sh"
 
 # The dconf folders that make up the look. ./install loads these; ./uninstall restores them.
@@ -176,22 +173,6 @@ PY
   if have flatpak; then flatpak list --app --columns=application | sort > "$D/flatpaks.txt"; ok "$(wc -l < "$D/flatpaks.txt") apps"; fi
 else
   warn "no GNOME Shell / dconf here: desktop not captured"
-fi
-
-step "Lucent: $LUCENT_SRC -> lucent/"
-if git -C "$LUCENT_SRC" rev-parse --git-dir >/dev/null 2>&1; then
-  [ -z "$(git -C "$LUCENT_SRC" status --porcelain)" ] || warn "Lucent has uncommitted changes: only its last commit is copied"
-  rm -rf "$ROOT/lucent"; mkdir -p "$ROOT/lucent"
-  git -C "$LUCENT_SRC" archive HEAD | tar -x -C "$ROOT/lucent"
-  rm -rf "$ROOT/lucent/.github"
-  # only what builds and installs it: no screenshots, no working plans
-  rm -rf "$ROOT/lucent/docs/shots" "$ROOT/lucent/docs/"*-PLAN.md
-  sed -i '\#docs/shots#d' "$ROOT/lucent/README.md"
-  # its README tells people to clone Lucent's own repo; here it lives inside this one
-  sed -i 's#^git clone https://github.com/Viswazgummadi/lucent.git$#git clone git@github.com:Viswazgummadi/scripts.git ~/scripts#; s#^cd lucent$#cd ~/scripts/lucent#' "$ROOT/lucent/README.md"
-  ok "Lucent $(git -C "$LUCENT_SRC" rev-parse --short HEAD)"
-else
-  warn "$LUCENT_SRC is not a git repo: lucent/ left as it is"
 fi
 
 step "Done"

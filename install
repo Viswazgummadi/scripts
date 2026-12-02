@@ -6,7 +6,7 @@
 #   ./install desktop         only the GNOME look (themes, icons, extensions, Lucent, settings)
 #
 # Before anything in your home folder is changed, what was there is saved in
-# ~/.local/state/env-setup/saved/ (on this machine only). ./uninstall puts it all back.
+# ~/.local/state/goldengate/saved/ (on this machine only). ./uninstall puts it all back.
 # Running ./install again is safe: the first saved state is kept, never overwritten.
 # The clone stays where it is (./uninstall and ./capture live in it); nothing is deleted.
 #

@@ -1,5 +1,5 @@
 
-# ~/.zshrc — portable terminal setup, installed by ./install of the scripts repo (change it here, then ./capture there).
+# ~/.zshrc — portable terminal setup, installed by ./install of Goldengate, ~/goldengate (change it here, then ./capture there).
 # Machine/project-specific settings go in ~/.zshrc.local (sourced below). Shared accounts: zsh need
 # not be the login shell; nothing here touches ~/.bashrc or ~/.bash_profile.
 

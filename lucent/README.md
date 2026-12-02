@@ -23,8 +23,8 @@ Each one does a single job, has a preferences window, and can be used on its own
 ## Install
 
 ```sh
-git clone git@github.com:Viswazgummadi/scripts.git ~/scripts
-cd ~/scripts/lucent
+git clone git@github.com:Viswazgummadi/goldengate.git ~/goldengate
+cd ~/goldengate/lucent
 ./install.sh            # all six; or: ./install.sh launcher glass
 ```
 

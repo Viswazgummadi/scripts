@@ -1,10 +1,11 @@
-# scripts
+# Goldengate
 
-My terminal and my GNOME desktop, reproducible on any machine (new or existing), and reversible.
+Everything custom on my machines, in one repo: the terminal, the GNOME desktop, and the extensions I build
+(Lucent). `./install` reproduces all of it on any machine (new or existing), and `./uninstall` reverses it.
 
 ```sh
-git clone git@github.com:Viswazgummadi/scripts.git ~/scripts     # private: add this machine's ssh key to GitHub first
-cd ~/scripts
+git clone git@github.com:Viswazgummadi/goldengate.git ~/goldengate     # private: add this machine's ssh key to GitHub first
+cd ~/goldengate
 ./install            # everything; or: ./install terminal   /   ./install desktop
 ```
 
@@ -13,7 +14,7 @@ Then open a new terminal, and log out and back in once (GNOME loads new extensio
 To go back to exactly what you had before:
 
 ```sh
-~/scripts/uninstall          # -n to see what it would do first; --packages also removes what was installed
+~/goldengate/uninstall          # -n to see what it would do first; --packages also removes what was installed
 ```
 
 Keep the clone: `uninstall` and `capture` live in it, and `git pull && ./install` brings updates.
@@ -32,7 +33,7 @@ Options (`./install --help`): `--dry-run`, `--no-sudo`, `--user-local`, `--no-pa
 Before `./install` changes anything in your home folder it saves what was there, on your machine only:
 
 ```
-~/.local/state/env-setup/saved/
+~/.local/state/goldengate/saved/
   manifest      every path it touched: present (a copy is in files/) or absent (it will be removed)
   files/        those copies, at their full path
   dconf/        the settings folders it loaded into, as they were
@@ -41,7 +42,7 @@ Before `./install` changes anything in your home folder it saves what was there,
 
 Running `./install` again later never overwrites that first copy, so `./uninstall` always returns to the machine as it was
 before the first install. `./uninstall` puts every file and setting back, removes what was added, takes the "start zsh"
-block out of `~/.bashrc`, and keeps the used copy as `~/.local/state/env-setup/restored-<time>/`. System packages and
+block out of `~/.bashrc`, and keeps the used copy as `~/.local/state/goldengate/restored-<time>/`. System packages and
 Flatpak apps are only listed unless you pass `--packages` (other programs may rely on them by then).
 
 Auto Unlock is installed but stays off until you set a password length in its preferences.
@@ -49,7 +50,7 @@ Auto Unlock is installed but stays off until you set a password length in its pr
 ## Updating it from my machine
 
 ```sh
-cd ~/scripts && ./capture      # copies this machine's current terminal + desktop + Lucent into the repo
+cd ~/goldengate && ./capture   # copies this machine's current terminal + desktop settings into the repo
 git add -A && git diff --cached --stat && git commit -m "capture: ..." && git push
 ```
 
@@ -70,5 +71,5 @@ install, uninstall, capture     the three commands
 lib/common.sh                   saving / restoring, package managers, output
 terminal/part.sh, files/        the terminal part and its config files
 desktop/part.sh                 the desktop part; the rest of desktop/ is what capture took
-lucent/                         a copy of the Lucent extension suite (its own repo is the source)
+lucent/                         Lucent, my GNOME extensions: the source itself, built by ./install (make check, make install)
 ```
