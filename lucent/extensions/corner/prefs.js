@@ -28,6 +28,13 @@ export default class LucentCornerPreferences extends ExtensionPreferences {
         settings.bind('open-in-overview', overview, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(overview);
 
+        const leave = new Adw.SwitchRow({
+            title: _('Close when the pointer leaves'),
+            subtitle: _('A menu opened from the corner closes once the pointer moves away from it'),
+        });
+        settings.bind('close-on-leave', leave, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(leave);
+
         page.add(group);
         window.add(page);
     }

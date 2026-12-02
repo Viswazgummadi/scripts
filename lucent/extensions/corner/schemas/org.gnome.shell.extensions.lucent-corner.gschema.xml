@@ -12,5 +12,10 @@
       <summary>Also open in the overview</summary>
       <description>Whether the corner reacts while the overview is shown.</description>
     </key>
+    <key name="close-on-leave" type="b">
+      <default>true</default>
+      <summary>Close when the pointer leaves</summary>
+      <description>Whether Quick Settings opened from the corner closes again once the pointer leaves the menu.</description>
+    </key>
   </schema>
 </schemalist>
