@@ -161,7 +161,7 @@ PY
 
   step "Desktop: extension configs and helpers -> desktop/config, desktop/bin"
   rm -rf "$D/config"; mkdir -p "$D/config"
-  for f in lucent-launcher/config.json lucent-shelf/config.json lucent-tiles/layout.json lucent-tiles/quotes.json \
+  for f in lucent-launcher/config.json lucent-shelf/config.json lucent-control/config.json lucent-tiles/layout.json lucent-tiles/quotes.json \
            lockscreen-extras/quotes.json; do
     src=$HOME/.config/$f
     # Lucent Shelf was Lucent Notes: until it has moved its folder, take the old one
