@@ -22,16 +22,17 @@ import {QuickMenuToggle, QuickSlider, QuickToggle} from 'resource:///org/gnome/s
 import {layout as blockLayout, dropIndex} from '../core/blocks.js';
 import {SLIDER_SETTINGS, add, hide, merge, more, moveTo, reset, settingsFor, shown, tileId} from '../core/tiles.js';
 import {GlassBoard} from './board.js';
+import {keepBlurMyShellOff} from './bms.js';
 import {glassParams, ms} from './theme.js';
 
 const SUFFIX = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8);
 
 const WIDTH = 370; // the column, logical px (the mock-up's)
 const PAD = 10; // inside a block
-const GAP = 10; // between blocks
+const GAP = 12; // between blocks (Lucent Shelf's)
 const ROW_GAP = 8;
 const COL_GAP = 8;
-const RADIUS = 24;
+const RADIUS = 28; // Lucent Shelf's
 const BADGE = 22;
 const DRAG_START = 6; // px before a press on a tile in edit mode becomes a drag
 const HOLD_SLOP = 10; // px a held pointer may wander before the hold is off
@@ -146,6 +147,7 @@ export class QuickControl {
         this._setSpans(this._layout, spans);
 
         this._menu.box.add_style_class_name('lc-qs');
+        this._bmsOff = keepBlurMyShellOff(this._menu.box, this._menu.actor);
         // the tiles' lists live beside the box, in the menu's own actor
         this._menu.actor.add_style_class_name('lc-qs-root');
         grid.add_style_class_name('lc-grid');
@@ -239,6 +241,7 @@ export class QuickControl {
         grid.reactive = this._gridReactive;
         grid.remove_style_class_name('lc-grid');
         this._menu.box.remove_style_class_name('lc-qs');
+        this._bmsOff.destroy();
         grid.queue_relayout();
         this._grid = this._menu = this._layout = this._oldLayout = this._placeholder = null;
     }

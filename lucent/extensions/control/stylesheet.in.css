@@ -12,11 +12,12 @@
 
 /* ---- the boards ---------------------------------------------------------------------------------- */
 /* The glass draws its own edge; the shadow's solid base is pulled in where the glass covers it. */
-.lc-shadow { margin: 10px; }
+.lc-shadow { margin: 12px; }
 .lc-ring { -ring-width: 3px; }
 
 /* ---- Quick Settings: the menu itself has no surface, the blocks do -------------------------------- */
-.lucent-control .popup-menu-boxpointer .popup-menu-content.quick-settings.lc-qs {
+/* .lc-qs twice: one class more than Lucent Glass's see-through-menus rule, which otherwise ties */
+.lucent-control .popup-menu-boxpointer .popup-menu-content.quick-settings.lc-qs.lc-qs {
   padding: 0 !important;
   border-radius: 0 !important;
   border: none !important;
@@ -36,7 +37,7 @@
   min-width: 0;
   max-width: 100000px;
   min-height: 60px;
-  border-radius: 20px;
+  border-radius: 18px; /* the block's 28 less its 10 of padding: the corners run parallel */
 }
 .lucent-control .lc-qs.quick-settings .lc-grid .quick-toggle > StBoxLayout {
   padding: 0 10px !important;
@@ -71,35 +72,62 @@
 .lc-badge StIcon { icon-size: 14px; }
 
 /* ---- the clock menu ------------------------------------------------------------------------------- */
-.lucent-control .popup-menu-boxpointer .popup-menu-content.datemenu-popover.lc-date {
+.lucent-control .popup-menu-boxpointer .popup-menu-content.datemenu-popover.lc-date.lc-date {
   padding: 0 !important;
   border-radius: 0 !important;
   border: none !important;
   background: none !important;
   box-shadow: none !important;
 }
-.lucent-control .lc-date.datemenu-popover #calendarArea { padding: 0; spacing: 10px; }
+.lucent-control .lc-date.datemenu-popover #calendarArea { padding: 0; spacing: 12px; }
 .lucent-control .lc-date.datemenu-popover .message-list { border-width: 0 !important; margin: 0 !important; padding: 0; }
 .lucent-control .lc-date.datemenu-popover .datemenu-calendar-column { margin: 0 !important; padding: 12px; spacing: 6px; }
-.lucent-control .lc-date.datemenu-popover .message-view { spacing: 8px; }
-.lucent-control .lc-date.datemenu-popover .message-list .message { margin: 0; border-radius: 20px; }
-.lucent-control .lc-date.datemenu-popover .message-list-controls { margin-top: 8px; padding: 8px 10px 8px 14px; spacing: 10px; }
-.lucent-control .lc-date.datemenu-popover .message-list-clear-button { padding: 7px 16px; font-size: 13px; font-weight: 600; }
-.lc-dnd-box { spacing: 10px; }
-.lc-dnd { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 6px; }
-/* empty: a small card instead of the big bell */
-.lucent-control .lc-date.datemenu-popover .message-list .message-list-placeholder {
+.lucent-control .lc-date.datemenu-popover .message-view,
+.lucent-control .lc-date.datemenu-popover .message-view:ltr,
+.lucent-control .lc-date.datemenu-popover .message-view:rtl { margin: 0 !important; }
+.lucent-control .lc-date.datemenu-popover .message-list .message-view .message { margin: 0 0 12px 0 !important; padding: 10px !important; border-radius: 20px; }
+.lucent-control .lc-date.datemenu-popover .message-list .message-header { padding-right: 4px; }
+/* the two buttons under the list, each on its own glass: Do Not Disturb round, Clear a pill */
+.lucent-control .lc-date.datemenu-popover .message-list-controls { margin: 0 !important; padding: 0 !important; spacing: 12px; }
+.lucent-control .lc-date.datemenu-popover .message-list-controls .message-list-clear-button {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  padding: 18px 0;
 }
-.lucent-control .lc-date.datemenu-popover .message-list .message-list-placeholder > StIcon { icon-size: 0; margin: 0; }
+.lucent-control .lc-date.datemenu-popover .lc-dnd { width: 40px; height: 40px; border-radius: 999px; padding: 0; }
+.lucent-control .lc-date.datemenu-popover .lc-dnd StIcon { icon-size: 16px; }
+/* the calendar block: a hairline under the month, then Today */
+.lucent-control .lc-date.datemenu-popover .datemenu-calendar-column .lc-divider { height: 1px; margin: 2px 8px 0 8px; }
+.lucent-control .lc-date.datemenu-popover .datemenu-displays-box { spacing: 6px; }
+.lc-agenda { padding: 8px 8px 4px 8px; spacing: 6px; }
+.lc-agenda-title { font-size: 12px; font-weight: 700; padding-bottom: 2px; }
+.lc-agenda-row { spacing: 12px; padding: 3px 0; }
+.lc-agenda-bar { width: 3px; min-height: 22px; border-radius: 2px; }
+.lc-agenda-name { font-size: 13px; font-weight: 600; }
+.lc-agenda-time,
+.lc-agenda-more,
+.lc-agenda-empty,
+.lc-agenda-next { font-size: 12px; font-weight: 500; }
+.lc-agenda-next { padding-top: 4px; }
+/* empty: one quiet card over the list's room (above the buttons' row: 40 + the 12 gap) */
+.lucent-control .lc-date.datemenu-popover .message-list .message-list-placeholder {
+  margin: 0 0 52px 0 !important;
+  padding: 0;
+  spacing: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 28px;
+  background-color: transparent !important;
+}
+.lucent-control .lc-date.datemenu-popover .message-list .message-list-placeholder > StIcon { icon-size: 32px; margin: 0; }
 
 /* banners */
 .lucent-control .notification-banner.lc-banner { border-radius: 20px; }
 
 /* @sides */
-.lc-@side .lc-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 14px 40px 0 @{rgba:shadow,0.38}; }
+.lc-@side .lc-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 6px 20px 0 @{rgba:shadow,0.24}; }
 .lc-@side .lc-ring { color: @{rgba:fill,0.9}; }
 
 /* header */
@@ -222,11 +250,71 @@
 .lucent-control.lc-@side .lc-date.datemenu-popover .events-button:hover,
 .lucent-control.lc-@side .lc-date.datemenu-popover .world-clocks-button:hover,
 .lucent-control.lc-@side .lc-date.datemenu-popover .weather-button:hover { background-color: @{rgba:fill,0.06} !important; }
-.lucent-control.lc-@side .lc-date.datemenu-popover .message-list-clear-button { background-color: @{rgba:fill,0.12} !important; color: @{rgba:fill,0.95} !important; }
-.lucent-control.lc-@side .lc-date.datemenu-popover .message-list-clear-button:hover { background-color: @{rgba:fill,0.2} !important; }
-.lucent-control.lc-@side .lc-date.datemenu-popover .message-list .message-list-placeholder { color: @{rgba:fill,0.6}; }
-.lucent-control.lc-@side .lc-dnd { color: @{rgba:fill,0.95}; }
-.lucent-control.lc-@side .lc-dnd:hover { background-color: @{rgba:fill,0.06}; }
+/* the two buttons: the glass is their background */
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list-clear-button {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: @{rgba:fill,0.95} !important;
+}
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list-clear-button:hover,
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list-clear-button:focus { background-color: @{rgba:fill,0.08} !important; }
+/* a card's words: our ink, not the theme's greys */
+.lucent-control.lc-@side .lc-date.datemenu-popover .message .message-header .message-source-title { color: @{rgba:fill,0.78} !important; font-weight: 600; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message .message-header .event-time { color: @{rgba:fill,0.6} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message .message-header .message-source-icon { color: @{rgba:fill,0.78} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message .message-title { color: @{rgba:fill,0.96} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message .message-body { color: @{rgba:fill,0.8} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-group-header .message-group-title { color: @{rgba:fill,0.95} !important; }
+/* a card's ×: only on hover or keyboard focus */
+.lucent-control.lc-@side .lc-date.datemenu-popover .message .message-close-button {
+  color: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+.lucent-control.lc-@side .lc-date.datemenu-popover .message:hover .message-close-button,
+.lucent-control.lc-@side .lc-date.datemenu-popover .message:focus .message-close-button,
+.lucent-control.lc-@side .lc-date.datemenu-popover .message .message-close-button:focus {
+  color: @{rgba:fill,0.95} !important;
+  background-color: @{rgba:fill,0.14} !important;
+}
+.lucent-control.lc-@side .lc-date.datemenu-popover .message .message-close-button:hover {
+  color: @{rgba:fill,1} !important;
+  background-color: @{rgba:fill,0.24} !important;
+}
+/* world clocks and weather (once set up): our ink, not the theme's greys */
+.lucent-control.lc-@side .lc-date.datemenu-popover .weather-header,
+.lucent-control.lc-@side .lc-date.datemenu-popover .world-clocks-header { color: @{rgba:fill,0.72} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .weather-header.location { color: @{rgba:fill,0.6} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .weather-forecast-icon,
+.lucent-control.lc-@side .lc-date.datemenu-popover .weather-forecast-temp,
+.lucent-control.lc-@side .lc-date.datemenu-popover .world-clocks-city,
+.lucent-control.lc-@side .lc-date.datemenu-popover .world-clocks-time { color: @{rgba:fill,0.92} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .weather-forecast-time,
+.lucent-control.lc-@side .lc-date.datemenu-popover .world-clocks-timezone { color: @{rgba:fill,0.6} !important; }
+/* the calendar block's Today (Lucent Shelf's plan) */
+.lucent-control.lc-@side .lc-date.datemenu-popover .lc-divider { background-color: @{rgba:fill,0.12}; }
+.lucent-control.lc-@side .lc-agenda-title { color: @{rgba:fill,0.7}; }
+.lucent-control.lc-@side .lc-agenda-name { color: @{rgba:fill,0.95}; }
+.lucent-control.lc-@side .lc-agenda-time,
+.lucent-control.lc-@side .lc-agenda-more,
+.lucent-control.lc-@side .lc-agenda-empty,
+.lucent-control.lc-@side .lc-agenda-next { color: @{rgba:fill,0.72}; }
+.lucent-control.lc-@side .lc-agenda-bar { background-color: @{rgba:fill,0.35}; }
+.lucent-control.lc-@side .lc-agenda-bar.lc-agenda-bar-lit { background-color: -st-accent-color; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list .message-list-placeholder { color: @{rgba:fill,0.5}; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list .message-list-placeholder > StIcon { color: @{rgba:fill,0.4}; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list .message-list-placeholder > StLabel { color: @{rgba:fill,0.66} !important; }
+/* Do Not Disturb: the glass is its background; on, the disc lights up like a tile's */
+.lucent-control.lc-@side .lc-date.datemenu-popover .lc-dnd { color: @{rgba:fill,0.95}; background-color: transparent; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .lc-dnd:hover { background-color: @{rgba:fill,0.08}; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .lc-dnd:focus { box-shadow: inset 0 0 0 2px st-transparentize(st-lighten(-st-accent-color, 20%), 0.1); }
+.lucent-control.lc-@side .lc-date.datemenu-popover .lc-dnd:checked {
+  background-gradient-direction: vertical;
+  background-gradient-start: st-lighten(-st-accent-color, 14%);
+  background-gradient-end: -st-accent-color;
+  color: @{rgb:on-accent};
+}
 
 /* banners: the glass under them shows through */
 .lucent-control.lc-@side .notification-banner.lc-banner {

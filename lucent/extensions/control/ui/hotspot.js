@@ -3,7 +3,8 @@
 // the name and password are set there, never here. With none saved yet, the tile opens that page.
 //
 // The Wi-Fi card cannot be on a network and run a hotspot at once: while the hotspot is on, the
-// tile says so, and NetworkManager takes the card off the network it was on.
+// tile says so, and NetworkManager takes the card off the network it was on. With Wi-Fi switched
+// off, switching the hotspot on switches Wi-Fi on first; switching it off leaves Wi-Fi as it is.
 // The tile is there only when a Wi-Fi card can run a hotspot.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -38,6 +39,7 @@ class LucentHotspotToggle extends QuickToggle {
         this.connect('destroy', () => {
             this._watched?.disconnectObject(this);
             this._watched = null;
+            this._device()?.disconnectObject(this);
             this._cancel?.cancel();
             this._client?.disconnectObject(this);
             this._client = null;
@@ -124,16 +126,70 @@ class LucentHotspotToggle extends QuickToggle {
             return;
         }
         this._busy = true;
-        this.subtitle = 'Starting…';
-        this._client.activate_connection_async(saved, device, null, null, (c, res) => {
+        this._start(saved, device).catch(e => {
+            if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                return; // the tile went away
+            console.warn(`[lucent-control] hotspot on: ${e.message}`);
+            Main.notifyError('Hotspot', e.message);
+        }).finally(() => {
             this._busy = false;
-            try {
-                c.activate_connection_finish(res);
-            } catch (e) {
-                console.warn(`[lucent-control] hotspot on: ${e.message}`);
-                Main.notifyError('Hotspot', e.message);
-            }
-            this._sync();
+            if (this._client)
+                this._sync();
+        });
+    }
+
+    async _start(saved, device) {
+        if (!this._client.wireless_enabled) {
+            if (!this._client.wireless_hardware_enabled)
+                throw new Error('Wi-Fi is switched off by the hardware switch.');
+            this.subtitle = 'Turning on Wi-Fi…';
+            await new Promise((resolve, reject) => this._client.dbus_set_property(NM.DBUS_PATH, NM.DBUS_INTERFACE,
+                'WirelessEnabled', new GLib.Variant('b', true), 2000, this._cancel, (c, res) => {
+                    try {
+                        resolve(c.dbus_set_property_finish(res));
+                    } catch (e) {
+                        reject(e);
+                    }
+                }));
+            await this._ready(device);
+        }
+        this.subtitle = 'Starting…';
+        await new Promise((resolve, reject) => this._client.activate_connection_async(saved, device, null,
+            this._cancel, (c, res) => {
+                try {
+                    resolve(c.activate_connection_finish(res));
+                } catch (e) {
+                    reject(e);
+                }
+            }));
+    }
+
+    // Wait until the card is up after Wi-Fi was switched on (it cannot take a connection before).
+    _ready(device, timeout = 10000) {
+        const up = () => device.get_state() >= NM.DeviceState.DISCONNECTED;
+        if (up())
+            return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            let timer = 0;
+            const done = error => {
+                device.disconnectObject(this);
+                if (timer)
+                    GLib.source_remove(timer);
+                timer = 0;
+                if (error)
+                    reject(error);
+                else
+                    resolve();
+            };
+            device.connectObject('state-changed', () => {
+                if (up())
+                    done();
+            }, this);
+            timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, timeout, () => {
+                timer = 0;
+                done(new Error('Wi-Fi did not come on in time.'));
+                return GLib.SOURCE_REMOVE;
+            });
         });
     }
 });

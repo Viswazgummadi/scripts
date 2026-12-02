@@ -12,7 +12,7 @@ export const DEFAULTS = {
         'hold: how long (ms) to hold a tile before its Settings page opens. gestures: false turns hold, right-click and Ctrl+click off.',
         'banners: pop-up notifications get the same glass. hideMedia: the clock menu leaves out the media player (Lucent Shelf has one).',
         'theme: "auto" follows the system dark/light style; or "dark" / "light".',
-        'glass.style: "liquid" (clear, with a bright rim) or "frosted". tint 0..1, blur in px, saturation >= 1. Left out: Lucent Shelf\'s glass, tinted at least 0.6 so text stays readable over white windows.',
+        'glass.style: "liquid" (clear, with a bright rim) or "frosted". tint 0..1, blur in px, saturation >= 1. Left out: Lucent Shelf\'s glass, so the menus and the sidebar look the same.',
     ],
     hold: 500,
     gestures: true,
@@ -22,8 +22,6 @@ export const DEFAULTS = {
     animations: true,
 };
 
-// the least tint that keeps text readable over a white window (tested on a bright wallpaper)
-const MENU_TINT = 0.6;
 const GLASS = {style: 'liquid', tint: 0.36, blur: 18, saturation: 1.8, frostedTint: 0.5, frostedBlur: 48};
 
 export const DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'lucent-control']);
@@ -84,11 +82,8 @@ export class Config {
             return false;
         const shelf = tryRead(SHELF);
         const over = file ?? {};
-        // Lucent Shelf's glass, but menus and banners carry text over any window (often a white
-        // one): at least MENU_TINT, unless this file sets its own tint
+        // Lucent Shelf's glass, so the menus and the sidebar are one material
         const glass = {...GLASS, ...(shelf?.glass ?? {}), ...(over.glass ?? {})};
-        if (over.glass?.tint === undefined)
-            glass.tint = Math.max(glass.tint ?? 0, MENU_TINT);
         const before = JSON.stringify([this.v, this.saved]);
         this.v = {...DEFAULTS, ...over, glass};
         delete this.v._help;

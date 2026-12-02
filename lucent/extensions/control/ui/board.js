@@ -84,6 +84,14 @@ class GlassBoard extends St.Widget {
             this._pieces.delete(key);
             changed = true;
         }
+        // later pieces on top (a stack of cards: the front card last)
+        const order = pieces.filter(it => seen.has(it.key)).map(it => this._pieces.get(it.key).actor);
+        const now = this.get_children();
+        if (order.some((actor, i) => now[i] !== actor)) {
+            for (const actor of order)
+                this.set_child_above_sibling(actor, null);
+            changed = true;
+        }
         if (changed)
             this.queue_relayout();
         return changed;
