@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Where each block of the sidebar goes. Pure arithmetic, so the rules are tested (tests/).
 //
-//   room ┌──────────┐  Notes at the top, as tall as their content, up to what the other
-//        │  Notes   │  blocks leave free (then they scroll).
-//        ├── GAP ───┤
-//        │  Player  │  right under the notes, following them as they grow; its own height.
+//   room ┌──────────┐
+//        │          │  The blocks are packed one under the other (Notes, Player, Downloads,
+//        │  Notes   │  GAP between them) and the pack is centred in the room: when a block
+//        ├── GAP ───┤  grows, shrinks, comes or goes, the whole pack re-centres.
+//        │  Player  │
+//        ├── GAP ───┤  Notes are as tall as their content, up to what the other blocks leave
+//        │ Downloads│  free (then they scroll); the others take their own height.
 //        │          │
-//        │          │
-//        │ Downloads│  pinned to the bottom of the room.
 //        └──────────┘
 //
 // A block with nothing to show has height 0 and gets no place (null). When the room is too short
@@ -32,11 +33,17 @@ export function stack(room, sizes, {edge = 'right', width = WIDTH, gap = GAP, no
         player = 0;
     const notesMax = room.height - used();
     const notes = Math.max(min, Math.min(Math.max(0, sizes.notes ?? 0), notesMax));
-    const rect = (y, height) => ({x, y, width: w, height});
+    const total = notes + used();
+    let y = room.y + Math.max(0, Math.floor((room.height - total) / 2));
+    const next = height => {
+        const r = {x, y, width: w, height};
+        y += height + gap;
+        return r;
+    };
     return {
-        notes: rect(room.y, notes),
-        player: player ? rect(room.y + notes + gap, player) : null,
-        downloads: downloads ? rect(room.y + room.height - downloads, downloads) : null,
+        notes: next(notes),
+        player: player ? next(player) : null,
+        downloads: downloads ? next(downloads) : null,
     };
 }
 

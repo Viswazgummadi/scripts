@@ -8,46 +8,61 @@ const room = {x: 12, y: 52, width: 1896, height: 1016};
 const right = room.x + room.width - WIDTH;
 const box = (x, y, height) => ({x, y, width: WIDTH, height});
 
+// centred: the pack's top for a pack this tall
+const top = total => 52 + Math.floor((1016 - total) / 2);
+
 export const tests = {
-    'few tasks: notes as tall as their content, at the top of the room'() {
-        equal(stack(room, {notes: 300}), {notes: box(right, 52, 300), player: null, downloads: null});
+    'few tasks: notes as tall as their content, centred in the room'() {
+        equal(stack(room, {notes: 300}), {notes: box(right, top(300), 300), player: null, downloads: null});
     },
 
     'empty notes keep their minimum'() {
-        equal(stack(room, {notes: 40}).notes.height, NOTES_MIN);
+        equal(stack(room, {notes: 40}).notes, box(right, top(NOTES_MIN), NOTES_MIN));
     },
 
     'many tasks: notes stop at the room and scroll'() {
         equal(stack(room, {notes: 5000}).notes, box(right, 52, 1016));
     },
 
-    'the player follows the notes, a gap below'() {
+    'the player follows the notes, a gap below; the pair is centred'() {
         const s = stack(room, {notes: 300, player: 170});
-        equal(s.player, box(right, 52 + 300 + GAP, 170));
+        const t = top(300 + GAP + 170);
+        equal([s.notes.y, s.player], [t, box(right, t + 300 + GAP, 170)]);
+    },
+
+    'the pack re-centres when the notes grow'() {
+        const a = stack(room, {notes: 300, player: 170});
+        const b = stack(room, {notes: 400, player: 170});
+        equal(b.notes.y, a.notes.y - 50);
+        equal(b.player.y + b.player.height, a.player.y + a.player.height + 50);
     },
 
     'with the player, long notes leave it its room'() {
         const s = stack(room, {notes: 5000, player: 170});
-        equal(s.notes.height, 1016 - 170 - GAP);
+        equal(s.notes, box(right, 52, 1016 - 170 - GAP));
         equal(s.player.y + s.player.height, 52 + 1016);
     },
 
-    'downloads sit at the bottom of the room'() {
+    'downloads come right under the player, no gap left open'() {
         const s = stack(room, {notes: 300, player: 170, downloads: 90});
-        equal(s.downloads, box(right, 52 + 1016 - 90, 90));
-        equal(s.player.y, 52 + 300 + GAP);
+        const t = top(300 + 170 + 90 + 2 * GAP);
+        equal(s.notes.y, t);
+        equal(s.player.y, t + 300 + GAP);
+        equal(s.downloads, box(right, s.player.y + 170 + GAP, 90));
     },
 
     'long notes stop above the player and the downloads'() {
         const s = stack(room, {notes: 5000, player: 170, downloads: 90});
         equal(s.notes.height, 1016 - 170 - 90 - 2 * GAP);
         equal(s.player.y + s.player.height + GAP, s.downloads.y);
+        equal(s.downloads.y + 90, 52 + 1016);
     },
 
     'downloads without a player'() {
         const s = stack(room, {notes: 5000, downloads: 90});
         equal(s.notes.height, 1016 - 90 - GAP);
         equal(s.player, null);
+        equal(s.downloads.y, 52 + 1016 - 90);
     },
 
     'the left edge mirrors the right'() {
@@ -66,12 +81,13 @@ export const tests = {
         s = stack({...tiny, height: 200}, {notes: 500, player: 170, downloads: 90});
         equal([s.notes.height, s.player, s.downloads], [200, null, null]);
         s = stack({...tiny, height: 60}, {notes: 500});
-        equal(s.notes.height, 60);
+        equal(s.notes, {x: 400 - WIDTH, y: 0, width: WIDTH, height: 60});
     },
 
     'union covers every shown block'() {
         const s = stack(room, {notes: 300, player: 170, downloads: 90});
-        equal(union([s.notes, s.player, s.downloads]), box(right, 52, 1016));
+        const t = top(300 + 170 + 90 + 2 * GAP);
+        equal(union([s.notes, s.player, s.downloads]), box(right, t, 300 + 170 + 90 + 2 * GAP));
         equal(union([s.notes, null]), s.notes);
         equal(union([null]), null);
     },
