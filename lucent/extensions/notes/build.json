@@ -1,5 +1,9 @@
 {
   "shared": [
-    "liquid.js"
+    "art.js",
+    "caps.js",
+    "liquid.js",
+    "marquee.js",
+    "mpris.js"
   ]
 }

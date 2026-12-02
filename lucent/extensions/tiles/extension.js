@@ -3,8 +3,6 @@
 //   - system tile: CPU and memory; dissolves into whatever hits its limit
 //   - clock: GNOME's clock; at login, unlock and wake from suspend it turns into a quote for a few
 //     seconds, then dissolves back
-//   - activity tile: what is going on now (a download, the player); hover or click
-//     for every player's controls; hidden when idle
 //   - tray drawer: tray icons behind one arrow; they slide out in the bar on click
 // Tiles resize, appear and move fluidly (tile.js). Placement and look are in the preferences
 // (stored in ~/.config/lucent-tiles/layout.json).
@@ -13,7 +11,6 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {ActivityBlock} from './activityblock.js';
 import {ClockQuote} from './clockquote.js';
 import {DrawerTile} from './drawer.js';
 import {clearAll} from './dissolve.js';
@@ -29,12 +26,8 @@ export default class LucentTilesExtension extends Extension {
         this._events = new EventCache();
 
         this._sys = new SysBlock();
-        this._activity = new ActivityBlock(() => this._layout?.activityWidth ?? 130,
-            () => this._layout?.playerBackground ?? 'art',
-            () => this._layout?.playerOpen ?? {mode: 'both', delay: 150});
         this._drawer = new DrawerTile(() => this._layout?.drawerConfig);
-        this._layout = new Layout({system: this._sys, activity: this._activity, drawer: this._drawer});
-        this._activity.container.hide();
+        this._layout = new Layout({system: this._sys, drawer: this._drawer});
 
         this._clockQuote = new ClockQuote(this._quotes, this._events);
 
@@ -91,8 +84,6 @@ export default class LucentTilesExtension extends Extension {
         clearAll();
         this._sys?.destroy();
         this._sys = null;
-        this._activity?.destroy();
-        this._activity = null;
         this._drawer?.destroy(); // gives every tray icon back
         this._drawer = null;
         this._events?.destroy();

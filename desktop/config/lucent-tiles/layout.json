@@ -3,14 +3,10 @@
     "Saved changes apply immediately.",
     "style: \"tile\" (tight spacing below; highlights come from the shell theme) or \"plain\" (theme spacing too).",
     "gap: px between tiles. hpadding: px of padding inside every top-bar button (GNOME uses 12).",
-    "trayHpadding: px around each tray-drawer icon (default: same as hpadding). activityWidth: px of text in the",
-    "  activity tile (longer text scrolls). resizeMs / revealMs: how long resizing / showing take.",
-    "playerBackground: the player card behind its controls: \"art\" (album art, darkened; One UI),",
-    "  \"blur\" (album art zoomed + blurred) or \"none\".",
-    "playerOpen: how the player popover opens: \"both\" (hover or click), \"hover\" or \"click\".",
-    "  hoverDelayMs: how long the pointer rests on the tile before a hover opens it.",
+    "trayHpadding: px around each tray-drawer icon (default: same as hpadding).",
+    "resizeMs / revealMs: how long resizing / showing take.",
     "Each tile goes either next to another panel item: {\"after\": \"clock\"} / {\"before\": \"clock\"}",
-    "  (items: clock, quickSettings, activities, keyboard, a11y, or another tile: system, activity, drawer),",
+    "  (items: clock, quickSettings, activities, keyboard, a11y, or another tile: system),",
     "  or into a panel box: {\"box\": \"left\" | \"center\" | \"right\", \"index\": 0} (negative index = from the end).",
     "drawer: which panel items hide behind the tray arrow (\"include\", * wildcards; role names such as",
     "  \"appindicator-*\" for tray icons, \"clipboardIndicator\"), which stay on the bar (\"pinned\"),",
@@ -19,10 +15,6 @@
   "style": "tile",
   "gap": 2,
   "hpadding": 8,
-  "activityWidth": 130,
-  "playerBackground": "art",
-  "playerOpen": "both",
-  "hoverDelayMs": 150,
   "resizeMs": 280,
   "revealMs": 320,
   "tiles": {
@@ -30,18 +22,13 @@
       "box": "right",
       "index": 0
     },
-    "activity": {
-      "box": "left",
-      "index": -1
-    },
     "drawer": {
       "before": "quickSettings"
     }
   },
   "drawer": {
     "include": [
-      "appindicator-*",
-      "clipboardIndicator"
+      "appindicator-*"
     ],
     "pinned": [],
     "autoCloseSec": 6

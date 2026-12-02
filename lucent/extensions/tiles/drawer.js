@@ -12,12 +12,14 @@
 // Closes on a second click, or after `autoCloseSec` without the pointer on it and with no icon
 // menu open. An icon asking for attention (SNI "NeedsAttention") puts a dot on the arrow and
 // opens the drawer for a moment. Icons that appear later (an app started after login) are taken
-// in automatically, and the drawer opens briefly so you see where they went. Disabling puts every
-// icon back exactly where it was. State for debugging: ~/.cache/lucent-tiles/drawer.json
+// in automatically, and the drawer opens briefly so you see where they went. A menu opened from the
+// keyboard while the drawer is shut (the clipboard's Super+V) first slides the drawer out, so the menu
+// hangs under its icon. Disabling puts every icon back exactly where it was. State for debugging: ~/.cache/lucent-tiles/drawer.json
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
+import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {mist} from './dissolve.js';
@@ -98,7 +100,7 @@ class DrawerTile extends Tile {
         this.strip = new Strip();
         // the strip lives in a panel box, which can go first when the shell tears the panel down
         this.strip.connect('destroy', () => (this._stripGone = true));
-        this._items = new Map(); // container -> {role, indicator, parent, index, destroyId}
+        this._items = new Map(); // container -> {role, indicator, parent, index, destroyId, menuId}
         this._open = false;
         this._busy = false;
         this._idleMs = 0;
@@ -159,7 +161,8 @@ class DrawerTile extends Tile {
                     c.opacity = 255;
                 this.strip.row.add_child(c);
                 const destroyId = c.connect('destroy', () => this._items.delete(c));
-                this._items.set(c, {role, indicator: ind, parent, index, destroyId});
+                const menuId = ind.menu?.connect?.('open-state-changed', (menu, open) => this._menuOpened(menu, open)) ?? 0;
+                this._items.set(c, {role, indicator: ind, parent, index, destroyId, menuId});
                 // an app started after us: show where its icon went
                 const settled = GLib.get_monotonic_time() - this._startedAt > SETTLE_MS * 1000;
                 if (settled && !mine && !this._open)
@@ -209,9 +212,27 @@ class DrawerTile extends Tile {
 
     _forget(c) {
         const it = this._items.get(c);
-        if (it)
+        if (it) {
             c.disconnect(it.destroyId);
+            if (it.menuId)
+                it.indicator.menu?.disconnect(it.menuId);
+        }
         this._items.delete(c);
+    }
+
+    // An icon's menu opened while the drawer is shut (a keyboard shortcut: its icon is hidden, so
+    // the menu has nothing to hang from): shut it again, slide the drawer out, then open it there.
+    _menuOpened(menu, open) {
+        if (!open || this._open || this._reopening || !this.strip.contains(menu.sourceActor))
+            return; // (a menu set to open at the pointer needs no drawer)
+        menu.close(BoxPointer.PopupAnimation.NONE);
+        this._reopening = true;
+        this.setOpen(true);
+        wait(scaled(timing.revealMs) + 16).then(() => {
+            this._reopening = false;
+            if (this.alive && this._open && !menu.isOpen)
+                menu.open(BoxPointer.PopupAnimation.FULL);
+        });
     }
 
     _release(c) {

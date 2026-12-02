@@ -19,7 +19,7 @@ import St from 'gi://St';
 import {ancestors, block, filterCommands, hasChildren, hiddenSet, indent, isItem, moveSibling, openInside, openPerSection, outdent, place,
     sectionEnd, shortcut, span, subtreeEnd, toggleDone} from '../core/blocks.js';
 import {parseTask, reschedule, retarget} from '../core/tasks.js';
-import {BlockRow} from './row.js';
+import {BlockRow, FullBox} from './row.js';
 import {EASE, SMOOTH, ms} from './theme.js';
 
 const STOP = Clutter.EVENT_STOP;
@@ -61,7 +61,7 @@ export class PageView {
         this._drag = null;
         this._sessionNew = new Set(); // blocks added while editing, removed again if left empty
 
-        this.actor = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class: 'ln-blocks', x_expand: true});
+        this.actor = new FullBox({orientation: Clutter.Orientation.VERTICAL, style_class: 'ln-blocks', x_expand: true});
         this._box = this.actor;
     }
 

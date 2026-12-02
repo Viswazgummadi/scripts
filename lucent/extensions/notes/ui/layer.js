@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Where the panel lives: one actor spanning the screen, above the windows, hidden until asked for.
+// Where the sidebar lives: one actor spanning the screen, above the windows, hidden until asked for.
+// The sidebar itself (ui/column.js) holds the blocks: Notes (ui/panel.js) and the ones under it.
 //
 // It comes out the way an auto-hiding dock does: push the pointer against the chosen edge of the
-// screen (a pressure barrier) and the panel slides in; it slides back once the pointer has left it
-// for a moment. The keyboard shortcut brings it out too, ready to write in.
+// screen (a pressure barrier) and the sidebar slides in; it slides back once the pointer has left
+// it for a moment. The keyboard shortcut brings it out too, ready to write in.
 //
 // Editing ("a session") needs the keyboard, so it holds a modal grab like a menu does: it starts
 // when a press lands on text (or a menu opens) and ends with Escape, a click anywhere outside the
@@ -21,18 +22,21 @@ import {newId, place} from '../core/blocks.js';
 import {EDGES} from '../core/config.js';
 import {msToNextDay} from '../core/dates.js';
 import {TASK_SCOPES, arrive, retarget} from '../core/tasks.js';
+import {Column} from './column.js';
+import {Downloads} from './downloads.js';
 import {Panel} from './panel.js';
+import {Player} from './player.js';
 import {Popover} from './popover.js';
 import {EASE_IN, SMOOTH, isDark, ms} from './theme.js';
 
-const MARGIN = 12; // between the panel and the screen's edge
+const MARGIN = 12; // between the sidebar and the screen's edge
 const SLIDE_EXTRA = 70; // past the edge, so the shadow leaves too
 const EDGE_PRESSURE = 100; // px pushed into the edge within EDGE_WINDOW ms
 const EDGE_WINDOW = 1000;
 const EDGE_POLL = 100; // ms between pointer checks while the panel is out
 const EDGE_LEAVE = 450; // ms the pointer stays away before it slides back
 const DOUBLE_REACH = 8; // px between the two presses of a double click
-const EDGE_REACH = 24; // px around the panel that still count as on it
+const EDGE_REACH = 24; // px around the sidebar that still count as on it
 
 export class Layer {
     constructor({config, store, iface}) {
@@ -57,8 +61,15 @@ export class Layer {
         Main.layoutManager.uiGroup.set_child_above_sibling(this.actor, global.window_group);
         this._syncSize();
 
+        this.column = new Column({layer: this, config});
+        this.actor.add_child(this.column.actor);
+        this._syncSize();
         this.panel = new Panel({layer: this, config});
-        this.actor.add_child(this.panel.actor);
+        this.column.add('notes', this.panel.block, width => this.panel.naturalHeight(width));
+        this.player = new Player({layer: this, config});
+        this.column.add('player', this.player.block, width => this.player.naturalHeight(width));
+        this.downloads = new Downloads({layer: this, config});
+        this.column.add('downloads', this.downloads.block, width => this.downloads.naturalHeight(width));
         this.popover = new Popover(this.actor, config);
 
         // Only reactive actors see events on their way down. The layer is reactive while editing
@@ -78,7 +89,7 @@ export class Layer {
         global.display.connectObject('workareas-changed', () => this._setupEdge(),
             'restacked', () => {
                 if (this.shown)
-                    this.panel.buildGlass();
+                    this.column.buildGlass();
             }, this);
         Main.overview.connectObject('showing', () => this.endSession(), this);
         St.Settings.get().connectObject('notify::high-contrast', () => this.applyTheme(), this);
@@ -111,11 +122,11 @@ export class Layer {
         return global.display.get_monitor_scale(Main.layoutManager.primaryIndex) || 1;
     }
 
-    _monitor() {
+    monitor() {
         return Main.layoutManager.primaryMonitor;
     }
 
-    // The rectangle the panel may use: the work area below the top bar, a margin inside it.
+    // The rectangle the sidebar may use: the work area below the top bar, a margin inside it.
     room() {
         const wa = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
         // below the top bar even if its space is not yet taken out of the work area (at login)
@@ -126,6 +137,7 @@ export class Layer {
 
     _syncSize() {
         this.actor.set_size(global.stage.width, global.stage.height);
+        this.column?.actor.set_size(global.stage.width, global.stage.height);
     }
 
     // Something drawn over the panel for a moment (a block being dragged).
@@ -159,13 +171,13 @@ export class Layer {
     applyTheme() {
         const dark = isDark(this.config.v, this._iface);
         this.actor.set_style_class_name(`ln-layer ${dark ? 'ln-dark' : 'ln-light'}`);
-        this.panel.applyTheme(dark);
+        this.column.applyTheme(dark);
     }
 
     configChanged() {
         this.applyTheme();
         this._useEdge(this._configuredEdge());
-        this.panel.queueResize();
+        this.column.queueResize();
     }
 
     _monitorsChanged() {
@@ -223,9 +235,12 @@ export class Layer {
         const source = global.stage.get_event_actor?.(event) ?? event.get_source?.();
         if (this.popover.isOpen && this.popover.actor.contains(source))
             return Clutter.EVENT_PROPAGATE;
+        // a press off the notes ends the writing; on another block (the player) it then does
+        // what it is for
         if (this._grab && !this.panel.actor.contains(source)) {
+            const onBlock = this.column.contains(source);
             this.endSession({close: false});
-            return Clutter.EVENT_STOP;
+            return onBlock ? Clutter.EVENT_PROPAGATE : Clutter.EVENT_STOP;
         }
         if (this._grab && this.popover.isOpen)
             this.popover.close();
@@ -437,30 +452,20 @@ export class Layer {
         this.panel.addBar.focus();
     }
 
-    // The translation that puts the panel just beyond its edge.
-    _away() {
-        const mon = this._monitor();
-        const a = this.panel.actor;
-        switch (this.edge) {
-        case 'left': return {translation_x: mon.x - (a.x + a.width) - SLIDE_EXTRA, translation_y: 0};
-        case 'top': return {translation_x: 0, translation_y: mon.y - (a.y + a.height) - SLIDE_EXTRA};
-        case 'bottom': return {translation_x: 0, translation_y: mon.y + mon.height - a.y + SLIDE_EXTRA};
-        default: return {translation_x: mon.x + mon.width - a.x + SLIDE_EXTRA, translation_y: 0};
-        }
-    }
-
     _show() {
-        const a = this.panel.actor;
+        const a = this.column.actor;
         const leaving = this.actor.visible; // caught on its way out: turn round from where it is
         a.remove_all_transitions();
         this.shown = true;
         this.actor.show();
+        this.downloads.active = true; // read the folder before the column is placed
         if (!leaving) {
             this.panel.scrollToTop();
-            this.panel.place();
-            a.set({...this._away(), opacity: 0});
+            this.column.place();
+            a.set({...this.column.away(SLIDE_EXTRA), opacity: 0});
         }
-        this.panel.buildGlass();
+        this.column.buildGlass();
+        this.player.active = true;
         this._kickLayout();
         a.ease({translation_x: 0, translation_y: 0, opacity: 255, duration: ms(320, this.config.v), mode: SMOOTH});
     }
@@ -471,12 +476,14 @@ export class Layer {
         this.shown = false;
         this._byEdge = false;
         this._stopPoll();
-        this.panel.actor.ease({...this._away(), opacity: 0, duration: ms(260, this.config.v), mode: EASE_IN,
+        this.column.actor.ease({...this.column.away(SLIDE_EXTRA), opacity: 0, duration: ms(260, this.config.v), mode: EASE_IN,
             onStopped: () => {
                 if (this.shown || !this.actor)
                     return;
                 this.actor.hide();
-                this.panel.glass.teardown();
+                this.column.teardownGlass();
+                this.player.active = false;
+                this.downloads.active = false;
             }});
     }
 
@@ -493,44 +500,33 @@ export class Layer {
         if (!this.shown)
             return;
         // out already: come in again from the new side
-        const a = this.panel.actor;
+        const a = this.column.actor;
         a.remove_all_transitions();
-        this.panel.place();
-        a.set({...this._away(), opacity: 0});
+        this.column.place();
+        a.set({...this.column.away(SLIDE_EXTRA), opacity: 0});
         a.ease({translation_x: 0, translation_y: 0, opacity: 255, duration: ms(320, this.config.v), mode: SMOOTH});
     }
 
-    // A barrier along the chosen edge of the primary monitor; none when another monitor continues
-    // the screen there (the pointer must be free to cross to it). A side edge starts below the top
-    // bar. The top edge is only live above the panel, leaving the corners and the rest of the bar
-    // alone; so is the bottom one.
+    // A barrier along the chosen side of the primary monitor, below the top bar; none when another
+    // monitor continues the screen there (the pointer must be free to cross to it).
     _setupEdge() {
         this._teardownEdge();
-        const mon = this._monitor();
+        const mon = this.monitor();
         if (!mon)
             return;
         const {edge} = this;
         const right = mon.x + mon.width, bottom = mon.y + mon.height;
-        const overlapsX = m => m.x < right && m.x + m.width > mon.x;
         const overlapsY = m => m.y < bottom && m.y + m.height > mon.y;
-        const beyond = {
-            left: m => m.x + m.width === mon.x && overlapsY(m),
-            right: m => m.x === right && overlapsY(m),
-            top: m => m.y + m.height === mon.y && overlapsX(m),
-            bottom: m => m.y === bottom && overlapsX(m),
-        }[edge];
+        const beyond = edge === 'left'
+            ? m => m.x + m.width === mon.x && overlapsY(m)
+            : m => m.x === right && overlapsY(m);
         if (Main.layoutManager.monitors.some(m => m !== mon && beyond(m)))
             return;
         const bar = Main.layoutManager.panelBox;
         const top = mon.y + (bar.visible ? bar.height : 0);
-        const g = this.panel.geometry();
-        const x1 = Math.round(g.x), x2 = Math.round(g.x + g.width);
-        const [line, directions] = {
-            left: [{x1: mon.x, y1: top, x2: mon.x, y2: bottom}, Meta.BarrierDirection.POSITIVE_X],
-            right: [{x1: right, y1: top, x2: right, y2: bottom}, Meta.BarrierDirection.NEGATIVE_X],
-            top: [{x1, y1: mon.y, x2, y2: mon.y}, Meta.BarrierDirection.POSITIVE_Y],
-            bottom: [{x1, y1: bottom, x2, y2: bottom}, Meta.BarrierDirection.NEGATIVE_Y],
-        }[edge];
+        const [line, directions] = edge === 'left'
+            ? [{x1: mon.x, y1: top, x2: mon.x, y2: bottom}, Meta.BarrierDirection.POSITIVE_X]
+            : [{x1: right, y1: top, x2: right, y2: bottom}, Meta.BarrierDirection.NEGATIVE_X];
         const pressure = new PressureBarrier(EDGE_PRESSURE, EDGE_WINDOW, Shell.ActionMode.NORMAL);
         // not while a button is held (a window being dragged to the edge to tile it), nor over a
         // full-screen window (a video, a game)
@@ -581,18 +577,18 @@ export class Layer {
         this._pollId = 0;
     }
 
-    // Has the pointer been off the panel (and off its edge) long enough? Never while a button is
+    // Has the pointer been off the sidebar (and off its edge) long enough? Never while a button is
     // held (the scroll bar being dragged).
     _pointerAway() {
         const [px, py, mods] = global.get_pointer();
-        const a = this.panel.actor;
-        const mon = this._monitor();
+        const a = this.column.bounds ?? {x: 0, y: 0, width: 0, height: 0};
+        const mon = this.monitor();
         const {edge} = this;
-        // the panel, stretched to its edge so the strip between them counts
+        // every block, stretched to the edge so the strip between them counts
         const x1 = edge === 'left' ? mon.x : a.x - EDGE_REACH;
         const x2 = edge === 'right' ? mon.x + mon.width : a.x + a.width + EDGE_REACH;
-        const y1 = edge === 'top' ? mon.y : a.y - EDGE_REACH;
-        const y2 = edge === 'bottom' ? mon.y + mon.height : a.y + a.height + EDGE_REACH;
+        const y1 = a.y - EDGE_REACH;
+        const y2 = a.y + a.height + EDGE_REACH;
         const onPanel = px >= x1 && px <= x2 && py >= y1 && py <= y2;
         const line = this._barrier?.line;
         const onEdge = Boolean(line) && px >= line.x1 - 2 && px <= line.x2 + 2 && py >= line.y1 - 2 && py <= line.y2 + 2;
@@ -616,6 +612,11 @@ export class Layer {
             addBar: this.panel.addBar.text, addBarFocused: this.panel.addBar.focused,
             popover: this.popover.isOpen ? this.popover.count : 0,
             rect: [a.x, a.y, a.width, a.height, a.translation_x, a.translation_y, a.opacity].map(Math.round),
+            column: this.column.blocks.map(b => [b.actor.visible, b.actor.x, b.actor.y, b.actor.width, b.actor.height,
+                b.actor.opacity].map(v => typeof v === 'number' ? Math.round(v) : v)),
+            player: this.player.devState(),
+            downloads: this.downloads.devState(),
+            slide: [this.column.actor.translation_x, this.column.actor.opacity].map(Math.round),
             scroll: this.panel.scrollState,
             sections: this.panel.sections.map(s => ({
                 page: s.scope, shown: s.actor.visible,
@@ -646,8 +647,11 @@ export class Layer {
         Main.overview.disconnectObject(this);
         St.Settings.get().disconnectObject(this);
         this._iface.disconnectObject(this);
-        this.panel.actor.remove_all_transitions();
+        this.column.actor.remove_all_transitions();
         this.panel.destroy();
+        this.player.destroy();
+        this.downloads.destroy();
+        this.column.destroy();
         this.popover.destroy();
         this.actor.destroy();
         this.actor = null;

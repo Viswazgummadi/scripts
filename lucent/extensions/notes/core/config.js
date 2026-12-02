@@ -3,16 +3,17 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-// The pages, in the order the panel shows them, and the screen edges it can come from.
+// The pages, in the order the panel shows them, and the screen sides the sidebar can come from
+// (a column of blocks: "top" and "bottom", from older settings, mean the right side).
 export const PAGES = ['overdue', 'today', 'upcoming', 'someday', 'scratch'];
-export const EDGES = ['left', 'right', 'top', 'bottom'];
+export const EDGES = ['left', 'right'];
 
 export const DEFAULTS = {
     _help: [
         'Lucent Notes settings. Saved changes apply immediately; the preferences window edits this file.',
         'folder: where Notes.md (every page) and Done.md (completed tasks) are kept. "~" is your home folder.',
         'shortcut: brings the notes out with the caret in the line at the top, ready to plan something. A GTK accelerator.',
-        'edge: the screen edge the notes slide in from when the pointer pushes against it: "left", "right", "top" or "bottom".',
+        'edge: the side of the screen the sidebar slides in from when the pointer pushes against it: "left" or "right".',
         'tidy: when a new day starts, completed tasks move to Done.md under the day they were done.',
         'digest: once a day (at the first login, or at midnight) a notification lists what is overdue, due today and coming up.',
         'reminders: a task with a time ("@fri 10:00") notifies at that time, and at its heads-up ("^1h") before.',

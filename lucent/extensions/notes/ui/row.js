@@ -22,12 +22,15 @@ import {EASE, SPRING, icon, ms} from './theme.js';
 export const LEVEL = 32;
 const GAP = 10; // the row's spacing (see the stylesheet)
 
-// A row asks for all of its height, never less. Left to itself a row of plain text has a minimum
-// height of nothing, so a page taller than the panel would have its rows flattened instead of
-// scrolling. (The type name is unique per loaded copy, as in liquid.js.)
-const RowBox = GObject.registerClass({
-    GTypeName: `LucentNotes_RowBox_${GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8)}`,
-}, class RowBox extends St.BoxLayout {
+// A box that asks for all of its height, never less. A scrolled list is laid out at its minimum
+// height once that is taller than the view (St.Viewport), so anything in it with a minimum below
+// its natural height is flattened instead of scrolling: a row of plain text (whose minimum is
+// nothing), or a box with a CSS min-height (St takes that as the minimum, whatever the children
+// need). Used for the rows and for the list of rows. (The type name is unique per loaded copy,
+// as in liquid.js.)
+export const FullBox = GObject.registerClass({
+    GTypeName: `LucentNotes_FullBox_${GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8)}`,
+}, class FullBox extends St.BoxLayout {
     vfunc_get_preferred_height(forWidth) {
         const [, natural] = super.vfunc_get_preferred_height(forWidth);
         return [natural, natural];
@@ -46,7 +49,7 @@ export class BlockRow {
         this._setting = false;
         this._focused = false;
 
-        this.actor = new RowBox({style_class: 'ln-row', x_expand: true, reactive: true, track_hover: true});
+        this.actor = new FullBox({style_class: 'ln-row', x_expand: true, reactive: true, track_hover: true});
         this.actor._lnRow = this;
 
         // the grip: six dots, drawn

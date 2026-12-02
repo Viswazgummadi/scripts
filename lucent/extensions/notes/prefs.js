@@ -88,10 +88,13 @@ export default class LucentNotesPreferences extends ExtensionPreferences {
             return row;
         };
         const comboRow = (path, title, choices, subtitle = null) => {
+            // a value no longer offered (an old setting) shows as the default, which the extension uses
+            const index = value => choices.findIndex(([id]) => id === value);
+            const found = index(store.get(path));
             const row = new Adw.ComboRow({
                 title, subtitle,
                 model: Gtk.StringList.new(choices.map(([, label]) => label)),
-                selected: Math.max(0, choices.findIndex(([id]) => id === store.get(path))),
+                selected: Math.max(0, found >= 0 ? found : index(path.split('.').reduce((o, k) => o?.[k], DEFAULTS))),
             });
             row.connect('notify::selected', () => store.set(path, choices[row.selected][0]));
             return row;
@@ -143,8 +146,7 @@ export default class LucentNotesPreferences extends ExtensionPreferences {
                 _('A task with a time notifies then, and at its heads-up: "@fri 10:00 ^30m"')),
         ]);
         group(general, _('Where'), null, [
-            comboRow('edge', _('Slides in from'), [['left', _('Left edge')], ['right', _('Right edge')], ['top', _('Top edge')],
-                ['bottom', _('Bottom edge')]],
+            comboRow('edge', _('Slides in from'), [['left', _('Left edge')], ['right', _('Right edge')]],
                 _('Push the pointer against that side of the screen, as for a hidden dock. Pick an edge your dock does not use.')),
         ]);
         group(general, _('Shortcut'), _('Brings the notes out with the caret in the line at the top. Escape sends them back.'), [

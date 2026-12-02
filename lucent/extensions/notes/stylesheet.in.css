@@ -108,6 +108,45 @@
 .ln-pop-scroll StScrollBar #trough { background-color: transparent; border: none; }
 .ln-pop-scroll StScrollBar .vhandle { width: 3px; border-radius: 2px; border: none; }
 
+/* ---- the player block (ui/player.js) ----------------------------------------------------------- */
+.ln-player-bg { background-size: cover; }
+.ln-player-box { padding: 14px 16px; spacing: 10px; }
+.ln-player-head { spacing: 12px; }
+.ln-cover { width: 56px; height: 56px; border-radius: 12px; padding: 0; border: none; }
+.ln-cover-img { border-radius: 12px; background-size: cover; }
+.ln-cover-icon { icon-size: 28px; }
+.ln-player-info { spacing: 2px; }
+.ln-player-title { font-size: 15px; font-weight: 700; }
+.ln-player-artist { font-size: 13px; }
+.ln-player-app { font-size: 11px; font-weight: 500; }
+.ln-player-progress { spacing: 10px; }
+.ln-player-time { font-size: 11px; font-feature-settings: "tnum"; }
+.ln-player-time-btn { padding: 0; border-radius: 4px; background-color: transparent; }
+.ln-seek { height: 14px; -barlevel-height: 4px; -slider-handle-radius: 7px; -slider-handle-border-width: 2px; }
+.ln-player-controls { spacing: 14px; }
+.ln-pbtn { padding: 0; margin: 0; border: none; transition-duration: 120ms; }
+.ln-pbtn-side { width: 32px; height: 32px; border-radius: 16px; }
+.ln-pbtn-side StIcon { icon-size: 14px; }
+.ln-pbtn-skip { width: 40px; height: 40px; border-radius: 20px; }
+.ln-pbtn-skip StIcon { icon-size: 16px; }
+.ln-pbtn-play { width: 46px; height: 46px; border-radius: 23px; }
+.ln-pbtn-play StIcon { icon-size: 18px; }
+
+/* the downloads, pinned to the bottom (radius 20, 12/16 inside: the rows' own 4/6 included) */
+.ln-dl { padding: 8px 10px; spacing: 2px; }
+.ln-dl-row { padding: 4px 6px; border-radius: 10px; transition-duration: 120ms; }
+.ln-dl-rowbox { spacing: 7px; }
+.ln-dl-line { spacing: 10px; }
+.ln-dl-icon { icon-size: 15px; }
+.ln-dl-name { font-size: 13px; }
+.ln-dl-meta,
+.ln-dl-show { font-size: 13px; font-feature-settings: "tnum"; }
+.ln-dl-show { font-weight: 600; }
+.ln-dl-tail { spacing: 4px; }
+.ln-dl-track { height: 3px; border-radius: 2px; }
+.ln-dl-glow { border-radius: 2px; }
+.ln-dl-more { font-size: 12px; padding: 2px 6px 4px 6px; }
+
 /* ---- ink -------------------------------------------------------------------------------------- */
 /* @sides */
 .ln-@side .ln-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 18px 48px 0 @{rgba:shadow,0.42}; }
@@ -180,6 +219,32 @@
 .ln-@side .ln-danger .ln-pop-title, .ln-@side .ln-danger .ln-pop-icon { color: @{rgb:danger}; }
 .ln-@side .ln-pop-scroll StScrollBar .vhandle { background-color: @{rgba:fill,0.2}; }
 .ln-@side .ln-scroll StScrollBar .vhandle { background-color: @{rgba:fill,0.18}; }
+/* the player: the art behind it reads as dark or light with the side */
+.ln-@side .ln-cover { box-shadow: 0 6px 16px 0 @{rgba:shadow,0.45}; background-color: @{rgba:fill,0.1}; }
+.ln-@side .ln-cover-icon { color: @{rgba:fill,0.7}; }
+.ln-@side .ln-player-title { color: @{rgba:fill,0.95}; }
+.ln-@side .ln-player-artist { color: @{rgba:fill,0.78}; }
+.ln-@side .ln-player-app,
+.ln-@side .ln-player-time { color: @{rgba:fill,0.72}; }
+.ln-@side .ln-player-time-btn:hover .ln-player-time { color: @{rgba:fill,0.95}; }
+.ln-@side .ln-seek { -barlevel-background-color: @{rgba:fill,0.22}; -barlevel-active-background-color: @{rgb:fill}; }
+.ln-@side .ln-pbtn { color: @{rgba:fill,0.9}; background-color: @{rgba:fill,0.1}; }
+.ln-@side .ln-pbtn:hover { background-color: @{rgba:fill,0.16}; }
+.ln-@side .ln-pbtn:active { background-color: @{rgba:fill,0.22}; }
+.ln-@side .ln-pbtn-side:checked { color: -st-accent-color; }
+.ln-@side .ln-pbtn-play { color: @{rgb:backdrop}; background-color: @{rgb:fill}; }
+.ln-@side .ln-pbtn-play:hover { background-color: @{rgba:fill,0.88}; }
+.ln-@side .ln-pbtn-play:active { background-color: @{rgba:fill,0.76}; }
+.ln-@side .ln-dl-row:hover { background-color: @{rgba:fill,0.06}; }
+.ln-@side .ln-dl-row:active { background-color: @{rgba:fill,0.1}; }
+.ln-@side .ln-dl-icon,
+.ln-@side .ln-dl-name { color: @{rgba:fill,0.95}; }
+.ln-@side .ln-dl-meta { color: @{rgba:fill,0.66}; }
+.ln-@side .ln-dl-show { color: -st-accent-color; }
+.ln-@side .ln-dl-track { background-color: @{rgba:fill,0.14}; }
+.ln-@side .ln-dl-track-done,
+.ln-@side .ln-dl-glow { background-color: -st-accent-color; }
+.ln-@side .ln-dl-more { color: @{rgba:fill,0.6}; }
 /* @end */
 
 .ln-light .ln-pop { border: 1px solid @{rgba:shadow,0.08}; }

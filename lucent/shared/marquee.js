@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Shared by Lucent Tiles and Lucent Notes (copied into each at build time: build.json "shared").
 // Marquee: a fixed-width text strip. Text that fits sits still; text that doesn't scrolls
 // left in a seamless loop like a music player's display: hold 1.5 s, scroll at an even speed,
 // loop around (a second copy follows the first), hold again. The edges fade softly (the left

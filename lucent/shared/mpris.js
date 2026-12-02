@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Shared by Lucent Tiles and Lucent Notes (copied into each at build time: build.json "shared").
 // MPRIS client: tracks every org.mpris.MediaPlayer2.* player on the session bus.
 // Plain D-Bus calls + signal subscriptions so destroy() really cleans everything up.
 //
@@ -162,11 +163,13 @@ export class MprisWatcher {
         });
     }
 
-    // Players worth showing (have a track, playing or paused), most relevant first.
+    // Players worth showing, most relevant first: every open player that has a track, whatever its
+    // state. A paused or stopped one stays until the app itself exits (its bus name goes away), so
+    // Spotify waiting in the tray or a paused browser tab keeps its place.
     get players() {
         const rank = s => ({Playing: 2, Paused: 1}[s.status] ?? 0);
         return [...this._players.values()]
-            .filter(s => s.title && rank(s) > 0)
+            .filter(s => s.title)
             .sort((a, b) => rank(b) - rank(a) || b.usedAt - a.usedAt);
     }
 

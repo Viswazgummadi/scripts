@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Shared by Lucent Tiles and Lucent Notes (copied into each at build time: build.json "shared").
 // Cover art: file:// URLs are used directly; http(s) art (Spotify, browsers) is downloaded once
-// into ~/.cache/lucent-tiles/art/<sha256> and reused.
+// into ~/.cache/lucent/media/art/<sha256> and reused.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Soup from 'gi://Soup?version=3.0';
 
-const DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-tiles', 'art']);
+const DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent', 'media', 'art']);
 let session = null;
 const pending = new Map(); // url -> Promise<path|null>
 

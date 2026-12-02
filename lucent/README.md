@@ -7,15 +7,13 @@ Each one does a single job, has a preferences window, and can be used on its own
 |---|---|
 | **Lucent Launcher** | A keyboard launcher on a sheet of glass: apps, windows, files, calculator, unit and currency conversion, system toggles, timers, definitions, web shortcuts, your own commands. Ranked by what you actually pick. |
 | **Lucent Glass** | Keeps glass readable. Menus, the calendar and notifications get a tint calculated to pass WCAG AA over any window; the top bar gets a light smoke so white text survives a bright wallpaper; Quick Settings and the calendar become glass panels in the manner of a phone's Control Centre: every control on its own card, the screen behind blurred and dimmed. Sits on top of [Blur my Shell](https://github.com/aunetx/blur-my-shell); works without it. |
-| **Lucent Tiles** | Quiet live tiles for the top bar: CPU and memory (red only at a limit); what is going on now (a download, the song playing) with a player card on hover; tray icons tucked behind an arrow; and a short quote in place of the clock at login and wake. |
+| **Lucent Tiles** | Quiet live tiles for the top bar: CPU and memory (red only at a limit); tray icons tucked behind an arrow; and a short quote in place of the clock at login and wake. |
 | **Lucent Dock** | Magnification for Dash to Dock: icons swell under the pointer and their neighbours make room. Everything else stays Dash to Dock's. |
 | **Lucent Dissolve** | A closing window drifts away as fine mist (or retro pixels, or a soft blurred fade) instead of shrinking. |
 | **Lucent Corner** | Rest the pointer in the top corner beside the system menu and Quick Settings opens. |
-| **Lucent Notes** | Plan a task in one line (`@dec 9 plan the demo`) from the notes, the launcher or a terminal, and it comes back on its day: tasks sort themselves into Overdue, Today, Upcoming and Someday, a summary arrives once a day, and a task with a time notifies then. One sheet of liquid glass that slides in from the screen edge you choose, written the way Notion works. Everything is plain Markdown. |
+| **Lucent Notes** | Plan a task in one line (`@dec 9 plan the demo`) from the notes, the launcher or a terminal, and it comes back on its day: tasks sort themselves into Overdue, Today, Upcoming and Someday, a summary arrives once a day, and a task with a time notifies then. A sidebar of liquid-glass blocks that slides in from the screen edge you choose: the notes, written the way Notion works, with the music that is playing and the downloads in progress under them. Everything is plain Markdown. |
 
-![Lucent Launcher](docs/shots/launcher-dark.png)
 
-More pictures are in [docs/shots](docs/shots).
 
 ## Requirements
 
@@ -66,16 +64,23 @@ when you save it.
 
 ### What the tiles read
 
-- `/proc`, for CPU, memory and temperature, and `~/Downloads`, for browser downloads in progress.
-- Media players on the session bus (MPRIS), to show and control what plays.
-- The sound output's level, through `parec`, only while the player card is open and music plays,
-  for the visualiser. Nothing is recorded or kept.
+- `/proc`, for CPU, memory and temperature. Nothing else.
 
 ## Using the notes
 
 Push the pointer against the right side of the screen (the way a hidden dock comes up) and the
 notes slide in; move away and they leave. Overdue, Today, Upcoming, Someday and Scratch are one
 block; Overdue and Someday show only while they hold something.
+
+The notes are the top block of a sidebar. Under them, only while there is something to show:
+
+- **Player**: the music that is playing or paused (Spotify, a browser, any MPRIS player), with its
+  album art behind the glass. Seek by dragging the ring; click the cover to bring up the player.
+- **Downloads**, pinned to the bottom: what the browser is downloading into `~/Downloads`, with its
+  size and speed (browsers do not say the total, so there is no percentage), then "Downloaded · Show"
+  for a few seconds. Click a row to see the file in Files.
+
+The notes grow with their tasks until they reach the blocks below, then scroll.
 
 ### Planning in one line
 
@@ -130,7 +135,8 @@ right edge; the preferences can move it.
 All the pages are in `~/Documents/Notes/Notes.md`, completed tasks in `Done.md` beside it; edit
 them anywhere and the panel follows. The notes are offered on the session bus (for the launcher and
 `note`), and a small summary of today is kept in `~/.cache/lucent-notes/agenda.json` for a lock-screen
-widget to show. Nothing is sent anywhere.
+widget to show. While the sidebar is out it reads the media players on the session bus and the
+names and sizes of partial downloads in `~/Downloads`. Nothing is sent anywhere.
 
 ## How it is built
 

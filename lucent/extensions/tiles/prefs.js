@@ -77,14 +77,6 @@ export default class LucentTilesPreferences extends ExtensionPreferences {
             comboRow('style', _('Spacing'), null, [['tile', _('Tight (the values below)')], ['plain', _('The theme\'s own')]]),
             spinRow('gap', _('Gap between tiles'), _('Pixels'), 0, 24, 1),
             spinRow('hpadding', _('Padding inside a tile'), _('Pixels; GNOME uses 12'), 0, 24, 1),
-            spinRow('activityWidth', _('Activity text width'), _('Pixels; longer text scrolls'), 60, 400, 10),
-        ]);
-        group(page, _('Player'), null, [
-            comboRow('playerOpen', _('Opens on'), null,
-                [['both', _('Hover or click')], ['hover', _('Hover')], ['click', _('Click')]]),
-            spinRow('hoverDelayMs', _('Hover delay'), _('Milliseconds the pointer rests before it opens'), 0, 1000, 10),
-            comboRow('playerBackground', _('Card background'), null,
-                [['art', _('Album art, darkened')], ['blur', _('Album art, blurred')], ['none', _('None')]]),
         ]);
         group(page, _('Motion'), null, [
             spinRow('resizeMs', _('Resize'), _('Milliseconds a tile takes to change width'), 0, 1000, 10),

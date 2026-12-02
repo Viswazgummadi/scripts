@@ -12,7 +12,7 @@ import {DEFAULTS, DIR, FILE} from './settings.js';
 
 
 const ROLE = {
-    clock: 'dateMenu', system: 'lucent-tiles-system', activity: 'lucent-tiles-activity', drawer: 'lucent-tiles-drawer',
+    clock: 'dateMenu', system: 'lucent-tiles-system', drawer: 'lucent-tiles-drawer',
 };
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
@@ -24,7 +24,7 @@ function boxFor(name) {
 
 export class Layout {
     constructor(tiles) {
-        this._tiles = tiles; // {system, activity, drawer}
+        this._tiles = tiles; // {system, drawer}
         this._dir = DIR;
         this.file = FILE;
         this._clock = Main.panel.statusArea.dateMenu;
@@ -121,18 +121,6 @@ export class Layout {
             this._cssFile = null;
             console.warn(`lucent-tiles: spacing.css: ${e.message}`);
         }
-    }
-
-    get activityWidth() {
-        return Math.max(60, Number(this._cfg.activityWidth) || 130);
-    }
-
-    get playerOpen() {
-        return {mode: this._cfg.playerOpen, delay: this._cfg.hoverDelayMs};
-    }
-
-    get playerBackground() {
-        return ['blur', 'art', 'none'].includes(this._cfg.playerBackground) ? this._cfg.playerBackground : 'art';
     }
 
     // Insert the tile's container where the config says.

@@ -1,38 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The one block: a sheet of liquid glass holding every page, one under the other, scrolling when
-// they are taller than the screen has room for.
+// The Notes block, at the top of the sidebar: every page one under the other, scrolling when they
+// are taller than the column leaves room for (ui/column.js decides the size).
 //
-//   panel ─┬ shadow     (soft drop shadow, solid base hidden under the glass)
-//          ├ glass      (the screen behind it, blurred)
-//          └ content ─┬ add line   (type a plan, Enter)
-//                     └ scroll ── sections: Overdue, Today, Upcoming, Someday, Scratch
+//   block (ui/block.js: shadow, glass)
+//     └ content ─┬ add line   (type a plan, Enter)
+//                └ scroll ── sections: Overdue, Today, Upcoming, Someday, Scratch
 import Clutter from 'gi://Clutter';
-import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import {PAGES} from '../core/config.js';
-import {Glass, edgeFade, onPixel, roundCorners} from '../liquid.js';
+import {edgeFade} from '../liquid.js';
 import {AddBar} from './addbar.js';
+import {GlassBlock} from './block.js';
 import {LEVEL} from './row.js';
 import {Section} from './section.js';
-import {SMOOTH, glassParams, ms} from './theme.js';
+import {SMOOTH, ms} from './theme.js';
 
 export const RADIUS = 28;
-const MIN_HEIGHT = 240;
 
 export class Panel {
     constructor({layer, config}) {
         this._layer = layer;
         this._config = config;
-        this._resizeLater = 0;
         this._scrollLater = 0;
-        this._originId = 0;
 
-        this.actor = new St.Widget({style_class: 'ln-panel', reactive: true, layout_manager: new Clutter.BinLayout()});
-        this._shadow = new St.Widget({style_class: 'ln-shadow', x_expand: true, y_expand: true});
-        this.glass = new Glass();
         this._content = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, style_class: 'ln-content',
-            x_expand: true, y_expand: true, clip_to_allocation: true});
+            clip_to_allocation: true});
         this._scroll = new St.ScrollView({style_class: 'ln-scroll', hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true, x_expand: true, y_expand: true,
             clip_to_allocation: true});
@@ -60,16 +53,9 @@ export class Panel {
             return section;
         });
 
-        for (const a of [this._shadow, this.glass, this._content])
-            this.actor.add_child(a);
-        roundCorners(this._content, RADIUS);
-
-        // the glass shows what is behind it: follow the panel wherever it goes
-        // not from inside the layout itself: moving the glass's picture there leaves it marked as
-        // needing a layout it then never gets
-        this.actor.connect('notify::allocation', () => this._laterSyncOrigin());
-        this.actor.connect('notify::translation-x', () => this.syncOrigin());
-        this.actor.connect('notify::translation-y', () => this.syncOrigin());
+        this.block = new GlassBlock({content: this._content, radius: RADIUS, styleClass: 'ln-panel', config,
+            column: layer.column});
+        this.actor = this.block.actor;
     }
 
     // A section came or went: a divider only between two that show, and a word when none does.
@@ -85,100 +71,14 @@ export class Panel {
             this._empty.visible = !before;
     }
 
-    // ---- look ----------------------------------------------------------------------------------
-    applyTheme(dark) {
-        this.glass.configure(glassParams(this._config.v, dark, RADIUS));
-    }
-
-    // Take a fresh picture of what is behind (the windows may have changed).
-    buildGlass() {
-        this.glass.teardown();
-        this.glass.build();
-        this._originX = this._originY = null;
-        this.syncOrigin();
-    }
-
-    _laterSyncOrigin() {
-        if (this._originId)
-            return;
-        // an idle, not a "later": those wait for a next frame, and a panel at rest may draw none
-        this._originId = GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
-            this._originId = 0;
-            this.syncOrigin();
-            return GLib.SOURCE_REMOVE;
-        });
-    }
-
-    syncOrigin() {
-        // before its first layout the panel has no place on screen; the allocation brings us back.
-        // (has_allocation() will not do: it is also false while a new layout is merely pending.)
-        if (!this.actor || this.actor.get_allocation_box().get_width() <= 0)
-            return;
-        const [x, y] = this.actor.get_transformed_position();
-        // before its first layout an actor has no place on screen yet (NaN)
-        if (!Number.isFinite(x) || !Number.isFinite(y))
-            return;
-        if (x === this._originX && y === this._originY)
-            return;
-        this._originX = x;
-        this._originY = y;
-        this.glass.setOrigin(x, y);
-    }
-
-    // ---- place and size -------------------------------------------------------------------------
-    // Where the panel belongs for its content as it is now. `keepTop`: a panel on a side edge that
-    // is being written in grows downwards instead of re-centring under the caret.
-    geometry(keepTop = false) {
-        const edge = this._layer.edge;
-        const side = edge === 'left' || edge === 'right';
-        const room = this._layer.room();
-        const width = Math.min(side ? 380 : 440, room.width);
-        const max = side ? room.height : Math.min(room.height, Math.round(room.height * 0.72));
-        const [, natural] = this._content.get_preferred_height(width);
-        const height = Math.min(max, Math.max(MIN_HEIGHT, natural));
-        let x = room.x + (room.width - width) / 2;
-        let y = room.y + (room.height - height) / 2;
-        if (edge === 'left')
-            x = room.x;
-        else if (edge === 'right')
-            x = room.x + room.width - width;
-        else if (edge === 'top')
-            y = room.y;
-        else
-            y = room.y + room.height - height;
-        if (side && keepTop)
-            y = Math.min(this.actor.y, room.y + room.height - height);
-        const s = this._layer.scale;
-        return {x: onPixel(x, s), y: onPixel(y, s), width: onPixel(width, s), height: onPixel(height, s)};
-    }
-
-    place() {
-        const g = this.geometry();
-        this.actor.remove_transition('x');
-        this.actor.remove_transition('y');
-        this.actor.remove_transition('height');
-        this.actor.set(g);
+    // ---- size -----------------------------------------------------------------------------------
+    // As tall as everything in it, at this width (the column caps it).
+    naturalHeight(width) {
+        return this._content.get_preferred_height(width)[1];
     }
 
     queueResize() {
-        if (this._resizeLater)
-            return;
-        const laters = global.compositor.get_laters();
-        this._resizeLater = laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
-            this._resizeLater = 0;
-            this._resize();
-            return false;
-        });
-    }
-
-    _resize() {
-        if (!this.actor || !this._layer.shown)
-            return; // placed afresh when it next comes out
-        const g = this.geometry(true);
-        const a = this.actor;
-        if (Math.abs(a.x - g.x) < 0.5 && Math.abs(a.y - g.y) < 0.5 && Math.abs(a.height - g.height) < 0.5)
-            return;
-        a.ease({...g, duration: ms(220, this._config.v), mode: SMOOTH});
+        this._layer.column?.queueResize();
     }
 
     // ---- scrolling ------------------------------------------------------------------------------
@@ -201,7 +101,7 @@ export class Panel {
             const bottom = top + actor.get_allocation_box().get_height();
             const adj = this._scroll.vadjustment;
             // the panel may still be growing: measure against the height it is heading for
-            const page = Math.max(adj.page_size, this.geometry(true).height - (this.actor.height - adj.page_size));
+            const page = Math.max(adj.page_size, this._layer.column.targetHeight('notes') - (this.actor.height - adj.page_size));
             const margin = 24;
             let value = adj.value;
             if (top - margin < value)
@@ -277,22 +177,15 @@ export class Panel {
     }
 
     destroy() {
-        const laters = global.compositor.get_laters();
-        for (const id of [this._resizeLater, this._scrollLater]) {
-            if (id)
-                laters.remove(id);
-        }
-        this._resizeLater = this._scrollLater = 0;
-        if (this._originId)
-            GLib.source_remove(this._originId);
-        this._originId = 0;
+        if (this._scrollLater)
+            global.compositor.get_laters().remove(this._scrollLater);
+        this._scrollLater = 0;
         for (const section of this.sections)
             section.destroy();
         this.sections = [];
         this.addBar.destroy();
         this.hideDrop();
-        this.glass.teardown();
-        this.actor.destroy();
+        this.block.destroy();
         this.actor = null;
         this._layer = null;
     }
