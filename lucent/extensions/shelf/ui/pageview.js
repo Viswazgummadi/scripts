@@ -470,7 +470,7 @@ export class PageView {
         try {
             return this._key(row, keys);
         } catch (e) {
-            console.error(`[lucent-notes] ${e.message}\n${e.stack}`);
+            console.error(`[lucent-shelf] ${e.message}\n${e.stack}`);
             return PROPAGATE;
         }
     }
@@ -701,7 +701,7 @@ export class PageView {
             else
                 this._cancelDrag();
         } catch (e) {
-            console.error(`[lucent-notes] ${e.message}\n${e.stack}`);
+            console.error(`[lucent-shelf] ${e.message}\n${e.stack}`);
             this._cancelDrag();
         }
     }

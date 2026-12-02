@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Lucent Notes: tasks planned in a line ("@dec 9 plan the demo") that come back on their day, on one
+// Lucent Shelf: tasks planned in a line ("@dec 9 plan the demo") that come back on their day, on one
 // sheet of liquid glass that slides in from a screen edge. This file wires the parts together:
 // settings, the pages on disk, the panel's layer, reminders, the session-bus service and the
 // keyboard shortcut. The parts themselves are in core/ and ui/.
@@ -9,7 +9,7 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {Config} from './core/config.js';
+import {Config, migrateFromNotes} from './core/config.js';
 import {Service} from './core/service.js';
 import {Store} from './core/store.js';
 import {Layer} from './ui/layer.js';
@@ -19,12 +19,13 @@ import {interfaceSettings} from './ui/theme.js';
 // Mutter applies a changed key binding a moment later; one retry covers it.
 const BIND_RETRY_MS = 700;
 
-export default class LucentNotesExtension extends Extension {
+export default class LucentShelfExtension extends Extension {
     enable() {
         this._action = 0;
         this._retryId = 0;
         this._startId = 0;
         this._iface = interfaceSettings();
+        migrateFromNotes();
         this._config = new Config(() => this._onConfigChanged());
         this._folder = this._config.folder;
         // The monitors and the top bar are still being set up while the shell starts; wait then.
@@ -112,7 +113,7 @@ export default class LucentNotesExtension extends Extension {
                     return GLib.SOURCE_REMOVE;
                 });
             } else {
-                Main.notifyError('Lucent Notes',
+                Main.notifyError('Lucent Shelf',
                     `Could not use ${accelerator}: another shortcut owns it. Choose another one in the preferences.`);
             }
             return;

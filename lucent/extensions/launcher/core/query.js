@@ -2,7 +2,7 @@
 // Query understanding (pure JS).
 // parse(raw) -> {raw, text, folded, terms, kind, after, before, inDir, ext, prefix}
 //   kind:pdf / kind:image / "pdfs from last week" / "images today" / date:yesterday / in:Downloads / ext:md
-//   prefix: '>' command, '=' calculator, '?' web search, '@' tasks (Lucent Notes), null otherwise.
+//   prefix: '>' command, '=' calculator, '?' web search, '@' tasks (Lucent Shelf), null otherwise.
 import {fold} from './fuzzy.js';
 
 // kind -> {mime prefixes, extensions}

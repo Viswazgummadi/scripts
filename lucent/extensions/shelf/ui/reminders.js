@@ -6,11 +6,11 @@
 //   - a task with a time ("@fri 10:00") notifies at that time, and at its heads-up ("^30m") before,
 //     with buttons: Done, +1 hour, Tomorrow.
 //
-// What was sent is remembered in ~/.local/state/lucent-notes/state.json, so locking the screen
+// What was sent is remembered in ~/.local/state/lucent-shelf/state.json, so locking the screen
 // (which stops and restarts extensions) or logging in again sends nothing twice. A reminder missed by
 // more than LATE_MS (the machine was asleep or off) is not sent late: the summary covers it.
 //
-// It also keeps ~/.cache/lucent-notes/agenda.json, a small summary of today that the lock screen
+// It also keeps ~/.cache/lucent-shelf/agenda.json, a small summary of today that the lock screen
 // can show without the extension running there.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -19,9 +19,9 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import {dayKey} from '../core/dates.js';
 import {chipOf, digestOf, longDay, reminderTimes} from '../core/tasks.js';
 
-const STATE_DIR = GLib.build_filenamev([GLib.get_user_state_dir(), 'lucent-notes']);
+const STATE_DIR = GLib.build_filenamev([GLib.get_user_state_dir(), 'lucent-shelf']);
 const STATE_FILE = GLib.build_filenamev([STATE_DIR, 'state.json']);
-const AGENDA_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-notes']);
+const AGENDA_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-shelf']);
 const AGENDA_FILE = GLib.build_filenamev([AGENDA_DIR, 'agenda.json']);
 
 const LATE_MS = 2 * 3600e3;
@@ -48,11 +48,11 @@ function writeJson(dir, path, data) {
                 try {
                     f.replace_contents_finish(res);
                 } catch (e) {
-                    console.warn(`[lucent-notes] ${path}: ${e.message}`);
+                    console.warn(`[lucent-shelf] ${path}: ${e.message}`);
                 }
             });
     } catch (e) {
-        console.warn(`[lucent-notes] ${path}: ${e.message}`);
+        console.warn(`[lucent-shelf] ${path}: ${e.message}`);
     }
 }
 

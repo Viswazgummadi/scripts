@@ -43,7 +43,7 @@ export class Page {
             try {
                 fn(why, detail);
             } catch (e) {
-                console.error(`[lucent-notes] ${e.message}\n${e.stack}`);
+                console.error(`[lucent-shelf] ${e.message}\n${e.stack}`);
             }
         }
     }

@@ -1,5 +1,5 @@
 // The box that sits under the lock-screen clock: quote, today's plan, now playing, system stats.
-// Today's plan comes from Lucent Notes, which keeps a small summary in ~/.cache/lucent-notes/agenda.json
+// Today's plan comes from Lucent Shelf, which keeps a small summary in ~/.cache/lucent-shelf/agenda.json
 // (it does not run on the lock screen itself).
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -13,7 +13,7 @@ import {Stats, formatUptime} from './stats.js';
 
 const TICK_SECONDS = 2;
 const ART_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lockscreen-extras', 'art']);
-const AGENDA = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-notes', 'agenda.json']);
+const AGENDA = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-shelf', 'agenda.json']);
 const PLAN_TICKS = 30; // re-read the plan once a minute
 const PLAN_SHOWN = 3;
 

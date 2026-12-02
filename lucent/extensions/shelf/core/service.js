@@ -2,7 +2,7 @@
 // The notes on the session bus, so other things can plan without the panel: the launcher's "@" mode
 // and the "note" command (tools/note in the source tree). The shell owns the name; the object is
 //
-//   org.gnome.Shell  /io/github/viswazgummadi/LucentNotes  io.github.viswazgummadi.LucentNotes
+//   org.gnome.Shell  /io/github/viswazgummadi/LucentShelf  io.github.viswazgummadi.LucentShelf
 //
 //   Add(line) -> json        file a typed line ("@dec 9 plan the demo")
 //   Preview(line) -> json    what Add would do, without doing it
@@ -17,8 +17,8 @@ import Gio from 'gi://Gio';
 import {TASK_SCOPES, describe, taskFromLine} from './tasks.js';
 
 export const BUS_NAME = 'org.gnome.Shell';
-export const BUS_PATH = '/io/github/viswazgummadi/LucentNotes';
-export const BUS_IFACE = 'io.github.viswazgummadi.LucentNotes';
+export const BUS_PATH = '/io/github/viswazgummadi/LucentShelf';
+export const BUS_IFACE = 'io.github.viswazgummadi.LucentShelf';
 
 const XML = `<node>
   <interface name="${BUS_IFACE}">

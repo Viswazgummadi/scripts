@@ -29,7 +29,7 @@ const GAP = 10; // the row's spacing (see the stylesheet)
 // need). Used for the rows and for the list of rows. (The type name is unique per loaded copy,
 // as in liquid.js.)
 export const FullBox = GObject.registerClass({
-    GTypeName: `LucentNotes_FullBox_${GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8)}`,
+    GTypeName: `LucentShelf_FullBox_${GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8)}`,
 }, class FullBox extends St.BoxLayout {
     vfunc_get_preferred_height(forWidth) {
         const [, natural] = super.vfunc_get_preferred_height(forWidth);

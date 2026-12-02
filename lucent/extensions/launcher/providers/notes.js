@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tasks: "@" plans with Lucent Notes, which keeps them (see its core/service.js).
+// Tasks: "@" plans with Lucent Shelf, which keeps them (see its core/service.js).
 //
 //   @dec 9 plan the demo     ↩ files it (on Upcoming, the 9th)
 //   @                        what is on: overdue, today, upcoming, someday
 //   @demo                    the tasks with "demo" in them, and the line to add as one
 //
 // On a task: ↩ ticks it off, ⌃↩ puts it off to tomorrow, ⇧⌦ removes it. The notes do the work;
-// this asks them over the session bus, so without Lucent Notes it only says so.
+// this asks them over the session bus, so without Lucent Shelf it only says so.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 const BUS_NAME = 'org.gnome.Shell';
-const BUS_PATH = '/io/github/viswazgummadi/LucentNotes';
-const BUS_IFACE = 'io.github.viswazgummadi.LucentNotes';
+const BUS_PATH = '/io/github/viswazgummadi/LucentShelf';
+const BUS_IFACE = 'io.github.viswazgummadi.LucentShelf';
 const TIMEOUT_MS = 800;
 
 // One method call; the reply's only value (or null when the notes are not there).
@@ -68,7 +68,7 @@ export class NotesProvider {
         if (listed === null) {
             return [{
                 id: 'notes:off', section: 'tasks', noLearn: true, score: 5000,
-                title: 'Lucent Notes is not running', subtitle: 'Turn it on to plan tasks from here',
+                title: 'Lucent Shelf is not running', subtitle: 'Turn it on to plan tasks from here',
                 kind: 'Tasks', icon: {name: 'dialog-information-symbolic'},
             }];
         }

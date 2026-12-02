@@ -25,7 +25,7 @@ export class Column {
         this._blocks = [];
         this._resizeLater = 0;
         this._rects = {};
-        this.actor = new St.Widget({name: 'lucent-notes-column', reactive: false, x: 0, y: 0});
+        this.actor = new St.Widget({name: 'lucent-shelf-column', reactive: false, x: 0, y: 0});
     }
 
     add(key, block, height) {

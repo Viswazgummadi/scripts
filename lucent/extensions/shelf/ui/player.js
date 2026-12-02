@@ -48,7 +48,7 @@ function appOf(st) {
 
 // GType names unique per loaded copy (a development reload imports a fresh one).
 const SUFFIX = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8);
-const tn = name => `LucentNotes_${name}_${SUFFIX}`;
+const tn = name => `LucentShelf_${name}_${SUFFIX}`;
 
 // The art behind the block fades out towards the bottom (opaque to 10 %, gone at 85 %), so it
 // melts into the glass instead of ending in an edge.

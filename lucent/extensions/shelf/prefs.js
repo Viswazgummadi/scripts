@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Preferences for Lucent Notes.
+// Preferences for Lucent Shelf.
 //
-// The extension keeps its settings in ~/.config/lucent-notes/config.json and reloads that file
+// The extension keeps its settings in ~/.config/lucent-shelf/config.json and reloads that file
 // whenever it is saved. This window edits it.
 import Adw from 'gi://Adw';
 import GLib from 'gi://GLib';
@@ -67,7 +67,7 @@ function archiveCompleted(folder) {
     return `${_('Moved to Done.md')}: ${result.count}`;
 }
 
-export default class LucentNotesPreferences extends ExtensionPreferences {
+export default class LucentShelfPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const store = new Store();
         window.set_default_size(620, 680);

@@ -108,7 +108,7 @@ export class Store {
         this._nextListener = 1;
         this.tidy = true;
         this._watch();
-        this._load().catch(e => console.error(`[lucent-notes] load ${this._file}: ${e.message}`));
+        this._load().catch(e => console.error(`[lucent-shelf] load ${this._file}: ${e.message}`));
     }
 
     get folder() {
@@ -135,7 +135,7 @@ export class Store {
             try {
                 fn(why);
             } catch (e) {
-                console.error(`[lucent-notes] ${e.message}\n${e.stack}`);
+                console.error(`[lucent-shelf] ${e.message}\n${e.stack}`);
             }
         }
     }
@@ -261,7 +261,7 @@ export class Store {
         this._doneQueue = this._doneQueue.then(async () => {
             const text = await readText(file);
             await writeText(file, addToDoneLog(text, key, markdown));
-        }).catch(e => console.error(`[lucent-notes] ${DONE_FILE}: ${e.message}`));
+        }).catch(e => console.error(`[lucent-shelf] ${DONE_FILE}: ${e.message}`));
     }
 
     // ---- operations on tasks -------------------------------------------------------------------
@@ -382,13 +382,13 @@ export class Store {
         try {
             GLib.mkdir_with_parents(GLib.path_get_dirname(path), 0o755);
         } catch (e) {
-            console.warn(`[lucent-notes] ${e.message}`);
+            console.warn(`[lucent-shelf] ${e.message}`);
         }
         if (sync) {
             try {
                 file.replace_contents(bytes, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
             } catch (e) {
-                console.error(`[lucent-notes] save ${path}: ${e.message}`);
+                console.error(`[lucent-shelf] save ${path}: ${e.message}`);
             }
             return;
         }
@@ -397,7 +397,7 @@ export class Store {
                 try {
                     f.replace_contents_finish(res);
                 } catch (e) {
-                    console.error(`[lucent-notes] save ${path}: ${e.message}`);
+                    console.error(`[lucent-shelf] save ${path}: ${e.message}`);
                 }
             });
     }
@@ -413,10 +413,10 @@ export class Store {
                     return;
                 const target = event === Gio.FileMonitorEvent.RENAMED ? other ?? file : file;
                 if (target.get_basename() === FILE_NAME)
-                    this._external().catch(e => console.warn(`[lucent-notes] reload: ${e.message}`));
+                    this._external().catch(e => console.warn(`[lucent-shelf] reload: ${e.message}`));
             });
         } catch (e) {
-            console.warn(`[lucent-notes] cannot watch ${this._folder}: ${e.message}`);
+            console.warn(`[lucent-shelf] cannot watch ${this._folder}: ${e.message}`);
         }
     }
 

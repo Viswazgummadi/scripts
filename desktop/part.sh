@@ -100,7 +100,7 @@ for f in sorted(glob.glob('$ROOT/lucent/extensions/*/metadata.json')): print(jso
   if [ "$DRY" = 1 ]; then echo "  [dry-run] build and install Lucent ($(echo $uuids | wc -w) extensions)"
   elif (cd "$ROOT/lucent" && python3 tools/lucent.py install >/dev/null); then ok "Lucent built and installed ($(echo $uuids | wc -w) extensions)"
   else fail "lucent"; fi
-  [ -f "$ROOT/lucent/tools/note" ] && put "$ROOT/lucent/tools/note" "$BIN/note" && ok "~/.local/bin/note (Lucent Notes from a terminal)"
+  [ -f "$ROOT/lucent/tools/note" ] && put "$ROOT/lucent/tools/note" "$BIN/note" && ok "~/.local/bin/note (Lucent Shelf tasks from a terminal)"
   return 0
 }
 

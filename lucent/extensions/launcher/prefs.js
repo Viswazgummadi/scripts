@@ -140,7 +140,7 @@ export default class LucentLauncherPreferences extends ExtensionPreferences {
             ['apps', _('Applications')], ['windows', _('Open windows')], ['files', _('Files and folders')],
             ['calculator', _('Calculator')], ['conversions', _('Units and currency')], ['dictionary', _('Definitions')],
             ['system', _('System actions and toggles')], ['clipboard', _('Clipboard history')], ['media', _('Media controls')],
-            ['commands', _('Commands, SSH hosts and Makefile targets')], ['notes', _('Tasks from Lucent Notes (type @)')],
+            ['commands', _('Commands, SSH hosts and Makefile targets')], ['notes', _('Tasks from Lucent Shelf (type @)')],
             ['web', _('Web search')],
             ['remote', _('Results from other applications')],
         ];

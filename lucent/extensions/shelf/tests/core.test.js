@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Lucent Notes' pure logic: Markdown in and out, typing shortcuts, the / menu, the one file,
+// Lucent Shelf' pure logic: Markdown in and out, typing shortcuts, the / menu, the one file,
 // dates, and tasks planned in words.
 import {equal, ok} from '../../../tools/assert.js';
 import * as B from '../core/blocks.js';

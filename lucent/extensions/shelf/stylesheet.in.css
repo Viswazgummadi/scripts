@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /*
- * Lucent Notes. The glass itself (blur, tint, saturation, the continuous-corner cut and its lit
+ * Lucent Shelf. The glass itself (blur, tint, saturation, the continuous-corner cut and its lit
  * rim) is drawn by liquid.js; these rules give the panel type, spacing and ink.
  *
  * The layer carries .ln-dark or .ln-light (ui/layer.js decides). "fill" is the ink of a side:

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ~/.config/lucent-notes/config.json: user settings over DEFAULTS, live-reloaded on save.
+// ~/.config/lucent-shelf/config.json: user settings over DEFAULTS, live-reloaded on save.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
@@ -10,7 +10,7 @@ export const EDGES = ['left', 'right'];
 
 export const DEFAULTS = {
     _help: [
-        'Lucent Notes settings. Saved changes apply immediately; the preferences window edits this file.',
+        'Lucent Shelf settings. Saved changes apply immediately; the preferences window edits this file.',
         'folder: where Notes.md (every page) and Done.md (completed tasks) are kept. "~" is your home folder.',
         'shortcut: brings the notes out with the caret in the line at the top, ready to plan something. A GTK accelerator.',
         'edge: the side of the screen the sidebar slides in from when the pointer pushes against it: "left" or "right".',
@@ -31,8 +31,23 @@ export const DEFAULTS = {
     glass: {style: 'liquid', tint: 0.36, blur: 18, saturation: 1.8, frostedTint: 0.5, frostedBlur: 48},
 };
 
-export const DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'lucent-notes']);
+export const DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'lucent-shelf']);
 const FILE = GLib.build_filenamev([DIR, 'config.json']);
+
+// Lucent Shelf was called Lucent Notes: take over its settings, state and cache folders, once.
+export function migrateFromNotes() {
+    for (const base of [GLib.get_user_config_dir(), GLib.get_user_state_dir(), GLib.get_user_cache_dir()]) {
+        const from = Gio.File.new_for_path(GLib.build_filenamev([base, 'lucent-notes']));
+        const to = Gio.File.new_for_path(GLib.build_filenamev([base, 'lucent-shelf']));
+        if (!from.query_exists(null) || to.query_exists(null))
+            continue;
+        try {
+            from.move(to, Gio.FileCopyFlags.NONE, null, null);
+        } catch (e) {
+            console.warn(`[lucent-shelf] cannot move ${from.get_path()}: ${e.message}`);
+        }
+    }
+}
 
 export function expandHome(p) {
     return typeof p === 'string' ? p.replace(/^~(?=\/|$)/, GLib.get_home_dir()) : p;
@@ -77,7 +92,7 @@ export class Config {
                 });
             });
         } catch (e) {
-            console.warn(`[lucent-notes] config monitor: ${e.message}`);
+            console.warn(`[lucent-shelf] config monitor: ${e.message}`);
         }
     }
 
@@ -89,7 +104,7 @@ export class Config {
                     Gio.File.new_for_path(FILE).replace_contents(new TextEncoder().encode(`${JSON.stringify(DEFAULTS, null, 2)}\n`),
                         null, false, Gio.FileCreateFlags.NONE, null);
                 } catch (e) {
-                    console.warn(`[lucent-notes] config write: ${e.message}`);
+                    console.warn(`[lucent-shelf] config write: ${e.message}`);
                 }
             }
             this.v = DEFAULTS;
@@ -98,7 +113,7 @@ export class Config {
         try {
             this.v = merge(DEFAULTS, readJson(FILE));
         } catch (e) {
-            console.warn(`[lucent-notes] config.json ignored (${e.message}); using the previous settings`);
+            console.warn(`[lucent-shelf] config.json ignored (${e.message}); using the previous settings`);
         }
     }
 

@@ -28,7 +28,7 @@ const GLOW = 0.3; // the moving light, as a part of the bar
 const GLOW_MS = 1600; // one pass along the bar
 
 const SUFFIX = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8);
-const tn = name => `LucentNotes_${name}_${SUFFIX}`;
+const tn = name => `LucentShelf_${name}_${SUFFIX}`;
 
 // The moving light fades in and out at its ends instead of ending in edges.
 const GlowFade = GObject.registerClass({GTypeName: tn('GlowFade')},
@@ -55,7 +55,7 @@ function reveal(path) {
                 try {
                     Gio.AppInfo.launch_default_for_uri(file.get_parent().get_uri(), global.create_app_launch_context(0, -1));
                 } catch (e) {
-                    console.warn(`[lucent-notes] cannot show ${path}: ${e.message}`);
+                    console.warn(`[lucent-shelf] cannot show ${path}: ${e.message}`);
                 }
             }
         });

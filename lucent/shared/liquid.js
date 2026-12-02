@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Shared by Lucent Launcher, Lucent Glass and Lucent Notes (copied into each at build time: build.json "shared").
+// Shared by Lucent Launcher, Lucent Glass and Lucent Shelf (copied into each at build time: build.json "shared").
 // The glass: live clones of what is behind the panel (wallpaper + windows), blurred, then
 // saturated, tinted and cut to a rounded rectangle by one small fragment shader.
 //

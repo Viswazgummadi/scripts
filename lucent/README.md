@@ -11,7 +11,7 @@ Each one does a single job, has a preferences window, and can be used on its own
 | **Lucent Dock** | Magnification for Dash to Dock: icons swell under the pointer and their neighbours make room. Everything else stays Dash to Dock's. |
 | **Lucent Dissolve** | A closing window drifts away as fine mist (or retro pixels, or a soft blurred fade) instead of shrinking. |
 | **Lucent Corner** | Rest the pointer in the top corner beside the system menu and Quick Settings opens. |
-| **Lucent Notes** | Plan a task in one line (`@dec 9 plan the demo`) from the notes, the launcher or a terminal, and it comes back on its day: tasks sort themselves into Overdue, Today, Upcoming and Someday, a summary arrives once a day, and a task with a time notifies then. A sidebar of liquid-glass blocks that slides in from the screen edge you choose: the notes, written the way Notion works, with the music that is playing and the downloads in progress under them. Everything is plain Markdown. |
+| **Lucent Shelf** | Plan a task in one line (`@dec 9 plan the demo`) from the notes, the launcher or a terminal, and it comes back on its day: tasks sort themselves into Overdue, Today, Upcoming and Someday, a summary arrives once a day, and a task with a time notifies then. A sidebar of liquid-glass blocks that slides in from the screen edge you choose: the notes, written the way Notion works, with the music that is playing and the downloads in progress under them. Everything is plain Markdown. |
 
 
 
@@ -45,7 +45,7 @@ Press **Super+Space** and type.
 | `today + 3 days`, `days until christmas`, `time in tokyo` | dates and times |
 | `> make test` | run a command in a terminal (Ctrl+Enter: in the background) |
 | `? gnome shell` | search the web |
-| `@dec 9 plan the demo`, `@` alone, `@ demo` | plan a task with Lucent Notes; what is on (Enter ticks it off, Ctrl+Enter puts it off to tomorrow); find one |
+| `@dec 9 plan the demo`, `@` alone, `@ demo` | plan a task with Lucent Shelf; what is on (Enter ticks it off, Ctrl+Enter puts it off to tomorrow); find one |
 | `kind:pdf report`, `pdfs from last week`, `notes in:Downloads ext:md` | filtered file search |
 | `do not disturb`, `empty trash`, `timer 10 min` | system actions |
 
@@ -134,7 +134,7 @@ right edge; the preferences can move it.
 
 All the pages are in `~/Documents/Notes/Notes.md`, completed tasks in `Done.md` beside it; edit
 them anywhere and the panel follows. The notes are offered on the session bus (for the launcher and
-`note`), and a small summary of today is kept in `~/.cache/lucent-notes/agenda.json` for a lock-screen
+`note`), and a small summary of today is kept in `~/.cache/lucent-shelf/agenda.json` for a lock-screen
 widget to show. While the sidebar is out it reads the media players on the session bus and the
 names and sizes of partial downloads in `~/Downloads`. Nothing is sent anywhere.
 
@@ -166,7 +166,7 @@ names and sizes of partial downloads in `~/Downloads`. Nothing is sent anywhere.
 - Lucent Dock needs Dash to Dock (or Ubuntu Dock). The dock's background widens with the grown
   icons; a glass drawn by another extension follows it when that extension tracks the background's
   transformed size, as Blur my Shell does.
-- Lucent Notes stays on the primary monitor, and an edge with another monitor beyond it does not
+- Lucent Shelf stays on the primary monitor, and an edge with another monitor beyond it does not
   respond. Its `/` menu has no pages or tables: it is for lists and notes, not documents. Reminders
   need the shell running: while the screen is locked, extensions are stopped, so a reminder due then
   arrives on unlocking (up to two hours late; later than that, the day's summary covers it).

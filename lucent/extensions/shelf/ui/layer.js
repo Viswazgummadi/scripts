@@ -56,7 +56,7 @@ export class Layer {
         this.edge = this._configuredEdge();
 
         this.actor = new St.Widget({style_class: 'ln-layer', reactive: false, visible: false, x: 0, y: 0,
-            name: 'lucent-notes-layer'});
+            name: 'lucent-shelf-layer'});
         Main.layoutManager.uiGroup.add_child(this.actor);
         Main.layoutManager.uiGroup.set_child_above_sibling(this.actor, global.window_group);
         this._syncSize();
@@ -401,7 +401,7 @@ export class Layer {
                 try {
                     Main.popModal(grab);
                 } catch (e) {
-                    console.warn(`[lucent-notes] ${e.message}`);
+                    console.warn(`[lucent-shelf] ${e.message}`);
                 }
             }
             this.actor.reactive = false;

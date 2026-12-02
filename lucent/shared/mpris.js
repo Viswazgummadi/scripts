@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Shared by Lucent Tiles and Lucent Notes (copied into each at build time: build.json "shared").
+// Shared by Lucent Tiles and Lucent Shelf (copied into each at build time: build.json "shared").
 // MPRIS client: tracks every org.mpris.MediaPlayer2.* player on the session bus.
 // Plain D-Bus calls + signal subscriptions so destroy() really cleans everything up.
 //

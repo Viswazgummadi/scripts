@@ -161,9 +161,12 @@ PY
 
   step "Desktop: extension configs and helpers -> desktop/config, desktop/bin"
   rm -rf "$D/config"; mkdir -p "$D/config"
-  for f in lucent-launcher/config.json lucent-notes/config.json lucent-tiles/layout.json lucent-tiles/quotes.json \
+  for f in lucent-launcher/config.json lucent-shelf/config.json lucent-tiles/layout.json lucent-tiles/quotes.json \
            lockscreen-extras/quotes.json; do
-    [ -f "$HOME/.config/$f" ] && { mkdir -p "$D/config/$(dirname "$f")"; cp "$HOME/.config/$f" "$D/config/$f"; ok "~/.config/$f"; }
+    src=$HOME/.config/$f
+    # Lucent Shelf was Lucent Notes: until it has moved its folder, take the old one
+    [ -f "$src" ] || [ "${f%%/*}" != lucent-shelf ] || src=$HOME/.config/lucent-notes/config.json
+    [ -f "$src" ] && { mkdir -p "$D/config/$(dirname "$f")"; cp "$src" "$D/config/$f"; ok "~/.config/$f"; }
   done
   mkdir -p "$D/bin"
   # wl-copy shim: sets the clipboard through the Clipboard Bridge extension (no flashing window)

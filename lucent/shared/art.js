@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Shared by Lucent Tiles and Lucent Notes (copied into each at build time: build.json "shared").
+// Shared by Lucent Tiles and Lucent Shelf (copied into each at build time: build.json "shared").
 // Cover art: file:// URLs are used directly; http(s) art (Spotify, browsers) is downloaded once
 // into ~/.cache/lucent/media/art/<sha256> and reused.
 import Gio from 'gi://Gio';

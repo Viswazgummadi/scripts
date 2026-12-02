@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Shared by Lucent Tiles and Lucent Notes (copied into each at build time: build.json "shared").
+// Shared by Lucent Tiles and Lucent Shelf (copied into each at build time: build.json "shared").
 // What a player really supports. Some players expose Shuffle/LoopStatus but silently ignore
 // changes (Spotify on Linux does). We learn that the first time a change has no effect and
 // remember it in ~/.cache/lucent/media/caps.json, so the button stops being shown.
