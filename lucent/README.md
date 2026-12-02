@@ -12,6 +12,7 @@ Each one does a single job, has a preferences window, and can be used on its own
 | **Lucent Dissolve** | A closing window drifts away as fine mist (or retro pixels, or a soft blurred fade) instead of shrinking. |
 | **Lucent Corner** | Rest the pointer in the top corner beside the system menu and Quick Settings opens. |
 | **Lucent Shelf** | Plan a task in one line (`@dec 9 plan the demo`) from the notes, the launcher or a terminal, and it comes back on its day: tasks sort themselves into Overdue, Today, Upcoming and Someday, a summary arrives once a day, and a task with a time notifies then. A sidebar of liquid-glass blocks that slides in from the screen edge you choose: the notes, written the way Notion works, with the music that is playing and the downloads in progress under them. Everything is plain Markdown. |
+| **Lucent Control** | Quick Settings and the clock menu in the same liquid glass as the Shelf: the buttons, the tiles and the sliders each on their own block; a tile is a disc that switches it and a name that opens its list. A pencil arranges the tiles (hide, add, drag, or the keyboard); holding a tile, right-clicking it or Ctrl+clicking it opens its page in Settings. Adds a Hotspot tile for the hotspot saved in Settings, a Do Not Disturb switch in the clock menu, and glass pop-up notifications. |
 
 
 
@@ -25,7 +26,7 @@ Each one does a single job, has a preferences window, and can be used on its own
 ```sh
 git clone git@github.com:Viswazgummadi/goldengate.git ~/goldengate
 cd ~/goldengate/lucent
-./install.sh            # all six; or: ./install.sh launcher glass
+./install.sh            # all of them; or: ./install.sh launcher glass
 ```
 
 Then log out and back in, and switch them on in the **Extensions** app. To remove them: `./install.sh --remove`.
@@ -65,6 +66,21 @@ when you save it.
 ### What the tiles read
 
 - `/proc`, for CPU, memory and temperature. Nothing else.
+
+## Using Quick Settings (Lucent Control)
+
+- **A tile**: the disc switches it; the name opens its list (Wi-Fi networks, power modes). From the
+  keyboard: Enter switches, Shift+Enter opens the list.
+- **Its Settings page**: hold the tile for half a second (a ring fills), right-click it or Ctrl+click
+  it; from the keyboard, the Menu key or Shift+F10.
+- **Arranging**: the pencil. A red − hides a tile, a blue + (or a click) brings one back from
+  *More tiles*, and a tile can be dragged to its place or dropped into More. With the keyboard:
+  Delete hides, Enter adds, Ctrl+arrows move, Escape is done. *Reset* goes back to the default set.
+  A tile this computer gains later (a new extension's, say) is shown at the end.
+- **Hotspot**: switches the hotspot saved in Settings > Wi-Fi on and off. With none saved, it opens
+  that page; the network name and password are only ever set there.
+- Everything (the tile order too) is kept in `~/.config/lucent-control/config.json`; the
+  preferences window edits the same file.
 
 ## Using the notes
 
@@ -170,6 +186,11 @@ names and sizes of partial downloads in `~/Downloads`. Nothing is sent anywhere.
   respond. Its `/` menu has no pages or tables: it is for lists and notes, not documents. Reminders
   need the shell running: while the screen is locked, extensions are stopped, so a reminder due then
   arrives on unlocking (up to two hours late; later than that, the day's summary covers it).
+- Lucent Control restyles GNOME's own Quick Settings and clock menu, so a tile from another extension
+  keeps working and takes the same look. While it is on, the clock menu leaves out the media player
+  (Lucent Shelf has one; a switch brings it back). Power Mode is GNOME's tile and is there only with a
+  power-profiles service (power-profiles-daemon or tuned-ppd); Hotspot only with a Wi-Fi card that
+  can be an access point.
 - User-visible text is English; the strings in the preferences are marked for translation, the ones
   in the shell are not yet.
 

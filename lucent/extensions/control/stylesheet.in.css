@@ -1,0 +1,238 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/*
+ * Lucent Control. The glass itself (blur, tint, the continuous-corner cut and its lit rim) is
+ * drawn by liquid.js on boards laid under the menus (ui/board.js); these rules clear GNOME's own
+ * backgrounds so the glass shows, and give the tiles, sliders and cards their shape and ink.
+ *
+ * The UI group carries .lucent-control and .lc-dark or .lc-light (extension.js). Every rule that
+ * overrides the shell theme (or Lucent Glass, which styles these menus when Control is off) is
+ * anchored on those classes and on our classes on the menus, so it wins by specificity, not by
+ * the order the stylesheets happened to load in.
+ */
+
+/* ---- the boards ---------------------------------------------------------------------------------- */
+/* The glass draws its own edge; the shadow's solid base is pulled in where the glass covers it. */
+.lc-shadow { margin: 10px; }
+.lc-ring { -ring-width: 3px; }
+
+/* ---- Quick Settings: the menu itself has no surface, the blocks do -------------------------------- */
+.lucent-control .popup-menu-boxpointer .popup-menu-content.quick-settings.lc-qs {
+  padding: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* header row: the pencil, and Reset / Done while editing */
+.lucent-control .lc-qs .lc-grid .lc-pencil { padding: 11px; border-radius: 999px; }
+.lucent-control .lc-qs .lc-grid .lc-pencil StIcon { icon-size: 18px; }
+.lc-edit-bar { spacing: 8px; }
+.lucent-control .lc-qs .lc-grid .lc-chip { padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+
+/* tiles: a disc with the icon, the name and its state */
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-toggle-has-menu,
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-toggle {
+  min-width: 0;
+  max-width: 100000px;
+  min-height: 60px;
+  border-radius: 20px;
+}
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-toggle > StBoxLayout {
+  padding: 0 10px !important;
+  spacing: 12px;
+}
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-toggle .quick-toggle-icon {
+  icon-size: 18px;
+  padding: 11px;
+  border-radius: 999px;
+}
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-toggle .quick-toggle-title { font-size: 14px; font-weight: 600; }
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-toggle .quick-toggle-subtitle { font-size: 12px; font-weight: 500; }
+
+/* sliders: a thick bar, no knob */
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-slider .slider {
+  height: 28px;
+  -barlevel-height: 28px;
+  -slider-handle-radius: 0px;
+  -barlevel-overdrive-separator-width: 2px;
+}
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-slider .slider-bin { padding: 6px 4px; }
+
+/* a tile's list opens inside the tiles block, inset like the tiles */
+.lucent-control .lc-qs-root .quick-toggle-menu-container .quick-toggle-menu {
+  margin: 6px 10px 0 10px;
+  border-radius: 18px;
+}
+
+/* edit mode */
+.lc-more-title { font-size: 12px; font-weight: 700; padding: 0 4px; }
+.lc-badge { border-radius: 999px; padding: 0; }
+.lc-badge StIcon { icon-size: 14px; }
+
+/* ---- the clock menu ------------------------------------------------------------------------------- */
+.lucent-control .popup-menu-boxpointer .popup-menu-content.datemenu-popover.lc-date {
+  padding: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.lucent-control .lc-date.datemenu-popover #calendarArea { padding: 0; spacing: 10px; }
+.lucent-control .lc-date.datemenu-popover .message-list { border-width: 0 !important; margin: 0 !important; padding: 0; }
+.lucent-control .lc-date.datemenu-popover .datemenu-calendar-column { margin: 0 !important; padding: 12px; spacing: 6px; }
+.lucent-control .lc-date.datemenu-popover .message-view { spacing: 8px; }
+.lucent-control .lc-date.datemenu-popover .message-list .message { margin: 0; border-radius: 20px; }
+.lucent-control .lc-date.datemenu-popover .message-list-controls { margin-top: 8px; padding: 8px 10px 8px 14px; spacing: 10px; }
+.lucent-control .lc-date.datemenu-popover .message-list-clear-button { padding: 7px 16px; font-size: 13px; font-weight: 600; }
+.lc-dnd-box { spacing: 10px; }
+.lc-dnd { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 6px; }
+/* empty: a small card instead of the big bell */
+.lucent-control .lc-date.datemenu-popover .message-list .message-list-placeholder {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 18px 0;
+}
+.lucent-control .lc-date.datemenu-popover .message-list .message-list-placeholder > StIcon { icon-size: 0; margin: 0; }
+
+/* banners */
+.lucent-control .notification-banner.lc-banner { border-radius: 20px; }
+
+/* @sides */
+.lc-@side .lc-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 14px 40px 0 @{rgba:shadow,0.38}; }
+.lc-@side .lc-ring { color: @{rgba:fill,0.9}; }
+
+/* header */
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-pencil,
+.lucent-control.lc-@side .lc-qs .lc-grid .quick-settings-system-item .icon-button {
+  background-color: @{rgba:fill,0.12} !important;
+  box-shadow: inset 0 1px 0 0 @{rgba:fill,0.28} !important;
+  color: @{rgba:fill,0.95};
+}
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-pencil:hover,
+.lucent-control.lc-@side .lc-qs .lc-grid .quick-settings-system-item .icon-button:hover { background-color: @{rgba:fill,0.2} !important; }
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-pencil:checked { background-color: -st-accent-color !important; color: @{rgb:on-accent}; }
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-chip { background-color: @{rgba:fill,0.12}; color: @{rgba:fill,0.95}; }
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-chip:hover { background-color: @{rgba:fill,0.2}; }
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-chip-strong { background-color: @{rgba:fill,0.92}; color: @{rgb:backdrop}; }
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-chip-strong:hover { background-color: @{rgb:fill}; }
+
+/* tiles: the card, never painted with the accent (the disc lights up instead) */
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle-has-menu,
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid > .quick-toggle,
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid > .quick-toggle:checked {
+  background-color: @{rgba:fill,0.06} !important;
+  color: @{rgba:fill,0.95} !important;
+}
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle-has-menu:hover,
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid > .quick-toggle:hover,
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid > .quick-toggle:checked:hover { background-color: @{rgba:fill,0.1} !important; }
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle-has-menu .quick-toggle,
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle-has-menu .quick-toggle:checked,
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle-has-menu .quick-toggle:hover {
+  background-color: transparent !important;
+  color: @{rgba:fill,0.95} !important;
+}
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle .quick-toggle-icon {
+  background-color: @{rgba:fill,0.12};
+  box-shadow: inset 0 1px 0 0 @{rgba:fill,0.3};
+  color: @{rgba:fill,0.95};
+}
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle:checked .quick-toggle-icon {
+  background-gradient-direction: vertical;
+  background-gradient-start: st-lighten(-st-accent-color, 14%);
+  background-gradient-end: -st-accent-color;
+  box-shadow: 0 0 16px 0 st-transparentize(-st-accent-color, 0.45);
+  color: @{rgb:on-accent};
+}
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle .quick-toggle-subtitle { color: @{rgba:fill,0.72}; }
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle:insensitive { color: @{rgba:fill,0.45} !important; }
+
+/* keyboard focus: an accent ring, on the whole tile (its list button is folded away) */
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle:focus,
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-toggle:checked:focus,
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-pencil:focus,
+.lucent-control.lc-@side .lc-qs .lc-grid .quick-settings-system-item .icon-button:focus,
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-chip:focus {
+  background-color: @{rgba:fill,0.12} !important;
+  box-shadow: inset 0 0 0 2px st-transparentize(st-lighten(-st-accent-color, 20%), 0.1) !important;
+}
+
+/* edit mode: tiles under More look waiting; the lifted one floats */
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .lc-more-tile { background-color: @{rgba:fill,0.03} !important; border: 1px solid @{rgba:fill,0.18}; }
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .lc-lifted {
+  background-color: @{rgba:fill,0.16} !important;
+  box-shadow: 0 12px 26px 0 @{rgba:shadow,0.45};
+}
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-badge-minus { background-color: @{rgb:danger}; color: @{rgb:on-accent}; }
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-badge-plus { background-color: -st-accent-color; color: @{rgb:on-accent}; }
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-more-title { color: @{rgba:fill,0.7}; }
+
+/* sliders */
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-slider .slider {
+  -barlevel-background-color: @{rgba:fill,0.12};
+  -barlevel-active-background-color: @{rgba:fill,0.86};
+  -barlevel-overdrive-color: @{rgb:danger};
+  color: @{rgba:fill,0.86};
+}
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-slider .icon-button { color: @{rgba:fill,0.95}; }
+
+/* a tile's list */
+.lucent-control.lc-@side .lc-qs-root .quick-toggle-menu-container .quick-toggle-menu {
+  background-color: @{rgba:fill,0.08} !important;
+  border: none !important;
+  color: @{rgba:fill,0.95};
+}
+
+/* the calendar: days, headings and the month as plain ink on the glass; today keeps the accent */
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .calendar-day,
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .calendar-day-heading,
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .calendar-month-label,
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .pager-button {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: @{rgba:fill,0.92} !important;
+}
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .calendar-day:hover,
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .pager-button:hover,
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .calendar-month-label:hover { background-color: @{rgba:fill,0.1} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .calendar-day-heading { color: @{rgba:fill,0.6} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .calendar-other-month { color: @{rgba:fill,0.38} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .calendar-day.calendar-today,
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar .calendar-day.calendar-today:hover {
+  background-color: -st-accent-color !important;
+  color: @{rgb:on-accent} !important;
+}
+.lucent-control.lc-@side .lc-date.datemenu-popover .datemenu-today-button .day-label { color: @{rgba:fill,0.7} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .datemenu-today-button .date-label { color: @{rgba:fill,0.95} !important; }
+
+/* the clock menu: cards and blocks are glass; GNOME's own fills go */
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list .message,
+.lucent-control.lc-@side .lc-date.datemenu-popover .datemenu-today-button,
+.lucent-control.lc-@side .lc-date.datemenu-popover .calendar,
+.lucent-control.lc-@side .lc-date.datemenu-popover .events-button,
+.lucent-control.lc-@side .lc-date.datemenu-popover .world-clocks-button,
+.lucent-control.lc-@side .lc-date.datemenu-popover .weather-button {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list .message:hover,
+.lucent-control.lc-@side .lc-date.datemenu-popover .datemenu-today-button:hover,
+.lucent-control.lc-@side .lc-date.datemenu-popover .events-button:hover,
+.lucent-control.lc-@side .lc-date.datemenu-popover .world-clocks-button:hover,
+.lucent-control.lc-@side .lc-date.datemenu-popover .weather-button:hover { background-color: @{rgba:fill,0.06} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list-clear-button { background-color: @{rgba:fill,0.12} !important; color: @{rgba:fill,0.95} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list-clear-button:hover { background-color: @{rgba:fill,0.2} !important; }
+.lucent-control.lc-@side .lc-date.datemenu-popover .message-list .message-list-placeholder { color: @{rgba:fill,0.6}; }
+.lucent-control.lc-@side .lc-dnd { color: @{rgba:fill,0.95}; }
+.lucent-control.lc-@side .lc-dnd:hover { background-color: @{rgba:fill,0.06}; }
+
+/* banners: the glass under them shows through */
+.lucent-control.lc-@side .notification-banner.lc-banner {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+.lucent-control.lc-@side .notification-banner.lc-banner:hover { background-color: @{rgba:fill,0.05} !important; }
+/* @end */

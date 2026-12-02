@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The tile choice: ids, the saved order merged with the tiles that exist, moving and hiding.
+import {equal, ok} from '../../../tools/assert.js';
+import {DEFAULT_SHOWN, add, hide, merge, more, moveTo, reset, settingsFor, shown, tileId} from '../core/tiles.js';
+
+// this machine: no modem, no VPN, an extension's toggle
+const HERE = ['wired', 'wifi', 'hotspot', 'bluetooth', 'power-mode', 'night-light', 'dark-style', 'dnd', 'airplane'];
+
+export const tests = {
+    'ids come from the class, not the title'() {
+        equal(tileId('NMWirelessToggle', 'MyHomeWiFi'), 'wifi');
+        equal(tileId('LucentHotspotToggle'), 'hotspot');
+        equal(tileId('CaffeineToggle', 'Caffeine'), 'ext:caffeinetoggle');
+        equal(tileId('QuickToggle', 'Tailscale'), 'ext:tailscale');
+        equal(tileId('QuickMenuToggle', '', 'vpn-symbolic'), 'ext:vpn-symbolic');
+    },
+
+    'settings pages'() {
+        equal(settingsFor('bluetooth'), ['bluetooth']);
+        equal(settingsFor('night-light'), ['display', 'night-light']);
+        equal(settingsFor('ext:caffeinetoggle'), null);
+    },
+
+    'a new machine shows the default six, the rest under More'() {
+        const m = merge(null, HERE);
+        equal(m.tiles, DEFAULT_SHOWN);
+        equal(shown(m.tiles, HERE), DEFAULT_SHOWN);
+        equal(more(m.tiles, HERE), ['dark-style', 'dnd', 'airplane']);
+        ok(m.changed, 'first run is saved');
+    },
+
+    'a tile seen for the first time is shown, at the end'() {
+        const first = merge(null, HERE);
+        const m = merge(first, [...HERE, 'ext:tailscale']);
+        equal(m.tiles.at(-1), 'ext:tailscale');
+        ok(m.known.includes('ext:tailscale'));
+        ok(m.changed);
+        // and once known, hiding it sticks
+        const hidden = {tiles: hide(m.tiles, 'ext:tailscale'), known: m.known};
+        const again = merge(hidden, [...HERE, 'ext:tailscale']);
+        equal(again.tiles.includes('ext:tailscale'), false);
+        equal(again.changed, false);
+    },
+
+    'a GNOME tile that turns up later (new hardware) is not forced in'() {
+        const m = merge(merge(null, HERE), [...HERE, 'mobile']);
+        equal(m.tiles.includes('mobile'), false);
+        equal(more(m.tiles, [...HERE, 'mobile']).includes('mobile'), true);
+    },
+
+    'absent tiles keep their place but are not shown'() {
+        const saved = {tiles: ['wired', 'mobile', 'wifi'], known: []};
+        const m = merge(saved, HERE);
+        equal(m.tiles, ['wired', 'mobile', 'wifi']);
+        equal(shown(m.tiles, HERE), ['wired', 'wifi']);
+    },
+
+    'duplicates and junk in the file go'() {
+        equal(merge({tiles: ['wifi', 'wifi', 3, '', 'wired']}, HERE).tiles, ['wifi', 'wired']);
+    },
+
+    'moving among the shown tiles, absent ones stay with their neighbour'() {
+        const tiles = ['wired', 'mobile', 'wifi', 'bluetooth'];
+        equal(moveTo(tiles, HERE, 'bluetooth', 0), ['bluetooth', 'wired', 'mobile', 'wifi']);
+        equal(moveTo(tiles, HERE, 'wired', 2), ['mobile', 'wifi', 'bluetooth', 'wired']);
+        equal(moveTo(tiles, HERE, 'wired', 1), ['mobile', 'wifi', 'wired', 'bluetooth']);
+    },
+
+    'adding a hidden tile puts it after the last shown one'() {
+        const tiles = ['wired', 'wifi', 'mobile'];
+        equal(add(tiles, HERE, 'dnd'), ['wired', 'wifi', 'dnd', 'mobile']);
+        equal(add([], HERE, 'dnd'), ['dnd']);
+        equal(moveTo(['wifi'], HERE, 'dnd', 0), ['dnd', 'wifi']);
+    },
+
+    'reset keeps the tiles of other extensions'() {
+        equal(reset([...HERE, 'ext:tailscale']), [...DEFAULT_SHOWN, 'ext:tailscale']);
+    },
+};

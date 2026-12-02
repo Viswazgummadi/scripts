@@ -23,7 +23,16 @@ First version, for GNOME Shell 51.
   that slides in from the chosen edge, with Notion-style editing (/ menu, Markdown shortcuts, nested
   tasks, folding, drag to reorder, undo); everything kept in Markdown; preferences window. The
   panel is the top block of a sidebar: a small player (album art behind the glass, seek ring, five
-  controls) under the notes while something plays, and the downloads in progress pinned to the
-  bottom; every block as tall as its content, the notes scrolling when they reach the others.
+  controls) under the notes while something plays, and the downloads in progress under it; every
+  block as tall as its content, the stack centred on the edge and re-centred as content changes,
+  the notes scrolling when the screen is full.
+- **Lucent Control**: Quick Settings and the clock menu as separate blocks of liquid glass, in the
+  Shelf's look, dark and light; tiles as a disc (switches) and a name (opens the list); edit mode
+  behind a pencil (hide, add from More tiles, drag, keyboard, reset), saved in one config file;
+  hold / right-click / Ctrl+click / Menu key opens the tile's Settings page; a Hotspot tile for the
+  hotspot saved in Settings, with a top-bar icon while it runs; a Do Not Disturb switch in the
+  clock menu, the media player left out of it; glass pop-up notifications; keyboard focus ring and
+  Tab in on-screen order; preferences window. GNOME's own widgets are restyled, not replaced, and
+  are put back exactly when it is turned off.
 - **Lucent Launcher**: `@` plans and lists tasks with Lucent Shelf.
 - Design tokens with build-time contrast checks; release checks; development probe.
