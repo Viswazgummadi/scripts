@@ -5,3 +5,4 @@ __pycache__/
 # kept on this machine only: screenshots and working plans
 docs/shots/
 docs/*-PLAN.md
+docs/control-mockups/
