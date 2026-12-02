@@ -1,0 +1,8 @@
+{
+  "uuid": "auto-unlock@local",
+  "name": "Auto Unlock",
+  "description": "Submits the lock-screen password automatically once it reaches the configured length (no Enter needed).",
+  "shell-version": ["51"],
+  "session-modes": ["user", "unlock-dialog"],
+  "version": 1
+}

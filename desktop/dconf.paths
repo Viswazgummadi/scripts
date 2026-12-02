@@ -1,0 +1,15 @@
+/org/gnome/shell/
+/org/gnome/mutter/
+/org/gnome/desktop/interface/
+/org/gnome/desktop/background/
+/org/gnome/desktop/screensaver/
+/org/gnome/desktop/wm/
+/org/gnome/desktop/peripherals/
+/org/gnome/desktop/input-sources/
+/org/gnome/desktop/app-folders/
+/org/gnome/desktop/search-providers/
+/org/gnome/desktop/notifications/
+/org/gnome/settings-daemon/plugins/color/
+/org/gnome/settings-daemon/plugins/media-keys/
+/org/gnome/Ptyxis/
+/org/gtk/

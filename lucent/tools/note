@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""note: plan tasks with Lucent Notes from a terminal.
+
+  note @dec 9 plan the demo      add a task (the same words as the notes' line and the launcher's "@")
+  note buy milk                  add one for today
+  note                           what is on: overdue, today, upcoming, someday
+  note find demo                 the tasks with "demo" in them
+  note done 2                    tick off task 2 as "note" numbers them (or: note done demo)
+  note snooze 2 [fri]            put it off (tomorrow, or a day as after "@": fri, dec 9, +3, hour, someday)
+  note rm 2                      remove it
+  note show                      bring the notes out
+
+It talks to the running Lucent Notes over the session bus (busctl); nothing is read from disk.
+"""
+import json
+import subprocess
+import sys
+
+DEST = 'org.gnome.Shell'
+PATH = '/io/github/viswazgummadi/LucentNotes'
+IFACE = 'io.github.viswazgummadi.LucentNotes'
+COLOURS = sys.stdout.isatty()
+
+
+def paint(code, text):
+    return f'\033[{code}m{text}\033[0m' if COLOURS else text
+
+
+def call(method, signature='', *args):
+    cmd = ['busctl', '--user', '--json=short', 'call', DEST, PATH, IFACE, method]
+    if signature:
+        cmd += [signature, *args]
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode != 0:
+        sys.exit('note: Lucent Notes is not running (or the screen is locked).\n' + done.stderr.strip())
+    out = done.stdout.strip()
+    return json.loads(out)['data'][0] if out else None
+
+
+def tasks(words=''):
+    return json.loads(call('List', 's', words))
+
+
+def show_list(items):
+    if not items:
+        print('Nothing open.')
+        return
+    colour = {'overdue': '31', 'today': '1', 'upcoming': '36', 'someday': '2'}
+    for n, t in enumerate(items, 1):
+        title = t['title'] + (' !' if t['important'] else '')
+        print(f'{n:>3}  {title}  {paint(colour.get(t["scope"], "0"), t["when"])}')
+
+
+def pick(ref):
+    """A task by its number in the full list, or by words in its title."""
+    items = tasks()
+    if ref.isdigit() and 1 <= int(ref) <= len(items):
+        return items[int(ref) - 1]
+    found = [t for t in items if ref.lower() in t['title'].lower()]
+    if len(found) == 1:
+        return found[0]
+    if not found:
+        sys.exit(f'note: no open task matches "{ref}"')
+    show_list(found)
+    sys.exit('note: more than one matches; use its number from "note"')
+
+
+def main(argv):
+    if not argv:
+        show_list(tasks())
+        return
+    verb, rest = argv[0], argv[1:]
+    if verb in ('-h', '--help', 'help'):
+        print(__doc__.strip())
+    elif verb in ('ls', 'list') and not rest:
+        show_list(tasks())
+    elif verb == 'find' and rest:
+        show_list(tasks(' '.join(rest)))
+    elif verb == 'done' and rest:
+        t = pick(' '.join(rest))
+        call('Done', 's', t['id'])
+        print(f'Done: {t["title"]}')
+    elif verb == 'snooze' and rest:
+        t = pick(rest[0])
+        how = ' '.join(rest[1:]) or 'tomorrow'
+        if not call('Snooze', 'ss', t['id'], how.lstrip('@')):
+            sys.exit(f'note: "{how}" names no day')
+        print(f'Put off: {t["title"]} ({how})')
+    elif verb in ('rm', 'remove') and rest:
+        t = pick(' '.join(rest))
+        call('Remove', 's', t['id'])
+        print(f'Removed: {t["title"]}')
+    elif verb == 'show' and not rest:
+        call('Show')
+    else:
+        line = ' '.join(argv)
+        result = json.loads(call('Add', 's', line))
+        if not result.get('ok'):
+            sys.exit(f'note: {result.get("error", "not added")}')
+        print(f'{result["title"]}  {paint("36", result["when"])}')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

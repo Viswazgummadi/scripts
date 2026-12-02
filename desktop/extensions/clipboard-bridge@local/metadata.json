@@ -1,0 +1,7 @@
+{
+  "uuid": "clipboard-bridge@local",
+  "name": "Clipboard Bridge",
+  "description": "Lets local tools set the clipboard through GNOME Shell (no flashing helper window in the dock).",
+  "shell-version": ["51"],
+  "version": 1
+}

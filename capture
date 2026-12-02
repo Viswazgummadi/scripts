@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# capture — save THIS machine's current terminal and desktop into the repo, so ./install can recreate it.
+#
+#   ./capture            update terminal/files, desktop/ and lucent/ from this machine
+#   then look at `git status` / `git diff`, commit and push.
+#
+# The repo is private, but it is still kept free of personal data, on purpose:
+#   - dconf: only the folders that make the look (listed below); play history, location, window sizes,
+#     power profile, settings of extensions that are no longer installed, and caches are dropped;
+#     your home folder is written as @HOME@
+#   - no notes, clipboard, bookmarks, browser data, keys or passwords (auto-unlock's length is not taken)
+#   - ~/.zshrc.local IS taken (terminal/files/zshrc.local); keep secrets (tokens, passwords) out of it
+# The bundled archives are written byte-for-byte reproducibly: if nothing changed, git sees no change.
+#
+# LUCENT_SRC (default ~/Projects/lucent): Lucent's own git repo; its committed HEAD is copied into lucent/.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+D=$ROOT/desktop
+T=$ROOT/terminal/files
+LUCENT_SRC=${LUCENT_SRC:-$HOME/Projects/lucent}
+. "$ROOT/lib/common.sh"
+
+# The dconf folders that make up the look. ./install loads these; ./uninstall restores them.
+DCONF_PATHS=(
+  /org/gnome/shell/
+  /org/gnome/mutter/
+  /org/gnome/desktop/interface/
+  /org/gnome/desktop/background/
+  /org/gnome/desktop/screensaver/
+  /org/gnome/desktop/wm/
+  /org/gnome/desktop/peripherals/
+  /org/gnome/desktop/input-sources/
+  /org/gnome/desktop/app-folders/
+  /org/gnome/desktop/search-providers/
+  /org/gnome/desktop/notifications/
+  /org/gnome/settings-daemon/plugins/color/
+  /org/gnome/settings-daemon/plugins/media-keys/
+  /org/gnome/Ptyxis/
+  /org/gtk/
+)
+# Groups and keys never taken (personal, per-machine, or from extensions that are gone).
+DCONF_DROP='
+org/gnome/shell:disabled-extensions
+org/gnome/shell:last-selected-power-profile
+org/gnome/shell:welcome-dialog-last-shown-version
+org/gnome/shell:command-history
+org/gnome/shell/weather:locations
+org/gnome/shell/world-clocks:locations
+org/gnome/settings-daemon/plugins/color:night-light-last-coordinates
+org/gnome/Ptyxis:window-size
+org/gnome/Ptyxis:window-maximized
+org/gtk/gtk4/settings/file-chooser:window-size
+org/gtk/settings/file-chooser:window-size
+org/gtk/gtk4/settings/file-chooser:window-position
+org/gtk/settings/file-chooser:window-position
+org/gnome/shell/extensions/clipboard-indicator:history
+'
+
+# deterministic tar.zst of <names...> under <dir>; replaces <out> only when the bytes differ
+pack() { # out dir names...
+  local out=$1 dir=$2; shift 2
+  local tmp; tmp=$(mktemp)
+  tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+      --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
+      -C "$dir" -cf - "$@" | zstd -q -19 -T0 -o "$tmp" -f
+  if [ -f "$out" ] && cmp -s "$tmp" "$out"; then rm -f "$tmp"; ok "$(basename "$out") unchanged"
+  else mv "$tmp" "$out"; chmod 644 "$out"; ok "$(basename "$out") ($(du -h "$out" | cut -f1))"; fi
+}
+
+step "Terminal: config files -> terminal/files"
+take() { [ -f "$1" ] && { cmp -s "$1" "$2" 2>/dev/null || cp "$1" "$2"; ok "${1/#$HOME/~}"; } || warn "${1/#$HOME/~} not found"; }
+take "$HOME/.zshrc" "$T/zshrc"
+take "$HOME/.zshrc.local" "$T/zshrc.local"   # my per-machine settings (the repo is private)
+take "$HOME/.config/starship.toml" "$T/starship.toml"
+take "$HOME/.config/bat/config" "$T/bat-config"
+take "$HOME/.config/glow/glow.yml" "$T/glow.yml"
+take "$HOME/.nanorc" "$T/nano/nanorc"
+take "$HOME/.config/nano/llvm.nanorc" "$T/nano/llvm.nanorc"
+take "$HOME/.config/aria2/aria2.conf" "$T/aria2.conf"
+take "$HOME/.config/btop/btop.conf" "$T/btop.conf"
+if [ -f "$T/zshrc.local" ] && grep -qiE '(token|passw|secret|api_?key)[a-z_]*=' "$T/zshrc.local"; then
+  warn "~/.zshrc.local seems to set a token/password: removed from the repo copy, keep such things out of it"; rm -f "$T/zshrc.local"
+fi
+if grep -qE "$HOME|/home/$USER" "$T/zshrc"; then warn "~/.zshrc names your home folder: move machine-specific lines to ~/.zshrc.local (zshrc_post)"; fi
+
+if have gnome-shell && have dconf; then
+  mkdir -p "$D"
+
+  step "Desktop: settings (dconf) -> desktop/dconf.ini"
+  printf '%s\n' "${DCONF_PATHS[@]}" > "$D/dconf.paths"
+  raw=$(mktemp)
+  for p in "${DCONF_PATHS[@]}"; do dconf_dump_rooted "$p" >> "$raw"; echo >> "$raw"; done
+  # extension settings are kept only for extensions that are still installed (their schema ids)
+  schema_dirs=()
+  for sd in "$HOME/.local/share/gnome-shell/extensions" /usr/share/gnome-shell/extensions \
+            /usr/share/glib-2.0/schemas "$HOME/.local/share/glib-2.0/schemas"; do [ -d "$sd" ] && schema_dirs+=("$sd"); done
+  schemas=$(find "${schema_dirs[@]}" -name '*.gschema.xml' -exec grep -ho 'path="/org/gnome/shell/extensions/[^"]*"' {} + 2>/dev/null \
+            | sed 's#path="/##; s#/"$##' | sort -u || true)
+  DROP="$DCONF_DROP" KEEP_EXT="$schemas" HOME_DIR="$HOME" python3 - "$raw" "$D/dconf.ini" <<'PY'
+import os, sys, re
+src, out = sys.argv[1], sys.argv[2]
+drop = {l.strip() for l in os.environ['DROP'].splitlines() if l.strip()}
+keep_ext = [l for l in os.environ['KEEP_EXT'].splitlines() if l]
+home = os.environ['HOME_DIR']
+def ext_ok(sec):
+    if not sec.startswith('org/gnome/shell/extensions/'): return True
+    return any(sec == k or sec.startswith(k + '/') for k in keep_ext)
+groups, cur, dropped = [], None, set()
+for line in open(src, encoding='utf-8'):
+    line = line.rstrip('\n')
+    m = re.fullmatch(r'\[(.*)\]', line)
+    if m:
+        cur = [m.group(1), []]; groups.append(cur); continue
+    if cur is None or not line.strip(): continue
+    key = line.split('=', 1)[0]
+    if f'{cur[0]}:{key}' in drop or '/.cache/' in line: dropped.add(f'{cur[0]}:{key}'); continue
+    cur[1].append(line.replace(f'file://{home}/', 'file://@HOME@/').replace(f"'{home}/", "'@HOME@/"))
+with open(out, 'w', encoding='utf-8') as f:
+    for sec, lines in groups:
+        if not lines: continue
+        if not ext_ok(sec): dropped.add(sec); continue
+        f.write(f'[{sec}]\n' + '\n'.join(lines) + '\n\n')
+print(f'  dropped: {", ".join(sorted(dropped)) or "nothing"}')
+PY
+  rm -f "$raw"
+  if grep -n "$HOME" "$D/dconf.ini"; then warn "dconf.ini still names your home folder (lines above)"; fi
+  ok "$(grep -c '^\[' "$D/dconf.ini") groups"
+
+  step "Desktop: extensions -> desktop/extensions (enabled ones; Lucent comes from lucent/)"
+  enabled=$(gsettings get org.gnome.shell enabled-extensions | tr -d "[],'" )
+  rm -rf "$D/extensions"; mkdir -p "$D/extensions"
+  for uuid in $enabled; do
+    case $uuid in lucent-*) continue ;; esac
+    src=$HOME/.local/share/gnome-shell/extensions/$uuid
+    if [ -d "$src" ]; then cp -a "$src" "$D/extensions/"; ok "$uuid"
+    elif [ -d "/usr/share/gnome-shell/extensions/$uuid" ]; then ok "$uuid (system package; see packages.txt)"
+    else warn "$uuid is enabled but not installed anywhere"; fi
+  done
+
+  step "Desktop: themes, icons, GTK 4 override, wallpaper"
+  if [ -d "$HOME/.themes" ]; then
+    names=$(cd "$HOME/.themes" && ls -A); pack "$D/themes.tar.zst" "$HOME/.themes" $names
+  fi
+  if [ -d "$HOME/.local/share/icons" ]; then
+    # hicolor holds icons of locally installed apps, not the theme
+    names=$(cd "$HOME/.local/share/icons" && ls -A | grep -vx hicolor); pack "$D/icons.tar.zst" "$HOME/.local/share/icons" $names
+  fi
+  if [ -d "$HOME/.config/gtk-4.0" ]; then
+    # absolute links (…/home/you/.config/gtk-4.0/gtk-Dark.css) become relative, backups stay out
+    g=$(mktemp -d)
+    (cd "$HOME/.config/gtk-4.0" && find . -mindepth 1 -maxdepth 1 ! -name '*.bak' ! -name 'settings.ini' -exec cp -a {} "$g/" \;)
+    find "$g" -maxdepth 1 -type l | while read -r l; do t=$(readlink "$l"); case $t in /*) ln -sfn "$(basename "$t")" "$l" ;; esac; done
+    pack "$D/gtk-4.0.tar.zst" "$g" $(cd "$g" && ls -A); rm -rf "$g"
+  fi
+  wp=$(gsettings get org.gnome.desktop.background picture-uri-dark | tr -d "'" | sed 's#^file://##')
+  if [ "$wp" = "$HOME/.config/background" ] && [ -f "$wp" ]; then
+    cmp -s "$wp" "$D/wallpaper" 2>/dev/null || cp "$wp" "$D/wallpaper"; ok "wallpaper"
+  else
+    warn "wallpaper is $wp, not ~/.config/background: set it once in Settings > Appearance, then capture again"
+  fi
+
+  step "Desktop: extension configs and helpers -> desktop/config, desktop/bin"
+  rm -rf "$D/config"; mkdir -p "$D/config"
+  for f in lucent-launcher/config.json lucent-notes/config.json lucent-tiles/layout.json lucent-tiles/quotes.json \
+           lockscreen-extras/quotes.json; do
+    [ -f "$HOME/.config/$f" ] && { mkdir -p "$D/config/$(dirname "$f")"; cp "$HOME/.config/$f" "$D/config/$f"; ok "~/.config/$f"; }
+  done
+  mkdir -p "$D/bin"
+  # wl-copy shim: sets the clipboard through the Clipboard Bridge extension (no flashing window)
+  [ -f "$BIN/wl-copy" ] && grep -q ClipboardBridge "$BIN/wl-copy" && { cp "$BIN/wl-copy" "$D/bin/"; ok "~/.local/bin/wl-copy"; }
+
+  step "Desktop: Flatpak apps -> desktop/flatpaks.txt"
+  if have flatpak; then flatpak list --app --columns=application | sort > "$D/flatpaks.txt"; ok "$(wc -l < "$D/flatpaks.txt") apps"; fi
+else
+  warn "no GNOME Shell / dconf here: desktop not captured"
+fi
+
+step "Lucent: $LUCENT_SRC -> lucent/"
+if git -C "$LUCENT_SRC" rev-parse --git-dir >/dev/null 2>&1; then
+  [ -z "$(git -C "$LUCENT_SRC" status --porcelain)" ] || warn "Lucent has uncommitted changes: only its last commit is copied"
+  rm -rf "$ROOT/lucent"; mkdir -p "$ROOT/lucent"
+  git -C "$LUCENT_SRC" archive HEAD | tar -x -C "$ROOT/lucent"
+  rm -rf "$ROOT/lucent/.github"
+  # its README tells people to clone Lucent's own repo; here it lives inside this one
+  sed -i 's#^git clone https://github.com/Viswazgummadi/lucent.git$#git clone git@github.com:Viswazgummadi/scripts.git ~/scripts#; s#^cd lucent$#cd ~/scripts/lucent#' "$ROOT/lucent/README.md"
+  ok "Lucent $(git -C "$LUCENT_SRC" rev-parse --short HEAD)"
+else
+  warn "$LUCENT_SRC is not a git repo: lucent/ left as it is"
+fi
+
+step "Done"
+ok "now: git -C $ROOT status, look at the diff, commit, push"

@@ -4,7 +4,7 @@
 //
 // Player state: {name, owner, identity, desktopEntry, status, title, artists, album, artUrl,
 //   trackId, length (µs), position (µs) + positionAt, canNext, canPrev, canSeek, canPlay,
-//   canControl, shuffle (bool|null), loop ('None'|'Track'|'Playlist'|null), volume (0..1|null),
+//   canControl, canQuit, shuffle (bool|null), loop ('None'|'Track'|'Playlist'|null), volume (0..1|null),
 //   usedAt (last time it played or changed)}
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -102,7 +102,7 @@ export class MprisWatcher {
             name, owner, identity: name.slice(PREFIX.length).split('.')[0], desktopEntry: null,
             status: 'Stopped', title: '', artists: [], album: '', artUrl: '', trackId: null,
             length: 0, position: 0, positionAt: now(), canNext: false, canPrev: false, canSeek: false,
-            canPlay: false, canControl: false, shuffle: null, loop: null, volume: null, usedAt: 0,
+            canPlay: false, canControl: false, canQuit: false, shuffle: null, loop: null, volume: null, usedAt: 0,
         };
         this._players.set(name, st);
         this._refreshRoot(st);
@@ -115,6 +115,7 @@ export class MprisWatcher {
             st.identity = p.Identity || st.identity;
             st.desktopEntry = p.DesktopEntry || null;
             st.canRaise = Boolean(p.CanRaise);
+            st.canQuit = Boolean(p.CanQuit);
             this._emit();
         });
     }
@@ -255,6 +256,12 @@ export class MprisWatcher {
     raise(st) {
         if (st)
             this._call(st.name, PATH, ROOT, 'Raise', null);
+    }
+
+    // closes the whole application, not just its window
+    quit(st) {
+        if (st?.canQuit)
+            this._call(st.name, PATH, ROOT, 'Quit', null);
     }
 
     _emit() {

@@ -3,7 +3,7 @@
 // that's going on.
 //
 //   ╭──────────────────────────────────────────╮  card: the album art, darkened (layout.json
-//   │ ┌──────┐ Choopultho Guchi            ⇱   │  "playerBackground": art | blur | none)
+//   │ ┌──────┐ Choopultho Guchi          ⇱ ⏻  │  "playerBackground": art | blur | none)
 //   │ │ art  │ Chakri                          │  the track's own cover (no art: the app's
 //   │ └──────┘                                 │  icon), title (scrolls when long) + artist
 //   │ ▁▂▃▅▆▇▆▅▃━━━━━━━━━━━◉─────────────────── │  glass visualiser driven by the live audio,
@@ -31,7 +31,7 @@ import {Marquee} from './marquee.js';
 const TICK_MS = 250;
 const SEEK_STEP = 5e6; // µs
 const VERIFY_MS = 900; // how long a player gets to apply shuffle/repeat before we call it unsupported
-const TITLE_WIDTH = 222; // 380 card − 2×20 padding − 64 art − 14 gap − open button + gap
+const TITLE_WIDTH = 191; // 380 card − 2×20 padding − 64 art − 14 gap − open + quit buttons and gaps
 const BG_OPACITY = 150; // album art blended into the glass (~60 %), not an opaque block
 
 function fmt(us) {
@@ -281,7 +281,7 @@ class PlayerCard extends St.Widget {
         for (const a of [...this._bgs, this._scrim, content])
             this.add_child(a);
 
-        // header: [cover]  title / artist  [open in app]
+        // header: [cover]  title / artist  [open in app] [quit app]
         const head = new St.BoxLayout({style_class: 'lt-card-head'});
         // the cover: two layers that cross-fade on a new track, over a tile holding the app's
         // icon for tracks without art
@@ -332,10 +332,14 @@ class PlayerCard extends St.Widget {
         this._info.add_child(this._artist);
 
         this._open = button('send-to-symbolic', 'lt-mbtn-small', () => bringForward(this._mpris, this._st()));
-        this._open.y_align = Clutter.ActorAlign.START;
+        this._quit = button('application-exit-symbolic', 'lt-mbtn-small', () => this._mpris.quit(this._st()));
+        this._quit.accessible_name = 'Quit player';
+        const actions = new St.BoxLayout({style_class: 'lt-card-actions', y_align: Clutter.ActorAlign.START});
+        actions.add_child(this._open);
+        actions.add_child(this._quit);
         head.add_child(this._cover);
         head.add_child(this._info);
-        head.add_child(this._open);
+        head.add_child(actions);
         content.add_child(head);
         this._titleRow = this._info; // what the title-change animation moves
 
@@ -543,6 +547,7 @@ class PlayerCard extends St.Widget {
             this._appIcon.icon_name = 'audio-x-generic-symbolic';
         this._setTitle(st.title);
         this._setArt(st.artUrl);
+        this._quit.visible = st.canQuit;
 
         const playing = st.status === 'Playing';
         this._play.child.icon_name = playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
@@ -703,8 +708,6 @@ class MediaPanel extends St.BoxLayout {
             const l = new St.Label({text: a.text, style_class: 'lt-act-text', y_align: Clutter.ActorAlign.CENTER});
             l.clutter_text.ellipsize = 3;
             row.add_child(l);
-            if (a.failed)
-                row.add_style_class_name('lt-alarm');
             this._acts.add_child(row);
         }
         this._actHeader.visible = this._acts.visible = acts.length > 0;

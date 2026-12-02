@@ -18,6 +18,7 @@ import {ClipboardProvider} from './providers/clipboard.js';
 import {CommandsProvider} from './providers/commands.js';
 import {FilesProvider} from './providers/files.js';
 import {MediaProvider} from './providers/media.js';
+import {NotesProvider} from './providers/notes.js';
 import {loadRemoteProviders} from './providers/remote.js';
 import {SystemProvider, clearTimers} from './providers/system.js';
 import {DictionaryProvider, SuggestProvider, WebProvider, abortHttp} from './providers/web.js';
@@ -46,6 +47,7 @@ export default class LucentLauncherExtension extends Extension {
         const providers = [
             new AnswersProvider(ctx),
             new CommandsProvider(ctx),
+            new NotesProvider(ctx),
             new AppsProvider(ctx),
             new WindowsProvider(ctx),
             new SystemProvider(ctx),

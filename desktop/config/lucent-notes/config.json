@@ -1,0 +1,25 @@
+{
+  "_help": [
+    "Lucent Notes settings. Saved changes apply immediately; the preferences window edits this file.",
+    "folder: where the pages are kept as Markdown (daily/, weekly/, scratch.md). \"~\" is your home folder.",
+    "shortcut: brings the widgets in front of your windows and puts the caret in Today. A GTK accelerator.",
+    "carryOver: unfinished to-dos move to the new day (and week) under the same headings.",
+    "theme: \"auto\" follows the system dark/light style; or \"dark\" / \"light\".",
+    "glass.style: \"liquid\" (clear, with a bright rim) or \"frosted\". tint 0..1, blur in px, saturation >= 1."
+  ],
+  "folder": "~/Documents/Notes",
+  "shortcut": "<Super>j",
+  "reveal": "edge",
+  "carryOver": true,
+  "theme": "auto",
+  "animations": true,
+  "glass": {
+    "style": "liquid",
+    "tint": 0.36,
+    "blur": 18,
+    "saturation": 1.8,
+    "frostedTint": 0.5,
+    "frostedBlur": 48
+  },
+  "edge": "right"
+}

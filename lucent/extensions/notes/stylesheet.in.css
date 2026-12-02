@@ -1,0 +1,186 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/*
+ * Lucent Notes. The glass itself (blur, tint, saturation, the continuous-corner cut and its lit
+ * rim) is drawn by liquid.js; these rules give the panel type, spacing and ink.
+ *
+ * The layer carries .ln-dark or .ln-light (ui/layer.js decides). "fill" is the ink of a side:
+ * white on the dark side, black on the light one, used at the opacity a role needs.
+ */
+
+.ln-layer { font-family: "Adwaita Sans", sans-serif; }
+
+/* ---- the panel ----------------------------------------------------------------------------------- */
+/* The glass draws its own edge; the shadow's solid base is pulled in where the glass covers it. */
+.ln-shadow { margin: 10px; border-radius: @{radius.lg}px; }
+.ln-content { padding: 6px 4px; }
+.ln-sections { padding: 12px 8px; spacing: 0; }
+.ln-divider { height: 1px; margin: 14px 8px; }
+
+/* the line at the top: type a plan, Enter (its words line up with the pages' titles below) */
+.ln-add { padding: 12px 8px 4px 8px; }
+.ln-add-line { padding: 0 8px; spacing: 10px; min-height: 38px; border-radius: 12px; transition-duration: 120ms; }
+.ln-add-at { width: 28px; text-align: center; font-size: 16px; font-weight: 600; }
+.ln-add-entry,
+.ln-add-entry:focus,
+.ln-add-entry:hover {
+  background-color: transparent; border: none; box-shadow: none;
+  padding: 0; margin: 0; min-height: 0;
+  font-size: 14px;
+}
+.ln-add-hint { font-size: 12px; font-weight: 500; padding: 5px 10px 0 46px; }
+
+/* header: tile and title */
+.ln-header { padding: 0 6px 0 8px; spacing: 10px; min-height: 30px; }
+.ln-tile { width: 28px; height: 28px; border-radius: 8px; }
+.ln-tile-icon { icon-size: 15px; }
+.ln-tile-day { font-size: 14px; font-weight: 800; font-feature-settings: "tnum"; }
+.ln-empty { font-size: 13px; font-weight: 500; padding: 28px 0; }
+.ln-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+.ln-hbtn { width: 28px; height: 28px; border-radius: 8px; padding: 0; background-color: transparent; transition-duration: 120ms; }
+
+/* meta: the date and the progress bar */
+.ln-meta { padding: 6px 10px 10px 46px; spacing: 10px; }
+.ln-meta-label { font-size: 12px; font-weight: 500; }
+.ln-bar { height: 3px; border-radius: 2px; }
+.ln-bar-fill { height: 3px; border-radius: 2px; background-color: -st-accent-color; }
+
+/* ---- blocks -------------------------------------------------------------------------------------- */
+.ln-scroll { -st-vfade-offset: 0; }
+.ln-scroll StScrollBar { padding: 4px 1px; min-width: 0; background-color: transparent; }
+.ln-scroll StScrollBar #trough { background-color: transparent; border: none; }
+.ln-scroll StScrollBar .vhandle { width: 3px; min-height: 24px; border-radius: 2px; border: none; margin: 0; }
+/* the room under the rows is where a double click adds one, also on an empty page */
+.ln-blocks { spacing: 1px; padding-bottom: 14px; min-height: 22px; }
+
+/* one left edge for the page: the marker column is as wide as the header's tile and sits under it,
+   so the words start under the title (8 + 28 + 10) */
+.ln-row { padding: 3px 11px 3px 8px; spacing: 10px; border-radius: 8px; transition-duration: 120ms; }
+.ln-grip { width: 14px; height: 21px; border-radius: 4px; }
+.ln-marker { width: 28px; min-height: 21px; }
+
+.ln-text,
+.ln-text:focus,
+.ln-text:hover {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 2px 0 0 0;
+  margin: 0;
+  min-height: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+.ln-heading .ln-text, .ln-heading .ln-text:focus, .ln-heading .ln-text:hover { font-size: 14.5px; font-weight: 600; }
+.ln-done .ln-text, .ln-done .ln-text:focus, .ln-done .ln-text:hover { text-decoration: line-through; }
+.ln-important .ln-text, .ln-important .ln-text:focus, .ln-important .ln-text:hover { font-weight: 600; }
+.ln-heading { padding-top: 7px; }
+
+.ln-check {
+  width: 16px; height: 16px; padding: 0;
+  border-radius: 4.5px; border-width: 1.5px; border-style: solid;
+  background-color: transparent;
+  transition-duration: 160ms;
+}
+.ln-check:checked { background-color: -st-accent-color; border-color: -st-accent-color; }
+.ln-check-icon { icon-size: 12px; }
+.ln-dot { width: 5px; height: 5px; border-radius: 3px; }
+.ln-chevron { width: 18px; height: 21px; padding: 0; border-radius: 5px; background-color: transparent; }
+.ln-quote-bar { width: 3px; border-radius: 2px; margin: 2px 0 2px 12px; }
+.ln-rule { height: 1px; margin: 9px 0 9px 0; }
+.ln-count { font-size: 12px; font-weight: 500; }
+
+.ln-chip { font-size: 12px; font-weight: 600; padding: 3px 0 0 0; }
+
+/* where a dragged block will drop */
+.ln-drop { border-radius: 1px; background-color: -st-accent-color; }
+
+/* ---- the floating menu ------------------------------------------------------------------------ */
+.ln-pop { border-radius: 14px; padding: 6px; }
+.ln-pop-box { spacing: 1px; }
+.ln-pop-section { font-size: 11.5px; font-weight: 600; padding: 6px 8px 4px 8px; }
+.ln-pop-item { border-radius: 8px; padding: 0; background-color: transparent; }
+.ln-pop-line { height: 34px; padding: 0 8px; spacing: 10px; }
+.ln-pop-icon { width: 24px; height: 24px; border-radius: 6px; }
+.ln-pop-title { font-size: 13.5px; }
+.ln-pop-hint { font-family: "Adwaita Mono", monospace; font-size: 11.5px; }
+.ln-pop-empty { font-size: 13px; padding: 8px 10px; }
+.ln-pop-scroll StScrollBar { padding: 2px 0; min-width: 0; background-color: transparent; }
+.ln-pop-scroll StScrollBar #trough { background-color: transparent; border: none; }
+.ln-pop-scroll StScrollBar .vhandle { width: 3px; border-radius: 2px; border: none; }
+
+/* ---- ink -------------------------------------------------------------------------------------- */
+/* @sides */
+.ln-@side .ln-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 18px 48px 0 @{rgba:shadow,0.42}; }
+
+.ln-@side .ln-tile { background-color: -st-accent-color; color: @{rgb:on-accent}; }
+.ln-@side .ln-tile-scratch,
+.ln-@side .ln-tile-someday { background-color: @{rgba:fill,0.14}; color: @{rgba:fill,0.88}; }
+.ln-@side .ln-tile-overdue { background-color: @{rgb:danger}; color: @{rgb:on-accent}; }
+.ln-@side .ln-add-line { background-color: @{rgba:fill,0.06}; }
+.ln-@side .ln-add:focus .ln-add-line { background-color: @{rgba:fill,0.1}; }
+.ln-@side .ln-add-at { color: @{rgba:fill,0.4}; }
+.ln-@side .ln-add:focus .ln-add-at { color: -st-accent-color; }
+.ln-@side .ln-empty { color: @{rgba:fill,0.45}; }
+.ln-@side .ln-add-entry,
+.ln-@side .ln-add-entry:focus,
+.ln-@side .ln-add-entry:hover {
+  color: @{rgba:fill,0.94};
+  caret-color: @{rgba:fill,0.92};
+  selection-background-color: @{rgba:fill,0.24};
+  selected-color: @{rgb:fill};
+}
+.ln-@side .ln-add-entry StLabel.hint-text { color: @{rgba:fill,0.4}; }
+.ln-@side .ln-add-hint { color: @{rgba:fill,0.6}; }
+.ln-@side .ln-add-done { color: @{rgb:due}; }
+.ln-@side .ln-add-error { color: @{rgb:danger}; }
+.ln-@side .ln-title { color: @{rgba:fill,0.95}; }
+.ln-@side .ln-hbtn { color: @{rgba:fill,0.62}; }
+.ln-@side .ln-hbtn:hover { color: @{rgba:fill,0.95}; background-color: @{rgba:fill,0.1}; }
+.ln-@side .ln-meta-label { color: @{rgba:fill,0.6}; }
+.ln-@side .ln-bar { background-color: @{rgba:fill,0.12}; }
+.ln-@side .ln-divider { background-color: @{rgba:fill,0.1}; }
+
+.ln-@side .ln-row:hover { background-color: @{rgba:fill,0.065}; }
+.ln-@side .ln-row.ln-dragging { background-color: @{rgba:menu,0.96}; box-shadow: 0 6px 18px 0 @{rgba:shadow,0.35}; }
+.ln-@side .ln-row.ln-into { background-color: st-transparentize(-st-accent-color, 0.55); }
+.ln-@side .ln-grip { color: @{rgba:fill,0.42}; }
+.ln-@side .ln-grip:hover { background-color: @{rgba:fill,0.1}; color: @{rgba:fill,0.7}; }
+.ln-@side .ln-text,
+.ln-@side .ln-text:focus,
+.ln-@side .ln-text:hover {
+  color: @{rgba:fill,0.94};
+  caret-color: @{rgba:fill,0.92};
+  selection-background-color: @{rgba:fill,0.24};
+  selected-color: @{rgb:fill};
+}
+.ln-@side .ln-text StLabel.hint-text { color: @{rgba:fill,0.34}; }
+.ln-@side .ln-check { border-color: @{rgba:fill,0.55}; color: @{rgb:on-accent}; }
+.ln-@side .ln-check:hover { border-color: @{rgba:fill,0.8}; background-color: @{rgba:fill,0.08}; }
+.ln-@side .ln-check:checked { background-color: -st-accent-color; border-color: -st-accent-color; }
+.ln-@side .ln-dot { background-color: @{rgba:fill,0.7}; }
+.ln-@side .ln-chevron { color: @{rgba:fill,0.55}; }
+.ln-@side .ln-chevron:hover { color: @{rgba:fill,0.9}; background-color: @{rgba:fill,0.08}; }
+.ln-@side .ln-quote-bar { background-color: @{rgba:fill,0.4}; }
+.ln-@side .ln-rule { background-color: @{rgba:fill,0.14}; }
+.ln-@side .ln-count { color: @{rgba:fill,0.48}; }
+.ln-@side .ln-chip-today, .ln-@side .ln-chip-soon { color: @{rgb:due}; }
+.ln-@side .ln-chip-overdue { color: @{rgb:danger}; }
+.ln-@side .ln-chip-later { color: @{rgba:fill,0.55}; }
+
+
+.ln-@side .ln-pop { background-color: @{rgba:menu,0.97}; border: 1px solid @{rgba:highlight,0.08}; box-shadow: 0 14px 36px 0 @{rgba:shadow,0.45}; }
+.ln-@side .ln-pop-section { color: @{rgba:fill,0.48}; }
+.ln-@side .ln-pop-item { color: @{rgba:fill,0.9}; }
+.ln-@side .ln-pop-item:selected { background-color: @{rgba:fill,0.1}; }
+.ln-@side .ln-pop-icon { background-color: @{rgba:fill,0.08}; color: @{rgba:fill,0.85}; }
+.ln-@side .ln-pop-title { color: @{rgba:fill,0.92}; }
+.ln-@side .ln-pop-hint { color: @{rgba:fill,0.42}; }
+.ln-@side .ln-pop-check { color: -st-accent-color; }
+.ln-@side .ln-pop-empty { color: @{rgba:fill,0.45}; }
+.ln-@side .ln-danger .ln-pop-title, .ln-@side .ln-danger .ln-pop-icon { color: @{rgb:danger}; }
+.ln-@side .ln-pop-scroll StScrollBar .vhandle { background-color: @{rgba:fill,0.2}; }
+.ln-@side .ln-scroll StScrollBar .vhandle { background-color: @{rgba:fill,0.18}; }
+/* @end */
+
+.ln-light .ln-pop { border: 1px solid @{rgba:shadow,0.08}; }
+.ln-light .ln-shadow { box-shadow: 0 16px 44px 0 @{rgba:shadow,0.2}; }

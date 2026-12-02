@@ -1,0 +1,8 @@
+{
+  "uuid": "lockscreen-extras@local",
+  "name": "Lockscreen Extras",
+  "description": "Now playing, system stats and a date/day/event-aware quote under the lock-screen clock.",
+  "shell-version": ["51"],
+  "session-modes": ["user", "unlock-dialog"],
+  "version": 1
+}

@@ -103,7 +103,8 @@ export class AnswersProvider {
     search(q) {
         const out = [];
         const raw = q.raw.trim();
-        if (!raw || q.kind)
+        // "@" lines are tasks (providers/notes.js), not sums or dates
+        if (!raw || q.kind || q.prefix === '@')
             return out;
         const cfg = this._ctx.config;
 

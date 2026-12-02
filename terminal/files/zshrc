@@ -1,5 +1,5 @@
 
-# ~/.zshrc — portable terminal setup, installed by terminal/setup.sh of the scripts repo (edit it there).
+# ~/.zshrc — portable terminal setup, installed by ./install of the scripts repo (change it here, then ./capture there).
 # Machine/project-specific settings go in ~/.zshrc.local (sourced below). Shared accounts: zsh need
 # not be the login shell; nothing here touches ~/.bashrc or ~/.bash_profile.
 
@@ -323,3 +323,8 @@ command_not_found_handler() {
 # ------------------------------------------------------------------ prompt
 # starship prompt (config: ~/.config/starship.toml). Back to oh-my-zsh: set ZSH_THEME="bira" and drop this.
 (( $+commands[starship] )) && eval "$(starship init zsh)"
+
+# ------------------------------------------------------------------ per-machine, last word
+# ~/.zshrc.local is read early (above). Anything that must run after everything else (cd into a project,
+# source a project env that expects the full PATH) goes in a function zshrc_post() defined there.
+(( $+functions[zshrc_post] )) && { zshrc_post; unfunction zshrc_post; }

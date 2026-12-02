@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Activity tile: what you're doing right now (build, download, long command, the current player).
+// Activity tile: what is going on right now (a download, the current player).
 //   - constant width: text that doesn't fit scrolls like a player's display (marquee.js)
 //   - several at once: the most important one, and every 6 s it dissolves to the next
 //   - any open player (playing or paused) keeps the tile on the bar
@@ -8,7 +8,6 @@
 //     has left both the tile and the popover for a moment
 //   - middle-click: play/pause the current player
 //   - hidden when nothing is going on: it grows out of / shrinks into nothing, fluidly
-//   - builds also notify "done" / "failed"
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -18,8 +17,6 @@ import {ActivityWatcher} from './activity.js';
 import {crossMist} from './dissolve.js';
 import {MediaPanel} from './media.js';
 import {Marquee} from './marquee.js';
-import {fmtDuration} from './ninja.js';
-import {Notifier} from './notify.js';
 import {Tile} from './tile.js';
 
 const ROTATE_SEC = 6;
@@ -56,16 +53,7 @@ class ActivityBlock extends Tile {
         this._list = [];
         this._shownAt = 0;
         this._busy = false;
-        this._notifier = new Notifier('Builds', 'system-run-symbolic');
-
-        this._watcher = new ActivityWatcher({
-            onChange: list => this._update(list),
-            onBuildFinished: (b, ok, sec) => this._notifier.show({
-                title: `${b.name} ${ok ? 'done' : 'failed'}`,
-                body: `${fmtDuration(sec)} · ${b.done} steps${b.targets.length ? ` · ${b.targets.join(' ')}` : ''}`,
-                iconName: ok ? 'system-run-symbolic' : 'dialog-error-symbolic',
-            }),
-        });
+        this._watcher = new ActivityWatcher({onChange: list => this._update(list)});
 
         // popover
         this.menu.box.add_style_class_name('lt-menu');
@@ -108,7 +96,6 @@ class ActivityBlock extends Tile {
             this._cancelHoverOpen();
             this._stopPoll();
             this._watcher.destroy();
-            this._notifier.destroy();
         });
     }
 
@@ -188,7 +175,7 @@ class ActivityBlock extends Tile {
         face.icon.icon_name = a.icon;
         face.marquee.text = a.text;
         face.marquee.still = Boolean(a.paused); // paused: rest at the start of the text
-        for (const [cls, on] of [['lt-alarm', a.failed], ['lt-dim', a.paused]]) {
+        for (const [cls, on] of [['lt-dim', a.paused]]) {
             if (on)
                 face.box.add_style_class_name(cls);
             else

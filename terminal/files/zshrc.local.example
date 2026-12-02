@@ -15,3 +15,9 @@
 # --- libraries / tool paths
 # export LD_LIBRARY_PATH="$HOME/.local/lib:$LD_LIBRARY_PATH"
 # path=("$HOME/some-project/build/bin" $path)
+
+# --- runs at the very END of ~/.zshrc (after the prompt and every tool are set up)
+# zshrc_post() {
+#   [[ -o interactive && $PWD == $HOME ]] && builtin cd ~/myproject   # new terminals start in a project
+#   [ -f "$HOME/myproject/env.sh" ] && . "$HOME/myproject/env.sh"      # a project env that needs the full PATH
+# }

@@ -15,6 +15,8 @@
 //   {"op":"shot","name":"a.png"}              whole stage; or "rect":[x,y,w,h] in stage pixels
 //   {"op":"pointer","x":10,"y":10}            move the pointer; "click":true presses the primary button
 //   {"op":"pointer","restore":true}           put the pointer back where the first move found it
+//   {"op":"pointer","x":10,"y":10,"press":true}   move then hold the primary button ("release":true lets go)
+//   {"op":"key","text":"abc","keys":["Return","ctrl+z","alt+Up"]}   type text, then press keys
 //   {"op":"css","file":"/abs/a.css"}          try a stylesheet; without "file" it is taken out again
 //   {"op":"info","name":"info.json"}          panel layout, loaded stylesheets, extension states
 //   {"op":"launcher","name":"launcher","do":"type","text":"fire"}   drive Lucent Launcher (see its debug())
@@ -137,6 +139,7 @@ export class Probe {
                 case 'surface': this._surface(c.s); break;
                 case 'shot': await this._shot(c); break;
                 case 'pointer': await this._pointer(c); break;
+                case 'key': await this._key(c); break;
                 case 'css': this._css(c.file); break;
                 case 'info': this._write(c.name ?? 'info.json', this._info()); break;
                 case 'launcher': results.launcher = this._launcher(c); break;
@@ -329,11 +332,54 @@ export class Probe {
         }
         this._pointerHome ??= global.get_pointer().slice(0, 2);
         device.notify_absolute_motion(GLib.get_monotonic_time(), c.x, c.y);
+        // a headless shell may ignore part of an absolute move: finish it relatively
+        await sleep(20);
+        const [px, py] = global.get_pointer();
+        if (px !== c.x || py !== c.y)
+            device.notify_relative_motion(GLib.get_monotonic_time(), c.x - px, c.y - py);
+        if (c.press)
+            device.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
+        if (c.release)
+            device.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+        // wheel notches: positive scrolls down
+        for (let i = 0; i < Math.abs(c.wheel ?? 0); i++) {
+            await sleep(30);
+            device.notify_discrete_scroll(GLib.get_monotonic_time(),
+                c.wheel > 0 ? Clutter.ScrollDirection.DOWN : Clutter.ScrollDirection.UP, Clutter.ScrollSource.WHEEL);
+        }
         if (c.click) {
             await sleep(60);
             device.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
             await sleep(60);
             device.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+        }
+    }
+
+    // A virtual keyboard: each character of "text" as its keysym, then each named key ("Return",
+    // "BackSpace", "ctrl+z", "alt+Up", "shift+Return"), with modifiers held around it.
+    async _key(c) {
+        this._keyboard ??= global.stage.context.get_backend().get_default_seat()
+            .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        const kb = this._keyboard;
+        const MODS = {ctrl: Clutter.KEY_Control_L, shift: Clutter.KEY_Shift_L, alt: Clutter.KEY_Alt_L, super: Clutter.KEY_Super_L};
+        const tap = async (sym, mods = []) => {
+            for (const m of mods)
+                kb.notify_keyval(GLib.get_monotonic_time(), MODS[m], Clutter.KeyState.PRESSED);
+            kb.notify_keyval(GLib.get_monotonic_time(), sym, Clutter.KeyState.PRESSED);
+            kb.notify_keyval(GLib.get_monotonic_time(), sym, Clutter.KeyState.RELEASED);
+            for (const m of mods.reverse())
+                kb.notify_keyval(GLib.get_monotonic_time(), MODS[m], Clutter.KeyState.RELEASED);
+            await sleep(c.gap ?? 25);
+        };
+        for (const ch of c.text ?? '')
+            await tap(ch === '\n' ? Clutter.KEY_Return : Clutter.unicode_to_keysym(ch.codePointAt(0)), /[A-Z]/.test(ch) ? ['shift'] : []);
+        for (const name of c.keys ?? []) {
+            const parts = name.split('+');
+            const key = parts.pop();
+            const sym = Clutter[`KEY_${key}`];
+            if (sym === undefined)
+                throw new Error(`unknown key ${key}`);
+            await tap(sym, parts);
         }
     }
 

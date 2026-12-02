@@ -1,0 +1,27 @@
+#!/bin/bash
+# wl-copy shim: sets text via GNOME Shell (Clipboard Bridge extension) so no
+# helper window flashes in the dock. Falls back to the real wl-copy otherwise.
+REAL=/usr/bin/wl-copy
+primary=false; trim=false; args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -p|--primary) primary=true ;;
+    -n|--trim-newline) trim=true ;;
+    -o|--paste-once|-f|--foreground) ;;
+    -t|--type) case "$2" in text/*|UTF8_STRING|STRING|TEXT) shift ;; *) exec $REAL "$@" ;; esac ;;
+    --type=text/*) ;;
+    --) shift; args+=("$@"); break ;;
+    -*) exec $REAL "${args[@]}" "$@" ;;   # unknown option (-c, --clear, images…) → real tool
+    *) args+=("$1") ;;
+  esac
+  shift
+done
+busctl --user --quiet status org.local.ClipboardBridge >/dev/null 2>&1 || { [ ${#args[@]} -gt 0 ] && exec $REAL $($primary && echo -p) $($trim && echo -n) -- "${args[@]}"; exec $REAL $($primary && echo -p) $($trim && echo -n); }
+if [ ${#args[@]} -gt 0 ]; then text="${args[*]}"; else text=$(cat; printf x); text=${text%x}; fi
+$trim && text=${text%$'\n'}
+# Big or non-UTF-8 data → real tool
+if [ ${#text} -gt 100000 ] || ! printf '%s' "$text" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1; then
+  printf '%s' "$text" | $REAL $($primary && echo -p); exit $?
+fi
+busctl --user call org.local.ClipboardBridge /org/local/ClipboardBridge org.local.ClipboardBridge SetText sb "$text" $primary >/dev/null 2>&1 \
+  || { printf '%s' "$text" | $REAL $($primary && echo -p); exit $?; }

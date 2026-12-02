@@ -52,7 +52,7 @@ export class WebProvider {
     search(q) {
         const text = q.prefix === '?' ? q.text : q.raw.trim();
         // a kind guessed from plain words ("pdf stitcher") still offers the web; "kind:pdf" does not
-        if (!text || q.prefix === '>' || (q.kind && !q.natural))
+        if (!text || q.prefix === '>' || q.prefix === '@' || (q.kind && !q.natural))
             return [];
         const url = webSearchUrl(this._ctx.config, text);
         const engine = /https?:\/\/(?:www\.)?([^./]+)/.exec(url)?.[1] ?? 'the web';
@@ -81,7 +81,7 @@ export class SuggestProvider {
     }
 
     async search(q, cancellable) {
-        if (!this._ctx.config.v.webSuggestions || q.prefix === '>' || q.kind || !q.text)
+        if (!this._ctx.config.v.webSuggestions || q.prefix === '>' || q.prefix === '@' || q.kind || !q.text)
             return [];
         const data = await getJson(`https://duckduckgo.com/ac/?type=list&q=${encodeURIComponent(q.text)}`, cancellable).catch(() => null);
         const list = Array.isArray(data) ? data[1] ?? [] : [];

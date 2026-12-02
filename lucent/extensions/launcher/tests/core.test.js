@@ -129,6 +129,8 @@ export const tests = {
         equal(query.parse('> ls -la').prefix, '>');
         equal(query.parse('= 2+2').prefix, '=');
         equal(query.parse('? weather').prefix, '?');
+        equal(query.parse('@dec 9 plan').prefix, '@');
+        equal(query.parse('@dec 9 plan').raw, '@dec 9 plan');
         equal(query.parse('hello world').prefix, null);
     },
     'filters are taken out of the search text'() {

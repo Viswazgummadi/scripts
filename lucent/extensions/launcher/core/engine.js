@@ -34,6 +34,7 @@ export const SECTIONS = {
     archive: {title: 'Archives', max: 3, bias: -50},
     other: {title: 'Files', max: 5, bias: -50},
     content: {title: 'Mentions', max: 4, bias: -80},
+    tasks: {title: 'Tasks', max: 12, bias: 0},
     clipboard: {title: 'Clipboard', max: 4, bias: -60},
     definition: {title: 'Definition', max: 1, bias: -100},
     web: {title: 'Search the Web', max: 4, bias: -2000},

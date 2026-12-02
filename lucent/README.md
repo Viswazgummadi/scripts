@@ -7,10 +7,11 @@ Each one does a single job, has a preferences window, and can be used on its own
 |---|---|
 | **Lucent Launcher** | A keyboard launcher on a sheet of glass: apps, windows, files, calculator, unit and currency conversion, system toggles, timers, definitions, web shortcuts, your own commands. Ranked by what you actually pick. |
 | **Lucent Glass** | Keeps glass readable. Menus, the calendar and notifications get a tint calculated to pass WCAG AA over any window; the top bar gets a light smoke so white text survives a bright wallpaper; Quick Settings and the calendar become glass panels in the manner of a phone's Control Centre: every control on its own card, the screen behind blurred and dimmed. Sits on top of [Blur my Shell](https://github.com/aunetx/blur-my-shell); works without it. |
-| **Lucent Tiles** | Quiet live tiles for the top bar: CPU and memory (red only at a limit); what is going on now (a build's progress, a download, a long command, the song playing) with a player card on hover; tray icons tucked behind an arrow; and a short quote in place of the clock at login and wake. |
+| **Lucent Tiles** | Quiet live tiles for the top bar: CPU and memory (red only at a limit); what is going on now (a download, the song playing) with a player card on hover; tray icons tucked behind an arrow; and a short quote in place of the clock at login and wake. |
 | **Lucent Dock** | Magnification for Dash to Dock: icons swell under the pointer and their neighbours make room. Everything else stays Dash to Dock's. |
 | **Lucent Dissolve** | A closing window drifts away as fine mist (or retro pixels, or a soft blurred fade) instead of shrinking. |
 | **Lucent Corner** | Rest the pointer in the top corner beside the system menu and Quick Settings opens. |
+| **Lucent Notes** | Plan a task in one line (`@dec 9 plan the demo`) from the notes, the launcher or a terminal, and it comes back on its day: tasks sort themselves into Overdue, Today, Upcoming and Someday, a summary arrives once a day, and a task with a time notifies then. One sheet of liquid glass that slides in from the screen edge you choose, written the way Notion works. Everything is plain Markdown. |
 
 ![Lucent Launcher](docs/shots/launcher-dark.png)
 
@@ -24,7 +25,7 @@ More pictures are in [docs/shots](docs/shots).
 ## Install
 
 ```sh
-git clone https://github.com/Viswazgummadi/scripts.git ~/scripts
+git clone git@github.com:Viswazgummadi/scripts.git ~/scripts
 cd ~/scripts/lucent
 ./install.sh            # all six; or: ./install.sh launcher glass
 ```
@@ -46,6 +47,7 @@ Press **Super+Space** and type.
 | `today + 3 days`, `days until christmas`, `time in tokyo` | dates and times |
 | `> make test` | run a command in a terminal (Ctrl+Enter: in the background) |
 | `? gnome shell` | search the web |
+| `@dec 9 plan the demo`, `@` alone, `@ demo` | plan a task with Lucent Notes; what is on (Enter ticks it off, Ctrl+Enter puts it off to tomorrow); find one |
 | `kind:pdf report`, `pdfs from last week`, `notes in:Downloads ext:md` | filtered file search |
 | `do not disturb`, `empty trash`, `timer 10 min` | system actions |
 
@@ -64,12 +66,71 @@ when you save it.
 
 ### What the tiles read
 
-- `/proc`, for CPU, memory and temperature, and to notice running `ninja` builds, browser downloads
-  in `~/Downloads` and long commands. For a build it also runs `ninja -n` (a dry run, which changes
-  nothing) in that build's folder to know how many steps there are.
+- `/proc`, for CPU, memory and temperature, and `~/Downloads`, for browser downloads in progress.
 - Media players on the session bus (MPRIS), to show and control what plays.
 - The sound output's level, through `parec`, only while the player card is open and music plays,
   for the visualiser. Nothing is recorded or kept.
+
+## Using the notes
+
+Push the pointer against the right side of the screen (the way a hidden dock comes up) and the
+notes slide in; move away and they leave. Overdue, Today, Upcoming, Someday and Scratch are one
+block; Overdue and Someday show only while they hold something.
+
+### Planning in one line
+
+Type a line and it is filed on the page its day belongs on. The same words work in the line at the
+top of the notes (**Super+J** puts the caret there), in the launcher after `@`, and in a terminal
+after `note` (`tools/note`; link it into your `PATH`).
+
+| Type | Get |
+|---|---|
+| `@ buy milk`, `buy milk` | a task for today, with no day attached |
+| `@fri send slides` | due the coming Friday; also `@tmr`, `@mon`, `@next fri`, `@eow` (Friday), `@eom` |
+| `@dec 9 plan the demo` | due on a date; also `@9 dec`, `@9/12`, `@2026-12-09`, `@15th`, `@+3`, `@+2w` |
+| `@tmr 6pm call the bank` | with a time: a notification then (`10:00`, `6:30pm`, `18h`, `noon`, `at 6pm`) |
+| `review notes @thu ^2d` | a heads-up two days before (`d`, `w`; `h`, `m` for a task with a time) |
+| `standup @mon 9:30 every weekday` | repeats: ticking it off plans the next (`day`, `week`, `month`, `year`, `mon`, `15th`, `2 weeks`) |
+| `renew passport @someday` | no day: it waits in Someday |
+| `fix the build !` | important, set in bold |
+
+The plan can come first or last. The file keeps the date itself (`@fri` is written as
+`@2026-12-04`), so a task never slides to the next Friday; a task whose day has passed moves to
+Overdue and stays there, red, until it is ticked off or put off. Editing a line by hand works the
+same way: the task moves to its page when editing ends.
+
+**Coming to you, so the notes work without opening them:** once a day (at the first login, or at
+midnight) a notification sums up what is overdue, due today and coming up; a task with a time
+notifies then, with **Done**, **+1 hour** and **Tomorrow**. Each new day, completed tasks move to `Done.md`
+under the day they were done. All of these can be switched off in the preferences.
+
+### Editing
+
+- **Viewing:** read, tick boxes, open and close folders. **Double-click** to start editing: on a
+  line to write in it, on empty space to add one at the end of that page.
+- **Editing:** drag a line by its grip. Drop it between lines to reorder, or onto a line to put
+  it inside as a subtask; **Tab** and **Shift+Tab** do the same from the keyboard. Subtasks move
+  with their parent. **Escape** or a click outside goes back to viewing.
+- Ticking a task ticks its subtasks, and the last subtask ticks its parent.
+
+**Super+J** brings the notes out with the caret in the line at the top. The panel comes from the
+right edge; the preferences can move it.
+
+| Type | Get |
+|---|---|
+| `/` | the block menu: to-do, text, heading, list, quote, divider, a due date, move to another page |
+| the grip's menu | turn into another kind, put off (tomorrow, next week), move to another page, duplicate, delete |
+| `[] ` `# ` `- ` `> ` `---` at the start of a line | a to-do, a heading, a list item, a quote, a divider |
+| `@tmr` `@thu 10:00` `every mon` at the end of a task | its plan, shown as a chip (`Thu 10:00 ↻`) |
+| Enter, Shift+Enter | a new block (a to-do makes a to-do); a line break inside it |
+| Backspace at the start | back to plain text, then joined to the line above |
+| Alt+↑ / Alt+↓, Ctrl+Enter, Ctrl+D | move the block; tick it; duplicate it |
+| Ctrl+Z, Ctrl+Shift+Z | undo, redo |
+
+All the pages are in `~/Documents/Notes/Notes.md`, completed tasks in `Done.md` beside it; edit
+them anywhere and the panel follows. The notes are offered on the session bus (for the launcher and
+`note`), and a small summary of today is kept in `~/.cache/lucent-notes/agenda.json` for a lock-screen
+widget to show. Nothing is sent anywhere.
 
 ## How it is built
 
@@ -99,6 +160,10 @@ when you save it.
 - Lucent Dock needs Dash to Dock (or Ubuntu Dock). The dock's background widens with the grown
   icons; a glass drawn by another extension follows it when that extension tracks the background's
   transformed size, as Blur my Shell does.
+- Lucent Notes stays on the primary monitor, and an edge with another monitor beyond it does not
+  respond. Its `/` menu has no pages or tables: it is for lists and notes, not documents. Reminders
+  need the shell running: while the screen is locked, extensions are stopped, so a reminder due then
+  arrives on unlocking (up to two hours late; later than that, the day's summary covers it).
 - User-visible text is English; the strings in the preferences are marked for translation, the ones
   in the shell are not yet.
 

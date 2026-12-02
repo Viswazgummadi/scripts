@@ -1,0 +1,67 @@
+{
+  "shortcut": "<Super>space",
+  "freeSuperSpace": true,
+  "theme": "auto",
+  "width": 760,
+  "top": 0.2,
+  "glass": {
+    "blur": 64,
+    "tint": 0.5,
+    "saturation": 1.7
+  },
+  "animations": true,
+  "searchEngine": "https://www.google.com/search?q=%s",
+  "webShortcuts": {
+    "yt": "https://www.youtube.com/results?search_query=%s",
+    "gh": "https://github.com/search?q=%s",
+    "w": "https://en.wikipedia.org/wiki/Special:Search?search=%s",
+    "maps": "https://www.google.com/maps/search/%s",
+    "ddg": "https://duckduckgo.com/?q=%s"
+  },
+  "webSuggestions": false,
+  "onlineDefinitions": true,
+  "currency": [
+    "INR",
+    "USD",
+    "EUR"
+  ],
+  "quickKeys": {},
+  "clipboard": {
+    "enabled": true,
+    "max": 120,
+    "retentionHours": 8,
+    "persist": false
+  },
+  "fileRoots": [
+    "~"
+  ],
+  "excludePaths": [
+    "/.cache/",
+    "/.local/share/Trash/",
+    "/.git/",
+    "/node_modules/",
+    "/__pycache__/",
+    "/.var/app/",
+    "/.local/share/containers/",
+    "/.mozilla/",
+    "/.zen/",
+    "/.npm/",
+    "/.cargo/registry/",
+    "/.local/share/icons/",
+    "/.icons/",
+    "/.themes/"
+  ],
+  "projects": [
+    {
+      "name": "vishwa",
+      "dir": "~/vishwa"
+    }
+  ],
+  "terminal": [
+    "ptyxis",
+    "--new-window",
+    "-x"
+  ],
+  "providers": {},
+  "rememberQuerySeconds": 600
+}

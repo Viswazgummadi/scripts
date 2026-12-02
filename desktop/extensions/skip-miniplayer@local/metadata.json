@@ -1,0 +1,7 @@
+{
+  "uuid": "skip-miniplayer@local",
+  "name": "Skip Miniplayer in Alt+Tab",
+  "description": "Keeps the Spotify MiniPlayer window out of the Alt+Tab / Super+Tab switchers.",
+  "shell-version": ["51"],
+  "version": 1
+}

@@ -3,7 +3,7 @@
 //   - system tile: CPU and memory; dissolves into whatever hits its limit
 //   - clock: GNOME's clock; at login, unlock and wake from suspend it turns into a quote for a few
 //     seconds, then dissolves back
-//   - activity tile: what is going on now (build, download, long command, player); hover or click
+//   - activity tile: what is going on now (a download, the player); hover or click
 //     for every player's controls; hidden when idle
 //   - tray drawer: tray icons behind one arrow; they slide out in the bar on click
 // Tiles resize, appear and move fluidly (tile.js). Placement and look are in the preferences

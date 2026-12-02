@@ -2,7 +2,7 @@
 // Query understanding (pure JS).
 // parse(raw) -> {raw, text, folded, terms, kind, after, before, inDir, ext, prefix}
 //   kind:pdf / kind:image / "pdfs from last week" / "images today" / date:yesterday / in:Downloads / ext:md
-//   prefix: '>' command, '=' calculator, '?' web search, null otherwise.
+//   prefix: '>' command, '=' calculator, '?' web search, '@' tasks (Lucent Notes), null otherwise.
 import {fold} from './fuzzy.js';
 
 // kind -> {mime prefixes, extensions}
@@ -90,7 +90,7 @@ const DATE_PHRASE = /(?:^|\s)(?:(?:from|modified|created|edited|opened|since|in)
 export function parse(raw) {
     const q = {raw, text: '', folded: '', terms: [], kind: null, after: null, before: null, inDir: null, ext: null, prefix: null, natural: false};
     let s = String(raw ?? '');
-    const lead = /^\s*([>=?])\s*/.exec(s);
+    const lead = /^\s*([>=?@])\s*/.exec(s);
     if (lead) {
         q.prefix = lead[1];
         s = s.slice(lead[0].length);

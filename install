@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# install — set this account up like mine: the terminal and the GNOME desktop.
+#
+#   ./install                 everything (terminal + desktop)
+#   ./install terminal        only the shell environment (works on any Linux / macOS, also over ssh)
+#   ./install desktop         only the GNOME look (themes, icons, extensions, Lucent, settings)
+#
+# Before anything in your home folder is changed, what was there is saved in
+# ~/.local/state/env-setup/saved/ (on this machine only). ./uninstall puts it all back.
+# Running ./install again is safe: the first saved state is kept, never overwritten.
+# The clone stays where it is (./uninstall and ./capture live in it); nothing is deleted.
+#
+# Options:
+#   -n, --dry-run     show what would happen, change nothing
+#   --no-sudo         never use sudo (no system packages; terminal tools go to ~/.local/bin)
+#   --user-local      terminal tools as binaries in ~/.local/bin only, ignore system packages
+#   --no-packages     no packages at all, only files and settings
+#   --no-bashrc       do not add the "start zsh from bash" block to ~/.bashrc
+#   --chsh            also make zsh the login shell (off by default: shared accounts!)
+#   -h, --help        this text
+set -u
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PARTS=""
+DRY=0; NO_SUDO=0; USER_LOCAL=0; NO_PKGS=0; BASHRC=1; CHSH=0
+for a in "$@"; do
+  case $a in
+    terminal|desktop) PARTS="$PARTS $a" ;;
+    -n|--dry-run) DRY=1 ;;
+    --no-sudo) NO_SUDO=1 ;;
+    --user-local) USER_LOCAL=1; NO_SUDO=1 ;;
+    --no-packages) NO_PKGS=1 ;;
+    --no-bashrc) BASHRC=0 ;;
+    --chsh) CHSH=1 ;;
+    -h|--help) sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+    *) echo "unknown argument: $a (try --help)" >&2; exit 2 ;;
+  esac
+done
+[ -n "$PARTS" ] || PARTS="terminal desktop"
+
+. "$ROOT/lib/common.sh"
+. "$ROOT/terminal/part.sh"
+. "$ROOT/desktop/part.sh"
+
+[ "$DRY" = 1 ] && echo "(dry run: nothing will be changed)"
+pick_sudo
+save_begin
+
+for p in $PARTS; do "${p}_install"; done
+
+step "Summary"
+if [ "$DRY" = 0 ]; then
+  ok "what was here before is saved in $SAVE ($(wc -l < "$SAVE/manifest") paths, $(wc -l < "$SAVE/dconf.paths") settings folders)"
+  ok "to go back:  $ROOT/uninstall"
+fi
+if [ -n "$FAILED" ]; then printf '\n%sSome steps failed:%s%s\n' "$R" "$Z" "$FAILED"; exit 1; fi
+printf '\n%sDone.%s Open a new terminal (or: exec zsh)' "$G" "$Z"
+case " $PARTS " in *" desktop "*) printf ', then log out and back in for the desktop' ;; esac
+printf '.\n'
