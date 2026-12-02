@@ -446,6 +446,7 @@ export class Probe {
             lines.push(`${'  '.repeat(level)}${a.constructor.name}${a.name ? `#${a.name}` : ''}` +
                 `${a.get_style_class_name?.() ? `.${a.get_style_class_name().trim().split(/\s+/).join('.')}` : ''}` +
                 ` [${Math.round(x)},${Math.round(y)} ${Math.round(a.width)}x${Math.round(a.height)}]${a.visible ? '' : ' hidden'}` +
+                `${a.opacity !== 255 ? ` op=${a.opacity}` : ''}` +
                 `${a.clip_to_allocation ? ' CLIP-ALLOC' : ''}${a.has_clip ? ' HAS-CLIP' : ''}${a.reactive ? ' reactive' : ''}` +
                 `${a.get_effects().length ? ` effects=${a.get_effects().map(e => `${e.constructor.name}${e.enabled ? '' : '(off)'}`).join('+')}` : ''}` +
                 `${a instanceof St.Viewport ? ` clip_to_view=${a.clip_to_view}` : ''}`);
