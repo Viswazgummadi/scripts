@@ -2,19 +2,19 @@
 <schemalist gettext-domain="lucent-reveal">
   <schema id="org.gnome.shell.extensions.lucent-reveal" path="/org/gnome/shell/extensions/lucent-reveal/">
     <key name="pressure-threshold" type="i">
-      <default>100</default>
+      <default>60</default>
       <range min="10" max="500"/>
       <summary>Pressure</summary>
       <description>How far, in pixels, the pointer has to push against the top edge within a second before the bar comes back.</description>
     </key>
     <key name="hide-delay" type="i">
-      <default>400</default>
+      <default>300</default>
       <range min="0" max="3000"/>
       <summary>Hide delay</summary>
       <description>How long the bar stays after the pointer has left it, in milliseconds.</description>
     </key>
     <key name="animation-time" type="i">
-      <default>220</default>
+      <default>180</default>
       <range min="0" max="1000"/>
       <summary>Animation time</summary>
       <description>How long the bar takes to slide in or out, in milliseconds.</description>

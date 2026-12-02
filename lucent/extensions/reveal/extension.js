@@ -13,11 +13,12 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import * as Layout from 'resource:///org/gnome/shell/ui/layout.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 // Pressure older than this no longer counts towards the threshold (ms).
 const PRESSURE_TIMEOUT = 1000;
+// One motion event adds at most this much pressure (px): a single flick is not a push.
+const PRESSURE_STEP = 25;
 // How often the pointer is looked at while the bar is out (ms).
 const POLL = 100;
 // The pointer may stray this far below the bar before it counts as gone (px).
@@ -175,32 +176,65 @@ export default class LucentRevealExtension extends Extension {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
             return;
-        this._pressure = new Layout.PressureBarrier(this._settings.get_int('pressure-threshold'),
-            PRESSURE_TIMEOUT, Shell.ActionMode.NORMAL);
-        // Not while a button is held: a window dragged to the top edge (to maximize it), a selection.
-        // (The event's own "grabbed" is set for every push on Wayland, so it cannot tell.)
-        this._pressure.setEventFilter(() => Boolean(global.get_pointer()[2] & HELD));
-        this._pressure.connect('trigger', () => {
-            if (!Main.layoutManager.primaryMonitor?.inFullscreen)
-                this._show();
-        });
+        this._monitor = monitor;
+        this._pushes = [];
+        this._triggered = false;
+        // Only a motion upwards is held. Mutter holds a motion if any of its directions is not
+        // allowed, so a barrier that allowed only "down" also held down-left and down-right
+        // motions that start on the top line: the pointer slid along the edge instead of leaving.
         this._barrier = new Meta.Barrier({
             backend: global.backend,
             x1: monitor.x, x2: monitor.x + monitor.width,
             y1: monitor.y, y2: monitor.y,
-            directions: Meta.BarrierDirection.POSITIVE_Y,
+            directions: Meta.BarrierDirection.POSITIVE_Y |
+                Meta.BarrierDirection.POSITIVE_X | Meta.BarrierDirection.NEGATIVE_X,
         });
-        this._pressure.addBarrier(this._barrier);
+        this._barrier.connectObject(
+            'hit', (b, event) => this._onPush(event),
+            'left', () => {
+                this._pushes = [];
+                this._triggered = false;
+            },
+            this);
     }
 
     _destroyBarrier() {
-        if (this._pressure) {
-            this._pressure.removeBarrier(this._barrier);
-            this._pressure.destroy();
-            this._pressure = null;
-        }
+        this._barrier?.disconnectObject(this);
         this._barrier?.destroy();
         this._barrier = null;
+        this._monitor = null;
+    }
+
+    // The bar comes back once the pointer has pushed up against the edge far enough within
+    // PRESSURE_TIMEOUT. (GNOME's PressureBarrier drops every event that moves more sideways than
+    // up, so a push into a top corner hardly counted.) Once triggered, the pointer has to leave
+    // the edge before it counts again.
+    _onPush(event) {
+        if (this._triggered || !(Main.actionMode & Shell.ActionMode.NORMAL))
+            return;
+        // Not while a button is held: a window dragged to the top edge (to maximize it), a selection.
+        // (The event's own "grabbed" is set for every push on Wayland, so it cannot tell.)
+        if (global.get_pointer()[2] & HELD)
+            return;
+        const up = -event.dy;
+        if (!(up > 0))
+            return;
+        // Sideways motion that the side of the screen swallows (a push into a corner) is not a
+        // slide; a motion mostly along the edge (across tabs at the top of a window) is no push.
+        const m = this._monitor;
+        const atSide = (event.dx > 0 && event.x >= m.x + m.width - 1) || (event.dx < 0 && event.x <= m.x);
+        if (!atSide && Math.abs(event.dx) > 2 * up)
+            return;
+        const now = event.time;
+        this._pushes = this._pushes.filter(([time]) => now - time < PRESSURE_TIMEOUT);
+        this._pushes.push([now, Math.min(up, PRESSURE_STEP)]);
+        const pressure = this._pushes.reduce((sum, [, px]) => sum + px, 0);
+        if (pressure < this._settings.get_int('pressure-threshold'))
+            return;
+        this._triggered = true;
+        this._pushes = [];
+        if (!this._monitor.inFullscreen)
+            this._show();
     }
 
     // ------------------------------------------------------------ the bar's menus
