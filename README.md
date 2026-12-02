@@ -72,3 +72,17 @@ terminal/part.sh, files/        the terminal part and its config files
 desktop/part.sh                 the desktop part; the rest of desktop/ is what capture took
 lucent/                         a copy of the Lucent extension suite (its own repo is the source)
 ```
+
+## Branches
+
+Everything lives in this one private repo:
+
+| branch | what | pushed from |
+|---|---|---|
+| `main` | install / uninstall / capture and the captured setup (this page) | a clone of this repo |
+| `lucent` | the Lucent source with its full history (`lucent/` on `main` is a copy of it) | `~/Projects/lucent` (`git push`) |
+| `desktop` | the desktop project: plans, notes, full snapshots (tags `desktop/*`) | `~/Projects/desktop` (`git push`) |
+
+In those two folders `git push` already goes here (remote `scripts`, `main` -> its branch).
+On a new machine: `git clone -b lucent git@github.com:Viswazgummadi/scripts.git ~/Projects/lucent`, then
+`git branch -m lucent main && git config branch.main.merge refs/heads/lucent && git config remote.origin.push refs/heads/main:refs/heads/lucent`.
