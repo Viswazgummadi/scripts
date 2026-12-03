@@ -51,7 +51,8 @@ class GlassBoard extends St.Widget {
         }
     }
 
-    // pieces: [{key, x, y, width, height, radius}] in this actor's coordinates.
+    // pieces: [{key, x, y, width, height, radius, opacity?}] in this actor's coordinates (opacity
+    // 0-255, for a piece fading with what it is under).
     setPieces(pieces) {
         const seen = new Set();
         let changed = false;
@@ -75,6 +76,9 @@ class GlassBoard extends St.Widget {
                 p.shadow.set_style(`border-radius: ${it.radius}px;`);
                 p.glass.configure(this._params(it.radius));
             }
+            const opacity = Math.round(Math.max(0, Math.min(255, it.opacity ?? 255)));
+            if (p.actor.opacity !== opacity)
+                p.actor.opacity = opacity;
         }
         for (const [key, p] of this._pieces) {
             if (seen.has(key))
@@ -164,6 +168,19 @@ class GlassBoard extends St.Widget {
     }
 
     _frame() {
+        this._buildFresh();
+        if (this._track) {
+            const pieces = this._track(this);
+            if (pieces)
+                this.setPieces(pieces);
+            // a piece that came now gets its glass in this same frame: we are before the redraw,
+            // not inside a layout pass, and otherwise its solid base shows alone for one frame
+            this._buildFresh();
+        }
+        this.syncOrigins();
+    }
+
+    _buildFresh() {
         for (const p of this._pieces.values()) {
             if (p.fresh) {
                 p.fresh = false;
@@ -171,12 +188,6 @@ class GlassBoard extends St.Widget {
                 p.origin = null;
             }
         }
-        if (this._track) {
-            const pieces = this._track(this);
-            if (pieces)
-                this.setPieces(pieces);
-        }
-        this.syncOrigins();
     }
 
     // Line up each glass's picture with the screen behind its piece.
