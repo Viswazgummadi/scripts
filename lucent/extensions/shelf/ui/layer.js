@@ -97,6 +97,12 @@ export class Layer {
 
         for (const section of this.panel.sections)
             section.setPage(this.store.page(section.scope));
+        // a list made (from the line at the top, the launcher, "note") or read from the file
+        this.panel.syncLists(this.store);
+        this._storeId = this.store.connect(why => {
+            if (why === 'lists' || why === 'loaded')
+                this.panel.syncLists(this.store);
+        });
         this.applyTheme();
         this._scheduleDay();
         this._setupEdge();
@@ -153,6 +159,7 @@ export class Layer {
         const today = new Date();
         const moving = taken.map((b, k) => ({...b, id: newId(),
             text: k === 0 && b.type === 'todo' ? retarget(b.text, scope, today) : b.text}));
+        // (a list has no days: retarget dropped the task's)
         const add = () => page.change(blocks => TASK_SCOPES.includes(scope)
             ? arrive(blocks, moving, scope, today) : place(blocks, moving, blocks.length));
         if (page.loaded) {
@@ -343,6 +350,9 @@ export class Layer {
     beginSession(section) {
         this._cancelTick();
         this._newDay();
+        // writing in a folded list opens it
+        if (section?.folded)
+            section.toggleFold();
         if (section && section !== this.sessionWidget) {
             const previous = this.sessionWidget;
             this.sessionWidget = section;
@@ -634,6 +644,9 @@ export class Layer {
     destroy() {
         this._cancelTick();
         this.endSession();
+        if (this._storeId)
+            this.store.disconnect(this._storeId);
+        this._storeId = 0;
         this._stopPoll();
         this._teardownEdge();
         if (this._dayTimer)

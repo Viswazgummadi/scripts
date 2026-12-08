@@ -4,7 +4,7 @@
 //
 //   org.gnome.Shell  /io/github/viswazgummadi/LucentShelf  io.github.viswazgummadi.LucentShelf
 //
-//   Add(line) -> json        file a typed line ("@dec 9 plan the demo")
+//   Add(line) -> json        file a typed line ("@dec 9 plan the demo", "/learn SSA form !")
 //   Preview(line) -> json    what Add would do, without doing it
 //   List(filter) -> json     the open tasks whose words contain `filter` ('' for all), as due
 //   Done(id) -> ok           Snooze(id, how) -> ok     Remove(id) -> ok
@@ -14,6 +14,7 @@
 // {id, scope, title, when, date, time, every, important} for List. Ids last until the file is next
 // read from disk, so a caller lists again before acting. Only this user's session can call it.
 import Gio from 'gi://Gio';
+import {itemFromLine, listScope, listTitle} from './lists.js';
 import {TASK_SCOPES, describe, taskFromLine} from './tasks.js';
 
 export const BUS_NAME = 'org.gnome.Shell';
@@ -62,6 +63,16 @@ export class Service {
     }
 
     Preview(line) {
+        // "/learn …": to a list (dated, so the launcher does not look for tasks with these words)
+        const item = itemFromLine(line);
+        if (item) {
+            if (!item.title)
+                return JSON.stringify({ok: false});
+            const page = this._store.page(listScope(item.name));
+            const where = page ? page.title : `New list ${listTitle(item.name)}`;
+            return JSON.stringify({ok: true, scope: listScope(item.name), title: item.title, dated: true,
+                when: item.important ? `${where} · important` : where});
+        }
         const now = new Date();
         const t = taskFromLine(line, now);
         if (!t)

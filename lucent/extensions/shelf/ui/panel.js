@@ -4,7 +4,7 @@
 //
 //   block (ui/block.js: shadow, glass)
 //     └ content ─┬ add line   (type a plan, Enter)
-//                └ scroll ── sections: Overdue, Today, Upcoming, Someday, Scratch
+//                └ scroll ── sections: Overdue, Today, Upcoming, Someday, the lists, Scratch
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
@@ -41,32 +41,65 @@ export class Panel {
             visible: false});
         this._list.add_child(this._empty);
 
-        this._dividers = [];
-        this.sections = PAGES.map((scope, i) => {
-            if (i) {
-                const divider = new St.Widget({style_class: 'ln-divider', x_expand: true});
-                this._dividers[i] = divider;
-                this._list.add_child(divider);
-            }
-            const section = new Section({panel: this, layer, config, scope});
-            this._list.add_child(section.actor);
-            return section;
-        });
+        // in the order shown; each but the first has a divider above it
+        this.sections = [];
+        for (const scope of PAGES)
+            this._insert(new Section({panel: this, layer, config, scope}), this.sections.length);
 
         this.block = new GlassBlock({content: this._content, radius: RADIUS, styleClass: 'ln-panel', config,
             column: layer.column});
         this.actor = this.block.actor;
     }
 
+    _insert(section, at) {
+        section.divider = new St.Widget({style_class: 'ln-divider', x_expand: true});
+        const next = this.sections[at];
+        if (next) {
+            this._list.insert_child_below(section.divider, next.divider);
+            this._list.insert_child_below(section.actor, next.divider);
+        } else {
+            this._list.add_child(section.divider);
+            this._list.add_child(section.actor);
+        }
+        this.sections.splice(at, 0, section);
+    }
+
+    // The store's lists as sections, before Scratch and in the store's order; a list gone (the
+    // file edited elsewhere) loses its section.
+    syncLists(store) {
+        const wanted = store.lists;
+        const scopes = new Set(wanted.map(p => p.scope));
+        for (const section of this.sections.filter(s => s.list && !scopes.has(s.scope))) {
+            if (this._layer.sessionWidget === section)
+                this._layer.endSession({close: false});
+            this.sections.splice(this.sections.indexOf(section), 1);
+            section.divider.destroy();
+            section.destroy();
+        }
+        for (const page of wanted) {
+            if (this.sections.some(s => s.scope === page.scope))
+                continue;
+            const section = new Section({panel: this, layer: this._layer, config: this._config, scope: page.scope,
+                name: page.title});
+            this._insert(section, this.sections.findIndex(s => s.scope === 'scratch'));
+            section.setPage(page);
+            // made while writing (from the line at the top): it is part of the session
+            if (this._layer.editing) {
+                store.setBusy(page, true);
+                section.view.syncMode();
+            }
+        }
+        this.sectionsChanged();
+    }
+
     // A section came or went: a divider only between two that show, and a word when none does.
     sectionsChanged() {
         let before = false;
-        this.sections?.forEach((section, i) => {
+        for (const section of this.sections ?? []) {
             const shown = section.actor.visible;
-            if (this._dividers[i])
-                this._dividers[i].visible = shown && before;
+            section.divider.visible = shown && before;
             before ||= shown;
-        });
+        }
         if (this.sections)
             this._empty.visible = !before;
     }
@@ -180,9 +213,10 @@ export class Panel {
         if (this._scrollLater)
             global.compositor.get_laters().remove(this._scrollLater);
         this._scrollLater = 0;
-        for (const section of this.sections)
-            section.destroy();
+        const sections = this.sections;
         this.sections = [];
+        for (const section of sections)
+            section.destroy();
         this.addBar.destroy();
         this.hideDrop();
         this.block.destroy();

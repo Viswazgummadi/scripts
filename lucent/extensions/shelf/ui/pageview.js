@@ -303,7 +303,7 @@ export class PageView {
             this._closeSlash();
             return;
         }
-        const items = filterCommands(q, [`move-${this.page.scope}`]).map(c => ({...c, hint: c.hint}));
+        const items = filterCommands(q, [`move-${this.page.scope}`], this._listMoves('Move', true));
         if (items.length)
             s.lastHit = q.length;
         else if (q.length - s.lastHit > 2) {
@@ -346,9 +346,23 @@ export class PageView {
     }
 
     // Run a block command on block i, whose text becomes `text` with the caret at `caret`.
+    // "Move to" a list, for each list but this page: [{id: 'move-list:learn', …}]. `words`: the
+    // title says "Move to" (the / menu, where it is searched).
+    _listMoves(section, words) {
+        return (this._layer.store?.lists ?? []).filter(p => p.scope !== this.page.scope).map(p => ({
+            id: `move-${p.scope}`, title: words ? `Move to ${p.title}` : p.title, hint: '', icon: 'view-list-bullet-symbolic',
+            section, words: 'list send',
+        }));
+    }
+
     _run(cmd, i, text, caret) {
         const b = this.page.blocks[i];
         const id = b.id;
+        let listScope = null;
+        if (cmd.startsWith('move-list:')) {
+            listScope = cmd.slice(5);
+            cmd = 'move-list';
+        }
         switch (cmd) {
         case 'todo': case 'text': case 'heading': case 'bullet': case 'quote':
             this.page.change(blocks => {
@@ -377,8 +391,8 @@ export class PageView {
             }, {source: this, focus: {id, at: parseTask(planned, now).title.length}});
             return;
         }
-        case 'move-today': case 'move-upcoming': case 'move-someday': case 'move-scratch': {
-            const scope = cmd.slice(5);
+        case 'move-today': case 'move-upcoming': case 'move-someday': case 'move-scratch': case 'move-list': {
+            const scope = cmd === 'move-list' ? listScope : cmd.slice(5);
             const n = span(this.page.blocks, i);
             const moving = this.page.blocks.slice(i, i + n).map((x, k) => k ? x : {...x, text});
             this._remove(i, n);
@@ -428,6 +442,7 @@ export class PageView {
             if (scope !== this.page.scope)
                 items.push({id: `move-${scope}`, title: MOVE_TITLES[scope], icon: 'go-next-symbolic', section: 'Move to'});
         }
+        items.push(...this._listMoves('Move to', false));
         items.push({id: 'duplicate', title: 'Duplicate', hint: 'Ctrl+D', icon: 'edit-copy-symbolic', section: 'Block'});
         items.push({id: 'delete', title: 'Delete', icon: 'user-trash-symbolic', section: 'Block', danger: true});
         const pop = this._layer.popover;

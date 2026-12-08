@@ -36,6 +36,7 @@
 .ln-tile-day { font-size: 14px; font-weight: 800; font-feature-settings: "tnum"; }
 .ln-empty { font-size: 13px; font-weight: 500; padding: 28px 0; }
 .ln-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+.ln-list-fold { margin-right: 2px; }
 .ln-hbtn { width: 28px; height: 28px; border-radius: 8px; padding: 0; background-color: transparent; transition-duration: 120ms; }
 
 /* meta: the date and the progress bar */
@@ -155,6 +156,7 @@
 
 .ln-@side .ln-tile { background-color: -st-accent-color; color: @{rgb:on-accent}; }
 .ln-@side .ln-tile-scratch,
+.ln-@side .ln-tile-list,
 .ln-@side .ln-tile-someday { background-color: @{rgba:fill,0.14}; color: @{rgba:fill,0.88}; }
 .ln-@side .ln-tile-overdue { background-color: @{rgb:danger}; color: @{rgb:on-accent}; }
 .ln-@side .ln-add-line { background-color: @{rgba:fill,0.06}; }

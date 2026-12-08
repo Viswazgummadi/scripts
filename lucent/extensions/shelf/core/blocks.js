@@ -324,10 +324,13 @@ export const COMMANDS = [
 ];
 
 // Commands matching what follows the '/', best first: whole-title prefix, then word starts, then
-// the extra words, then letters in order. `exclude` hides ids (moving a block to its own page).
-export function filterCommands(query, exclude = []) {
+// the extra words, then letters in order. `exclude` hides ids (moving a block to its own page);
+// `extra` adds commands (moving to a list).
+export function filterCommands(query, exclude = [], extra = []) {
     const q = (query ?? '').toLowerCase().trim();
-    const pool = COMMANDS.filter(c => !exclude.includes(c.id));
+    // extra commands (moves to the lists) go with the other moves
+    const at = COMMANDS.findIndex(c => c.id === 'delete');
+    const pool = [...COMMANDS.slice(0, at), ...extra, ...COMMANDS.slice(at)].filter(c => !exclude.includes(c.id));
     if (!q)
         return pool;
     const scored = [];

@@ -14,6 +14,9 @@
 // The operations other parts use (the launcher, the "note" command, reminders) work on tasks by
 // id: add a line, tick off, put off, remove, and list what is on.
 //
+// Lists (see lists.js) are pages too, after Someday: a line with "/name" in it is added to that
+// list, made if it is new. They have no days, so settle() and Done.md leave them alone.
+//
 // Earlier versions kept a file per day and week. If there is no Notes.md yet, it starts from the
 // latest of those and scratch.md; the old files are left where they are.
 import Gio from 'gi://Gio';
@@ -21,6 +24,7 @@ import GLib from 'gi://GLib';
 import {parse, serialize, subtreeEnd, toggleDone} from './blocks.js';
 import {dayKey} from './dates.js';
 import {DONE_FILE, FILE_NAME, SECTIONS, addToDoneLog, joinDoc, splitDoc} from './doc.js';
+import {addToList, isList, itemFromLine, listScope, listTitle} from './lists.js';
 import {Page} from './page.js';
 import {TASK_SCOPES, agenda, arrive, describe, parseTask, reschedule, settle, takeDone, taskFromLine} from './tasks.js';
 
@@ -95,6 +99,7 @@ export class Store {
         this._file = GLib.build_filenamev([folder, FILE_NAME]);
         this._pages = Object.fromEntries(SECTIONS.map(([scope, title]) =>
             [scope, new Page({scope, key: scope, title}, () => this._scheduleSave())]));
+        this._lists = []; // the list pages, in the file's order
         this._todayKey = null; // the day Today was last brought up to date
         this._archiveKey = null; // a day whose completed tasks are still to go to Done.md
         this._busy = new Set(); // scopes being edited right now
@@ -119,7 +124,7 @@ export class Store {
         return this._loaded;
     }
 
-    // ---- listeners: fn(why) with why 'loaded' | 'changed' | 'day' -------------------------------
+    // ---- listeners: fn(why) with why 'loaded' | 'changed' | 'day' | 'lists' (one came or went) ----
     connect(fn) {
         const id = this._nextListener++;
         this._listeners.set(id, fn);
@@ -146,6 +151,63 @@ export class Store {
         return this._pages[scope];
     }
 
+    // The list pages, in order: [{scope, title, folded}] are on each.
+    get lists() {
+        return [...this._lists];
+    }
+
+    // The list page called `name`, made (empty, at the end) when there is none.
+    list(name, {quiet = false} = {}) {
+        const scope = listScope(name);
+        let page = this._pages[scope];
+        if (page)
+            return page;
+        page = new Page({scope, key: scope, title: listTitle(name), folded: false}, () => this._scheduleSave());
+        page.setMarkdown('');
+        this._pages[scope] = page;
+        this._lists.push(page);
+        if (!quiet)
+            this._emit('lists');
+        return page;
+    }
+
+    // Fold or unfold a list (only its title shows).
+    setFolded(scope, folded) {
+        const page = this._pages[scope];
+        if (!page || !isList(scope) || page.folded === folded)
+            return;
+        page.folded = folded;
+        this._scheduleSave();
+    }
+
+    // Lists read from the file: new ones made, ones no longer in it dropped (unless being edited).
+    _readLists(lists, {external = false} = {}) {
+        let changed = false;
+        const seen = new Set();
+        for (const l of lists) {
+            seen.add(l.scope);
+            let page = this._pages[l.scope];
+            if (!page) {
+                page = this.list(l.title, {quiet: true});
+                changed = true;
+            }
+            page.folded = l.folded;
+            if (this._busy.has(l.scope))
+                continue;
+            if (!external || serialize(parse(l.body)) !== page.markdown())
+                page.setMarkdown(l.body);
+        }
+        // a list taken out of the file goes (one being written in stays, and is saved back)
+        for (const page of this._lists.filter(p => !seen.has(p.scope) && !this._busy.has(p.scope))) {
+            this._lists.splice(this._lists.indexOf(page), 1);
+            delete this._pages[page.scope];
+            page.destroy();
+            changed = true;
+        }
+        if (changed)
+            this._emit('lists');
+    }
+
     _parts() {
         return Object.fromEntries(TASK_SCOPES.map(s => [s, this._pages[s].blocks]));
     }
@@ -159,6 +221,7 @@ export class Store {
         this._loaded = true;
         for (const [scope] of SECTIONS)
             this._pages[scope].setMarkdown(parts[scope].body);
+        this._readLists(parts.lists ?? []);
         this._todayKey = parts.today.key;
         this.roll(new Date(), {quiet: true});
         this.settle();
@@ -285,6 +348,16 @@ export class Store {
     add(line) {
         if (!this._loaded)
             return {ok: false, error: 'The notes are still being read'};
+        const item = itemFromLine(line);
+        if (item) {
+            if (!item.block)
+                return {ok: false, error: 'There are no words for the item'};
+            const page = this.list(item.name);
+            page.change(blocks => addToList(blocks, item.block, item.important));
+            this._emit('changed');
+            return {ok: true, id: item.block.id, scope: page.scope, title: item.title, when: page.title,
+                list: page.title, important: item.important};
+        }
         const now = new Date();
         const t = taskFromLine(line, now);
         if (!t)
@@ -351,8 +424,10 @@ export class Store {
 
     // ---- saving -------------------------------------------------------------------------------
     _text() {
-        return joinDoc(Object.fromEntries(SECTIONS.map(([scope]) =>
-            [scope, {key: scope === 'today' ? this._todayKey : null, body: this._pages[scope].markdown()}])));
+        const parts = Object.fromEntries(SECTIONS.map(([scope]) =>
+            [scope, {key: scope === 'today' ? this._todayKey : null, body: this._pages[scope].markdown()}]));
+        parts.lists = this._lists.map(p => ({title: p.title, folded: p.folded, body: p.markdown()}));
+        return joinDoc(parts);
     }
 
     _scheduleSave() {
@@ -436,6 +511,7 @@ export class Store {
             if (serialize(parse(parts[scope].body)) !== page.markdown())
                 page.setMarkdown(parts[scope].body);
         }
+        this._readLists(parts.lists ?? [], {external: true});
         this.settle();
         this._emit('changed');
     }

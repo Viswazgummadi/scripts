@@ -643,7 +643,8 @@ export function retarget(text, scope, today) {
         return formatTask({...plan, date: base, someday: false});
     if (scope === 'upcoming' && (!plan.date || plan.date <= base))
         return formatTask({...plan, date: addDays(base, 1), someday: false});
-    if (scope === 'someday' && (plan.date || plan.someday))
+    // a list has no days either (see lists.js)
+    if ((scope === 'someday' || scope.startsWith('list:')) && (plan.date || plan.someday))
         return formatTask({...plan, date: null, time: null, every: null, lead: null, someday: false});
     return text;
 }

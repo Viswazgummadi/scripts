@@ -47,7 +47,7 @@ Press **Super+Space** and type.
 | `today + 3 days`, `days until christmas`, `time in tokyo` | dates and times |
 | `> make test` | run a command in a terminal (Ctrl+Enter: in the background) |
 | `? gnome shell` | search the web |
-| `@dec 9 plan the demo`, `@` alone, `@ demo` | plan a task with Lucent Shelf; what is on (Enter ticks it off, Ctrl+Enter puts it off to tomorrow); find one |
+| `@dec 9 plan the demo`, `@` alone, `@ demo`, `@ /learn SSA` | plan a task with Lucent Shelf; what is on (Enter ticks it off, Ctrl+Enter puts it off to tomorrow); find one; add to a list |
 | `kind:pdf report`, `pdfs from last week`, `notes in:Downloads ext:md` | filtered file search |
 | `do not disturb`, `empty trash`, `timer 10 min` | system actions |
 
@@ -86,8 +86,8 @@ when you save it.
 ## Using the notes
 
 Push the pointer against the right side of the screen (the way a hidden dock comes up) and the
-notes slide in; move away and they leave. Overdue, Today, Upcoming, Someday and Scratch are one
-block; Overdue and Someday show only while they hold something.
+notes slide in; move away and they leave. Overdue, Today, Upcoming, Someday, your lists and Scratch
+are one block; Overdue, Someday and the lists show only while they hold something.
 
 The notes are the top block of a sidebar. Under them, only while there is something to show:
 
@@ -115,11 +115,24 @@ after `note` (`tools/note`; link it into your `PATH`).
 | `standup @mon 9:30 every weekday` | repeats: ticking it off plans the next (`day`, `week`, `month`, `year`, `mon`, `15th`, `2 weeks`) |
 | `renew passport @someday` | no day: it waits in Someday |
 | `fix the build !` | important, set in bold |
+| `/learn register allocation !` | no plan at all: an item on the list Learn (see below) |
 
 The plan can come first or last. The file keeps the date itself (`@fri` is written as
 `@2026-12-04`), so a task never slides to the next Friday; a task whose day has passed moves to
 Overdue and stays there, red, until it is ticked off or put off. Editing a line by hand works the
 same way: the task moves to its page when editing ends.
+
+### Lists
+
+For things to keep track of that have no day (topics to learn, things to read), put `/name` in the
+line: `/learn SSA form` adds "SSA form" to the list **Learn**, and a name no list has yet makes a new
+list. In the line at the top, typing `/` opens a menu of your lists that narrows as you type; Tab or
+Enter completes the name. `!` sets an item in bold and puts it with the other important ones at the
+top; any other item goes at the end. Ticked items stay in the list, struck through, and the bar
+under its title shows how far along it is; nothing in a list ever moves to `Done.md`. The arrow on
+a list's title folds it to that one line. A block's menu and the `/` menu in the notes also offer
+"Move to" each list (a task moved there leaves its day behind). In `Notes.md` a list is a part of
+its own, `# Learn <!--list-->`: add, rename or delete one there by hand too.
 
 **Coming to you, so the notes work without opening them:** once a day (at the first login, or at
 midnight) a notification sums up what is overdue, due today and coming up; a task with a time

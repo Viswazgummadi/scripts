@@ -4,6 +4,7 @@
 
   note @dec 9 plan the demo      add a task (the same words as the notes' line and the launcher's "@")
   note buy milk                  add one for today
+  note /learn SSA form !         add to a list (Learn; a new name makes a new list; ! = important, at the top)
   note                           what is on: overdue, today, upcoming, someday
   note find demo                 the tasks with "demo" in them
   note done 2                    tick off task 2 as "note" numbers them (or: note done demo)

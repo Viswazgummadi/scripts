@@ -6,6 +6,8 @@
 //   - [ ] ...
 //   # Upcoming
 //   # Someday                        (only while something is)
+//   # Learn <!--list-->               a list (see lists.js): any name, only while it holds something;
+//   # Read <!--list folded-->          folded: shown as its title only
 //   # Scratch
 //
 // Headings inside a part are "##" (see blocks.js), so a lone "#" with one of these names always
@@ -19,6 +21,7 @@
 //
 // Pure functions only: the tests run this file as it is.
 import {parse, serialize} from './blocks.js';
+import {listScope} from './lists.js';
 import {TASK_SCOPES, takeDone} from './tasks.js';
 
 export const FILE_NAME = 'Notes.md';
@@ -31,6 +34,8 @@ const NAMES = 'Overdue|Today|Upcoming|Someday|Scratch|This week';
 
 const MARKER = new RegExp(`^# (${NAMES})(?:[ \\t]+<!--([\\w-]*)-->)?[ \\t]*$`, 'i');
 const LOOKS_LIKE_PART = new RegExp(`^(?=# (?:${NAMES})(?:[ \\t]|$))`, 'gim');
+const LIST_MARKER = /^# (\S.*?)[ \t]+<!--list( folded)?-->[ \t]*$/;
+const LOOKS_LIKE_LIST = /^(?=# .*<!--list)/gm;
 
 function scopeOf(name) {
     const n = name.toLowerCase();
@@ -39,37 +44,65 @@ function scopeOf(name) {
     return SECTIONS.find(([, title]) => title.toLowerCase() === n)[0];
 }
 
-// {overdue: {key, body}, today: …}. Nothing is dropped: text above the first part goes to Scratch,
-// and a part written twice is joined.
+// {overdue: {key, body}, today: …, lists: [{scope, title, folded, body}]}. Nothing is dropped: text
+// above the first part goes to Scratch, and a part written twice is joined.
 export function splitDoc(text) {
     const parts = Object.fromEntries(SECTIONS.map(([scope]) => [scope, {key: null, lines: []}]));
-    let scope = 'scratch';
+    const lists = new Map();
+    let target = parts.scratch;
     for (const line of (text ?? '').replace(/\r\n?/g, '\n').split('\n')) {
-        const m = MARKER.exec(line);
-        if (!m) {
-            parts[scope].lines.push(line);
+        const l = LIST_MARKER.exec(line);
+        if (l) {
+            const scope = listScope(l[1].trim());
+            if (!lists.has(scope))
+                lists.set(scope, {scope, title: l[1].trim(), folded: false, lines: []});
+            target = lists.get(scope);
+            target.folded ||= Boolean(l[2]);
+            target.lines.push('');
             continue;
         }
-        scope = scopeOf(m[1]);
+        const m = MARKER.exec(line);
+        if (!m) {
+            target.lines.push(line);
+            continue;
+        }
+        const scope = scopeOf(m[1]);
+        target = parts[scope];
         // only Today's day matters (the old weekly part kept its week there)
         if (scope === 'today')
-            parts[scope].key ||= m[2] || null;
-        parts[scope].lines.push(''); // two bodies joined must not run into one block
+            target.key ||= m[2] || null;
+        target.lines.push(''); // two bodies joined must not run into one block
     }
-    return Object.fromEntries(Object.entries(parts).map(([s, {key, lines}]) => {
+    const bodyOf = lines => {
         const body = lines.join('\n').replace(/^\n+|\n+$/g, '');
-        return [s, {key, body: body ? `${body}\n` : ''}];
-    }));
+        return body ? `${body}\n` : '';
+    };
+    const result = Object.fromEntries(Object.entries(parts).map(([s, {key, lines}]) => [s, {key, body: bodyOf(lines)}]));
+    result.lists = [...lists.values()].map(({scope, title, folded, lines}) => ({scope, title, folded, body: bodyOf(lines)}));
+    return result;
 }
 
-// The file's text from {scope: {key, body}}.
+// The file's text from {scope: {key, body}, lists: [{title, folded, body}]}. A list is written only
+// while it holds something; lists go after Someday.
 export function joinDoc(parts) {
-    return SECTIONS.filter(([scope]) => !OPTIONAL.has(scope) || parts[scope]?.body?.trim()).map(([scope, title]) => {
+    // a line of a note that looks like a part's name is set in by a space, so it stays a note
+    const safe = body => body.replace(LOOKS_LIKE_PART, ' ').replace(LOOKS_LIKE_LIST, ' ');
+    const out = [];
+    for (const [scope, title] of SECTIONS) {
+        if (scope === 'scratch') {
+            for (const list of parts.lists ?? []) {
+                const body = safe(list.body ?? '');
+                if (body.trim())
+                    out.push(`# ${list.title} <!--list${list.folded ? ' folded' : ''}-->\n\n${body}`);
+            }
+        }
+        if (OPTIONAL.has(scope) && !parts[scope]?.body?.trim())
+            continue;
         const {key, body = ''} = parts[scope] ?? {};
-        // a line of a note that looks like a part's name is set in by a space, so it stays a note
-        const safe = body.replace(LOOKS_LIKE_PART, ' ');
-        return `# ${title}${key ? ` <!--${key}-->` : ''}\n${safe ? `\n${safe}` : ''}`;
-    }).join('\n');
+        const text = safe(body);
+        out.push(`# ${title}${key ? ` <!--${key}-->` : ''}\n${text ? `\n${text}` : ''}`);
+    }
+    return out.join('\n');
 }
 
 /**
