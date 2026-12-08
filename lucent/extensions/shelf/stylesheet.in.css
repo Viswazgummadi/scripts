@@ -46,6 +46,9 @@
 
 /* one left edge for the page: a to-do's words start under the title; a bullet's dot does */
 .ln-row { padding: 3px 11px 3px 8px; spacing: 10px; border-radius: 8px; transition-duration: 120ms; }
+/* a list's items: bare words, close together (lists get long) */
+.ln-row.ln-item { padding-top: 1px; padding-bottom: 1px; border-radius: 6px; }
+.ln-item .ln-text, .ln-item .ln-text:focus, .ln-item .ln-text:hover { padding-top: 1px; }
 .ln-grip { width: 14px; height: 21px; border-radius: 4px; }
 .ln-marker { min-width: 8px; min-height: 21px; }
 

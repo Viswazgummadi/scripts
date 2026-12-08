@@ -5,8 +5,9 @@
 //
 // Viewing, a click on a to-do ticks it and a double click starts editing (see layer.js). A to-do
 // is just its words, with no box to tick: the whole row is the button (the hand pointer and the
-// hover show it). Ticked, it is struck through and faded. A list's items are bullets: no
-// ticking, an important one ("… !") is set in bold.
+// hover show it). Ticked, it is struck through and faded. A list's items are bullets in the file
+// but shown as bare words, set in by level, in tighter rows: no dot, no ticking; an important one
+// ("… !") is set in bold.
 // An item holding subtasks has a fold arrow. While editing, the grip shows on hover; drag it to
 // move the block, click it for the block's menu. The marker depends on the kind: a dot (bullet),
 // a chevron that folds the section (heading), a bar (quote); a to-do and plain text have none. A
@@ -136,7 +137,10 @@ export class BlockRow {
         for (const a of [this.inside, this.twisty])
             this.actor.add_child(a);
 
-        this.actor.connect('notify::hover', () => this.syncGrip());
+        this.actor.connect('notify::hover', () => {
+            this.syncGrip();
+            this.syncTwisty(true);
+        });
         // St puts the text pointer on an entry by itself: keep the one this mode wants
         for (const a of [this.entry, ct])
             a.connect('notify::cursor-type', () => this.syncCursor());
@@ -160,6 +164,19 @@ export class BlockRow {
         const show = this._dragging || (this._view.editing && this.actor.hover);
         this.grip.reactive = this._view.editing;
         this.grip.ease({opacity: show ? 255 : 0, duration: ms(120, this._view.config?.v), mode: EASE});
+    }
+
+    // An item's fold arrow shows while the pointer is on the row, or while it is folded (so a
+    // folded item says so); a long list is not a column of arrows.
+    syncTwisty(animate) {
+        const show = Boolean(this._ctx?.parent && (this.block?.folded || this.actor.hover));
+        const opacity = show ? 255 : 0;
+        if (!animate) {
+            this.twisty.remove_transition('opacity');
+            this.twisty.opacity = opacity;
+        } else if (this.twisty.opacity !== opacity) {
+            this.twisty.ease({opacity, duration: ms(120, this._view.config?.v), mode: EASE});
+        }
     }
 
     // The pointer over the row. Viewing, a to-do shows the hand (a click ticks it) and no row
@@ -205,7 +222,11 @@ export class BlockRow {
         this.rule.visible = isRule;
         const important = block.type === 'todo' ? this._plan().important
             : block.type === 'bullet' && isList(ctx.scope) && importantText(block.text);
-        this.actor.set_style_class_name(`ln-row ln-${block.type === 'text' ? 'plain' : block.type}${block.type === 'todo' && block.done ? ' ln-done' : ''}${important ? ' ln-important' : ''}`);
+        // a list's item: no dot, tighter rows (a list can be long); its level shows by indent alone
+        const item = block.type === 'bullet' && isList(ctx.scope);
+        if (block.type === 'bullet')
+            this.markerBin.visible = !item;
+        this.actor.set_style_class_name(`ln-row ln-${block.type === 'text' ? 'plain' : block.type}${block.type === 'todo' && block.done ? ' ln-done' : ''}${important ? ' ln-important' : ''}${item ? ' ln-item' : ''}`);
 
         if (block.type === 'todo') {
             // animate only a change seen on screen, not the first showing
@@ -226,8 +247,8 @@ export class BlockRow {
         this.indent.visible = block.depth > 0;
         this.indent.width = Math.max(0, block.depth * LEVEL - GAP);
         this.twisty.visible = block.type !== 'heading'; // a heading's count goes to the edge
-        this.twisty.opacity = ctx.parent ? 255 : 0;
         this.twisty.reactive = ctx.parent;
+        this.syncTwisty(false);
         if (ctx.parent)
             this._twistyIcon.rotation_angle_z = block.folded ? 0 : 90;
         this.inside.text = ctx.parent && block.folded && ctx.open ? `${ctx.open} open` : '';
