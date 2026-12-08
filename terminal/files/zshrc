@@ -145,6 +145,13 @@ if (( $+commands[eza] )); then
   alias lt='eza --tree --level=2 --git-ignore'
 fi
 
+# tmux: `t` attaches to the session "main" (or `t name`), creating it when it is not there
+(( $+commands[tmux] )) && t() { tmux new-session -A -s "${1:-main}"; }
+
+# inside kitty (not inside tmux): ssh goes through kitten ssh, which brings kitty's terminfo along, so remote
+# tmux / less / nano know the terminal. `command ssh` = plain ssh.
+[[ $TERM == xterm-kitty ]] && (( $+commands[kitten] )) && alias ssh='kitten ssh'
+
 # man pages highlighted by bat (bat config: ~/.config/bat/config)
 if (( $+commands[bat] )); then
   export MANPAGER="sh -c 'col -bx | bat -l man -p'"

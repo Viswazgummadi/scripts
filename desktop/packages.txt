@@ -13,5 +13,6 @@ glib2
 pulseaudio-utils
 # Lucent Glass / themes
 sassc
-# the default terminal the keyboard shortcuts open
-ptyxis
+# the default terminal: Ctrl+Alt+T, Logo Menu and "Open in Terminal" (via xdg-terminal-exec) open kitty
+kitty
+xdg-terminal-exec

@@ -4,6 +4,8 @@
 #   viewing    bat (cat -> bat, .md -> glow), eza (ls), delta (diff / git pager), fzf, fd, ripgrep
 #   extras     tldr, ncdu, dust, duf, hyperfine, shellcheck, sd, btop, aria2   (best effort, package manager only)
 #   configs    files/*  ->  ~/.zshrc  ~/.config/{starship.toml,bat/config,glow/glow.yml,nano/llvm.nanorc}  ~/.nanorc
+#              kitty/{kitty,ssh}.conf -> ~/.config/kitty   tmux.conf -> ~/.config/tmux (kitty itself: desktop/packages.txt)
+#   tmux       tpm + plugins (sensible, resurrect, continuum) in ~/.config/tmux/plugins
 #              + delta settings in `git config --global` (only keys not set yet)
 #   bash       an interactive bash hands over to zsh (a marked block at the end of ~/.bashrc)
 #
@@ -14,12 +16,12 @@ TSRC=$ROOT/terminal/files
 
 terminal_pkgs() {   # package names per manager; each is tried on its own, unknown ones are skipped
   case $PM in
-    apt-get) echo "zsh git curl less nano fzf ripgrep bat fd-find eza git-delta glow starship tealdeer ncdu hyperfine shellcheck duf du-dust sd btop aria2" ;;
-    dnf|yum) echo "zsh git curl less nano fzf ripgrep bat fd-find eza git-delta starship tealdeer ncdu hyperfine ShellCheck duf dust sd btop aria2" ;;
-    pacman)  echo "zsh git curl less nano fzf ripgrep bat fd eza git-delta glow starship tealdeer ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
-    zypper)  echo "zsh git curl less nano fzf ripgrep bat fd eza delta starship tealdeer ncdu hyperfine ShellCheck duf dust sd btop aria2" ;;
-    apk)     echo "zsh git curl less nano fzf ripgrep bat fd eza delta glow starship tealdeer ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
-    brew)    echo "zsh git curl less nano fzf ripgrep bat fd eza git-delta glow starship tealdeer ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
+    apt-get) echo "zsh git curl less nano tmux fzf ripgrep bat fd-find eza git-delta glow starship tealdeer ncdu hyperfine shellcheck duf du-dust sd btop aria2" ;;
+    dnf|yum) echo "zsh git curl less nano tmux fzf ripgrep bat fd-find eza git-delta starship tealdeer ncdu hyperfine ShellCheck duf dust sd btop aria2" ;;
+    pacman)  echo "zsh git curl less nano tmux fzf ripgrep bat fd eza git-delta glow starship tealdeer ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
+    zypper)  echo "zsh git curl less nano tmux fzf ripgrep bat fd eza delta starship tealdeer ncdu hyperfine ShellCheck duf dust sd btop aria2" ;;
+    apk)     echo "zsh git curl less nano tmux fzf ripgrep bat fd eza delta glow starship tealdeer ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
+    brew)    echo "zsh git curl less nano tmux fzf ripgrep bat fd eza git-delta glow starship tealdeer ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
   esac
 }
 
@@ -110,6 +112,18 @@ install_omz() {
   clone https://github.com/zsh-users/zsh-completions "$pl/zsh-completions"
 }
 
+# ------------------------------------------------------------------ tmux plugins
+install_tmux_plugins() {   # after deploy_configs: tpm reads the plugin list from ~/.config/tmux/tmux.conf
+  step "tmux plugins (tpm)"
+  local tpm=$HOME/.config/tmux/plugins/tpm
+  own "$HOME/.config/tmux/plugins"   # the whole folder, so ./uninstall also takes the plugins tpm fetches
+  clone https://github.com/tmux-plugins/tpm "$tpm"
+  have tmux || { warn "tmux not installed, plugins left for later (prefix I inside tmux)"; return; }
+  [ -x "$tpm/bin/install_plugins" ] || return
+  if [ "$DRY" = 1 ]; then echo "  [dry-run] $tpm/bin/install_plugins"; return; fi
+  if "$tpm/bin/install_plugins" >/dev/null 2>&1; then ok "plugins installed"; else warn "tpm could not install the plugins (inside tmux: prefix I)"; fi
+}
+
 # ------------------------------------------------------------------ config files
 deploy() { # <file under files/> <destination>
   [ -f "$TSRC/$1" ] || { fail "missing $TSRC/$1"; return; }
@@ -125,6 +139,9 @@ deploy_configs() {
   deploy nano/llvm.nanorc "$HOME/.config/nano/llvm.nanorc"
   deploy aria2.conf "$HOME/.config/aria2/aria2.conf"
   deploy btop.conf "$HOME/.config/btop/btop.conf"
+  deploy kitty/kitty.conf "$HOME/.config/kitty/kitty.conf"
+  deploy kitty/ssh.conf "$HOME/.config/kitty/ssh.conf"
+  deploy tmux.conf "$HOME/.config/tmux/tmux.conf"
   # nano errors on an include with no match, so drop it where nano ships no syntax files
   if ls /usr/share/nano/*.nanorc >/dev/null 2>&1 || ls /usr/local/share/nano/*.nanorc >/dev/null 2>&1; then
     deploy nano/nanorc "$HOME/.nanorc"
@@ -206,9 +223,9 @@ terminal_finish() {
     ok "login shell untouched (use --chsh, or just run \`zsh\`)"
   fi
   local t v miss=""
-  for t in zsh git bat fd rg fzf delta glow eza starship tldr ncdu dust duf hyperfine shellcheck sd btop aria2c nano; do
+  for t in zsh git tmux bat fd rg fzf delta glow eza starship tldr ncdu dust duf hyperfine shellcheck sd btop aria2c nano; do
     if have $t || [ -x "$BIN/$t" ]; then
-      v=$( { "$BIN/$t" --version 2>/dev/null || $t --version 2>/dev/null; } | head -1 | cut -c1-48 )
+      v=$( { "$BIN/$t" --version 2>/dev/null || $t --version 2>/dev/null || $t -V 2>/dev/null; } | head -1 | cut -c1-48 )
       printf '  %s✓%s %-11s %s\n' "$G" "$Z" "$t" "$v"
     else miss="$miss $t"; fi
   done
@@ -234,6 +251,7 @@ terminal_install() {
   fi
   install_omz
   deploy_configs
+  install_tmux_plugins
   git_delta_config
   setup_bashrc
   terminal_finish

@@ -78,6 +78,10 @@ take "$HOME/.nanorc" "$T/nano/nanorc"
 take "$HOME/.config/nano/llvm.nanorc" "$T/nano/llvm.nanorc"
 take "$HOME/.config/aria2/aria2.conf" "$T/aria2.conf"
 take "$HOME/.config/btop/btop.conf" "$T/btop.conf"
+mkdir -p "$T/kitty"
+take "$HOME/.config/kitty/kitty.conf" "$T/kitty/kitty.conf"
+take "$HOME/.config/kitty/ssh.conf" "$T/kitty/ssh.conf"
+take "$HOME/.config/tmux/tmux.conf" "$T/tmux.conf"
 if [ -f "$T/zshrc.local" ] && grep -qiE '(token|passw|secret|api_?key)[a-z_]*=' "$T/zshrc.local"; then
   warn "~/.zshrc.local seems to set a token/password: removed from the repo copy, keep such things out of it"; rm -f "$T/zshrc.local"
 fi
@@ -162,7 +166,7 @@ PY
   step "Desktop: extension configs and helpers -> desktop/config, desktop/bin"
   rm -rf "$D/config"; mkdir -p "$D/config"
   for f in lucent-launcher/config.json lucent-shelf/config.json lucent-control/config.json lucent-tiles/layout.json lucent-tiles/quotes.json \
-           lockscreen-extras/quotes.json; do
+           lockscreen-extras/quotes.json xdg-terminals.list; do
     src=$HOME/.config/$f
     # Lucent Shelf was Lucent Notes: until it has moved its folder, take the old one
     [ -f "$src" ] || [ "${f%%/*}" != lucent-shelf ] || src=$HOME/.config/lucent-notes/config.json
