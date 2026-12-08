@@ -24,7 +24,7 @@ import GLib from 'gi://GLib';
 import {parse, serialize, subtreeEnd, toggleDone} from './blocks.js';
 import {dayKey} from './dates.js';
 import {DONE_FILE, FILE_NAME, SECTIONS, addToDoneLog, joinDoc, splitDoc} from './doc.js';
-import {addToList, isList, itemFromLine, listScope, listTitle} from './lists.js';
+import {addToList, isList, itemFromLine, listScope, listTitle, plainItems} from './lists.js';
 import {Page} from './page.js';
 import {TASK_SCOPES, agenda, arrive, describe, parseTask, reschedule, settle, takeDone, taskFromLine} from './tasks.js';
 
@@ -194,8 +194,10 @@ export class Store {
             page.folded = l.folded;
             if (this._busy.has(l.scope))
                 continue;
-            if (!external || serialize(parse(l.body)) !== page.markdown())
-                page.setMarkdown(l.body);
+            // items are plain lines (earlier versions wrote to-dos)
+            const body = plainItems(l.body);
+            if (!external || serialize(parse(body)) !== page.markdown())
+                page.setMarkdown(body);
         }
         // a list taken out of the file goes (one being written in stays, and is saved back)
         for (const page of this._lists.filter(p => !seen.has(p.scope) && !this._busy.has(p.scope))) {

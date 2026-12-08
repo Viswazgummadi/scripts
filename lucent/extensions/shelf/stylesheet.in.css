@@ -29,21 +29,12 @@
 }
 .ln-add-hint { font-size: 12px; font-weight: 500; padding: 5px 10px 0 46px; }
 
-/* header: tile and title */
-.ln-header { padding: 0 6px 0 8px; spacing: 10px; min-height: 30px; }
-.ln-tile { width: 28px; height: 28px; border-radius: 8px; }
-.ln-tile-icon { icon-size: 15px; }
-.ln-tile-day { font-size: 14px; font-weight: 800; font-feature-settings: "tnum"; }
+/* header: one line, the title and a word on the right (the day, how many are open) */
+.ln-header { padding: 0 11px 4px 8px; spacing: 8px; min-height: 24px; }
 .ln-empty { font-size: 13px; font-weight: 500; padding: 28px 0; }
-.ln-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
-.ln-list-fold { margin-right: 2px; }
-.ln-hbtn { width: 28px; height: 28px; border-radius: 8px; padding: 0; background-color: transparent; transition-duration: 120ms; }
-
-/* meta: the date and the progress bar */
-.ln-meta { padding: 6px 10px 10px 46px; spacing: 10px; }
-.ln-meta-label { font-size: 12px; font-weight: 500; }
-.ln-bar { height: 3px; border-radius: 2px; }
-.ln-bar-fill { height: 3px; border-radius: 2px; background-color: -st-accent-color; }
+.ln-title { font-size: 15px; font-weight: 700; letter-spacing: -0.1px; }
+.ln-detail { font-size: 12px; font-weight: 500; }
+.ln-list-fold { margin-right: 0; }
 
 /* ---- blocks -------------------------------------------------------------------------------------- */
 .ln-scroll { -st-vfade-offset: 0; }
@@ -53,11 +44,10 @@
 /* the room under the rows is where a double click adds one, also on an empty page */
 .ln-blocks { spacing: 1px; padding-bottom: 14px; min-height: 22px; }
 
-/* one left edge for the page: the marker column is as wide as the header's tile and sits under it,
-   so the words start under the title (8 + 28 + 10) */
+/* one left edge for the page: a to-do's words start under the title; a bullet's dot does */
 .ln-row { padding: 3px 11px 3px 8px; spacing: 10px; border-radius: 8px; transition-duration: 120ms; }
 .ln-grip { width: 14px; height: 21px; border-radius: 4px; }
-.ln-marker { width: 28px; min-height: 21px; }
+.ln-marker { min-width: 8px; min-height: 21px; }
 
 .ln-text,
 .ln-text:focus,
@@ -76,17 +66,9 @@
 .ln-important .ln-text, .ln-important .ln-text:focus, .ln-important .ln-text:hover { font-weight: 600; }
 .ln-heading { padding-top: 7px; }
 
-.ln-check {
-  width: 16px; height: 16px; padding: 0;
-  border-radius: 4.5px; border-width: 1.5px; border-style: solid;
-  background-color: transparent;
-  transition-duration: 160ms;
-}
-.ln-check:checked { background-color: -st-accent-color; border-color: -st-accent-color; }
-.ln-check-icon { icon-size: 12px; }
 .ln-dot { width: 5px; height: 5px; border-radius: 3px; }
 .ln-chevron { width: 18px; height: 21px; padding: 0; border-radius: 5px; background-color: transparent; }
-.ln-quote-bar { width: 3px; border-radius: 2px; margin: 2px 0 2px 12px; }
+.ln-quote-bar { width: 3px; border-radius: 2px; margin: 2px 0 2px 2px; }
 .ln-rule { height: 1px; margin: 9px 0 9px 0; }
 .ln-count { font-size: 12px; font-weight: 500; }
 
@@ -154,11 +136,6 @@
 /* @sides */
 .ln-@side .ln-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 6px 20px 0 @{rgba:shadow,0.24}; }
 
-.ln-@side .ln-tile { background-color: -st-accent-color; color: @{rgb:on-accent}; }
-.ln-@side .ln-tile-scratch,
-.ln-@side .ln-tile-list,
-.ln-@side .ln-tile-someday { background-color: @{rgba:fill,0.14}; color: @{rgba:fill,0.88}; }
-.ln-@side .ln-tile-overdue { background-color: @{rgb:danger}; color: @{rgb:on-accent}; }
 .ln-@side .ln-add-line { background-color: @{rgba:fill,0.06}; }
 .ln-@side .ln-add:focus .ln-add-line { background-color: @{rgba:fill,0.1}; }
 .ln-@side .ln-add-at { color: @{rgba:fill,0.4}; }
@@ -177,10 +154,9 @@
 .ln-@side .ln-add-done { color: @{rgb:due}; }
 .ln-@side .ln-add-error { color: @{rgb:danger}; }
 .ln-@side .ln-title { color: @{rgba:fill,0.95}; }
-.ln-@side .ln-hbtn { color: @{rgba:fill,0.62}; }
-.ln-@side .ln-hbtn:hover { color: @{rgba:fill,0.95}; background-color: @{rgba:fill,0.1}; }
-.ln-@side .ln-meta-label { color: @{rgba:fill,0.6}; }
-.ln-@side .ln-bar { background-color: @{rgba:fill,0.12}; }
+.ln-@side .ln-overdue .ln-title { color: @{rgb:danger}; }
+.ln-@side .ln-today .ln-title { color: -st-accent-color; }
+.ln-@side .ln-detail { color: @{rgba:fill,0.5}; }
 .ln-@side .ln-divider { background-color: @{rgba:fill,0.1}; }
 
 .ln-@side .ln-row:hover { background-color: @{rgba:fill,0.065}; }
@@ -197,9 +173,6 @@
   selected-color: @{rgb:fill};
 }
 .ln-@side .ln-text StLabel.hint-text { color: @{rgba:fill,0.34}; }
-.ln-@side .ln-check { border-color: @{rgba:fill,0.55}; color: @{rgb:on-accent}; }
-.ln-@side .ln-check:hover { border-color: @{rgba:fill,0.8}; background-color: @{rgba:fill,0.08}; }
-.ln-@side .ln-check:checked { background-color: -st-accent-color; border-color: -st-accent-color; }
 .ln-@side .ln-dot { background-color: @{rgba:fill,0.7}; }
 .ln-@side .ln-chevron { color: @{rgba:fill,0.55}; }
 .ln-@side .ln-chevron:hover { color: @{rgba:fill,0.9}; background-color: @{rgba:fill,0.08}; }

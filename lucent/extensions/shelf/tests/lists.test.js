@@ -23,7 +23,7 @@ export const tests = {
     },
     'an item: its words, and "!" makes it important'() {
         const i = L.itemFromLine('/learn SSA form !');
-        equal([i.name, i.title, i.important, i.block.type, i.block.text], ['learn', 'SSA form', true, 'todo', 'SSA form !']);
+        equal([i.name, i.title, i.important, i.block.type, i.block.text], ['learn', 'SSA form', true, 'bullet', 'SSA form !']);
         const j = L.itemFromLine('/learn  SSA form');
         equal([j.title, j.important, j.block.text], ['SSA form', false, 'SSA form']);
         equal(L.itemFromLine('/learn').block, null);
@@ -110,6 +110,13 @@ export const tests = {
         const {text, count} = Doc.archiveDoneInDoc('# Today\n- [x] t\n# Learn <!--list-->\n- [x] b\n');
         equal(count, 1);
         ok(text.includes('- [x] b') && !text.includes('- [x] t'));
+    },
+    'list items are bullets; to-dos from older files become bullets'() {
+        equal(L.plainItems('- [ ] a\n- [x] b !\n  - [ ] c\n'), '- a\n- b !\n  - c\n');
+        equal(L.plainItems('a\n- b\n'), 'a\n- b\n');
+        equal(L.asItems([B.block('todo', 'x', {done: true})]).map(x => [x.type, x.done]), [['bullet', false]]);
+        equal(L.withoutMark('graphs !'), 'graphs');
+        equal(texts(L.addToList(B.parse('- top !\n- b\n'), B.block('bullet', 'n !'), true)), ['top !', 'n !', 'b']);
     },
     'a note that looks like a list stays a note'() {
         const parts = Doc.splitDoc(Doc.joinDoc({scratch: {body: '# Fake <!--list-->\n'}}));

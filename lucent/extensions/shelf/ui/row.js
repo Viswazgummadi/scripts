@@ -3,10 +3,14 @@
 //
 //   indent [marker] text that wraps ……………… [⋮⋮] [chip] [n open] [fold]
 //
-// Viewing, a click on a to-do ticks it and a double click starts editing (see layer.js).
-// An item holding subtasks has a fold arrow. While editing, the grip shows on hover; drag it to move the block, click it for the block's menu. The marker
-// depends on the kind: a checkbox (to-do), a dot (bullet), a chevron that folds the section
-// (heading), a bar (quote); plain text has none. A divider is a line and nothing else.
+// Viewing, a click on a to-do ticks it and a double click starts editing (see layer.js). A to-do
+// is just its words, with no box to tick: the whole row is the button (the hand pointer and the
+// hover show it). Ticked, it is struck through and faded. A list's items are bullets: no
+// ticking, an important one ("… !") is set in bold.
+// An item holding subtasks has a fold arrow. While editing, the grip shows on hover; drag it to
+// move the block, click it for the block's menu. The marker depends on the kind: a dot (bullet),
+// a chevron that folds the section (heading), a bar (quote); a to-do and plain text have none. A
+// divider is a line and nothing else.
 // A task's plan ("@2026-12-09 10:00 every mon !", see core/tasks.js) is shown as a chip while the
 // block is not being edited: "Wed 9 Dec 10:00 ↻"; an important task is set in bold.
 import Clutter from 'gi://Clutter';
@@ -15,11 +19,12 @@ import GObject from 'gi://GObject';
 import Graphene from 'gi://Graphene';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
+import {importantText, isList, withoutMark} from '../core/lists.js';
 import {chipOf, parseTask} from '../core/tasks.js';
-import {EASE, SPRING, icon, ms} from './theme.js';
+import {EASE, icon, ms} from './theme.js';
 
-// px a subtask is set in from its parent: its box starts under the parent's first letter
-export const LEVEL = 32;
+// px a subtask is set in from its parent
+export const LEVEL = 22;
 const GAP = 10; // the row's spacing (see the stylesheet)
 
 // A box that asks for all of its height, never less. A scrolled list is laid out at its minimum
@@ -198,14 +203,15 @@ export class BlockRow {
         const isRule = block.type === 'divider';
         this.entry.visible = !isRule;
         this.rule.visible = isRule;
-        const important = block.type === 'todo' && this._plan().important;
+        const important = block.type === 'todo' ? this._plan().important
+            : block.type === 'bullet' && isList(ctx.scope) && importantText(block.text);
         this.actor.set_style_class_name(`ln-row ln-${block.type === 'text' ? 'plain' : block.type}${block.type === 'todo' && block.done ? ' ln-done' : ''}${important ? ' ln-important' : ''}`);
 
         if (block.type === 'todo') {
             // animate only a change seen on screen, not the first showing
             const animate = sameBlock && this._shownDone !== undefined && this._shownDone !== block.done;
             if (animate || this._shownDone !== block.done)
-                this._syncCheck(block.done, animate);
+                this._syncDone(block.done, animate);
             this._shownDone = block.done;
         } else {
             this._shownDone = undefined;
@@ -258,6 +264,8 @@ export class BlockRow {
     }
 
     _display(text) {
+        if (this.block?.type === 'bullet' && isList(this._ctx?.scope))
+            return withoutMark(text);
         if (this.block?.type !== 'todo')
             return text;
         const plan = this._plan(text);
@@ -303,23 +311,14 @@ export class BlockRow {
     _buildMarker(type) {
         this._type = type;
         this.markerBin.set_child(null);
-        this._check = this._checkIcon = this._chevronIcon = this._count = null;
-        this.markerBin.visible = type !== 'divider'; // empty for plain text: one column of words
+        this._chevronIcon = this._count = null;
+        // none for a to-do or plain text: their words line up with the page's title
+        this.markerBin.visible = type === 'bullet' || type === 'heading' || type === 'quote';
         if (this._countActor) {
             this._countActor.destroy();
             this._countActor = null;
         }
         switch (type) {
-        case 'todo': {
-            this._check = new St.Button({style_class: 'ln-check', can_focus: false, y_align: Clutter.ActorAlign.CENTER,
-                x_align: Clutter.ActorAlign.CENTER, accessible_name: 'Done'});
-            this._checkIcon = icon('object-select-symbolic', 12, 'ln-check-icon');
-            this._checkIcon.pivot_point = new Graphene.Point({x: 0.5, y: 0.5});
-            this._check.set_child(this._checkIcon);
-            this._check.connect('clicked', () => this._view.onToggle(this));
-            this.markerBin.set_child(this._check);
-            break;
-        }
         case 'bullet':
             this.markerBin.set_child(new St.Widget({style_class: 'ln-dot', x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER}));
             break;
@@ -344,31 +343,14 @@ export class BlockRow {
         this.markerBin.y_align = Clutter.ActorAlign.START;
     }
 
-    _syncCheck(done, animate) {
-        if (!this._check)
-            return;
-        if (done)
-            this._check.add_style_pseudo_class('checked');
-        else
-            this._check.remove_style_pseudo_class('checked');
-        const icon_ = this._checkIcon;
-        icon_.remove_all_transitions();
+    // Ticked: the words dim (and the stylesheet strikes them through); unticked, they come back.
+    _syncDone(done, animate) {
         const cfg = this._view.config?.v;
-        if (!animate) {
-            icon_.opacity = done ? 255 : 0;
-            icon_.scale_x = icon_.scale_y = 1;
-            this.entry.opacity = done ? 150 : 255;
-            return;
-        }
-        if (done) {
-            icon_.opacity = 0;
-            icon_.scale_x = icon_.scale_y = 0.4;
-            icon_.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: ms(260, cfg), mode: SPRING});
-            this.entry.ease({opacity: 150, duration: ms(280, cfg), mode: EASE});
-        } else {
-            icon_.ease({opacity: 0, scale_x: 0.6, scale_y: 0.6, duration: ms(140, cfg), mode: EASE});
-            this.entry.ease({opacity: 255, duration: ms(200, cfg), mode: EASE});
-        }
+        this.entry.remove_transition('opacity');
+        if (!animate)
+            this.entry.opacity = done ? 130 : 255;
+        else
+            this.entry.ease({opacity: done ? 130 : 255, duration: ms(done ? 280 : 200, cfg), mode: EASE});
     }
 
     // Fold chevron turns with the section.

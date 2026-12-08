@@ -21,6 +21,7 @@ import {PressureBarrier} from 'resource:///org/gnome/shell/ui/layout.js';
 import {newId, place} from '../core/blocks.js';
 import {EDGES} from '../core/config.js';
 import {msToNextDay} from '../core/dates.js';
+import {asItems, isList} from '../core/lists.js';
 import {TASK_SCOPES, arrive, retarget} from '../core/tasks.js';
 import {Column} from './column.js';
 import {Downloads} from './downloads.js';
@@ -157,8 +158,10 @@ export class Layer {
     moveBlocks(taken, scope) {
         const page = this.store.page(scope);
         const today = new Date();
-        const moving = taken.map((b, k) => ({...b, id: newId(),
+        let moving = taken.map((b, k) => ({...b, id: newId(),
             text: k === 0 && b.type === 'todo' ? retarget(b.text, scope, today) : b.text}));
+        if (isList(scope))
+            moving = asItems(moving); // a list holds bullets
         // (a list has no days: retarget dropped the task's)
         const add = () => page.change(blocks => TASK_SCOPES.includes(scope)
             ? arrive(blocks, moving, scope, today) : place(blocks, moving, blocks.length));

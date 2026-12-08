@@ -18,6 +18,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {ancestors, block, filterCommands, hasChildren, hiddenSet, indent, isItem, moveSibling, openInside, openPerSection, outdent, place,
     sectionEnd, shortcut, span, subtreeEnd, toggleDone} from '../core/blocks.js';
+import {asItems, isList} from '../core/lists.js';
 import {parseTask, reschedule, retarget} from '../core/tasks.js';
 import {BlockRow, FullBox} from './row.js';
 import {EASE, SMOOTH, ms} from './theme.js';
@@ -210,7 +211,7 @@ export class PageView {
     // write in; it is dragged to its place afterwards.
     quickAdd() {
         this._layer.beginSession(this._widget);
-        const kind = this.page.scope === 'scratch' ? 'bullet' : 'todo';
+        const kind = this.page.scope === 'scratch' ? 'bullet' : isList(this.page.scope) ? 'bullet' : 'todo';
         const last = this.page.blocks.at(-1);
         if (last && last.type === kind && !last.depth && !last.text.trim() && this._rows.get(last.id)?.actor.visible) {
             this.focus(last.id, 'end');
@@ -822,8 +823,11 @@ export class PageView {
         if (from < 0)
             return;
         // a task dropped on another page takes that page's day (see tasks.retarget)
-        const taken = this.page.blocks.slice(from, from + d.ids.size).map((b, k) =>
+        let taken = this.page.blocks.slice(from, from + d.ids.size).map((b, k) =>
             k === 0 && b.type === 'todo' && view !== this ? {...b, text: retarget(b.text, view.page.scope, this.today)} : b);
+        // a list holds bullets
+        if (view !== this && isList(view.page.scope))
+            taken = asItems(taken);
         const put = list => {
             if (into) {
                 const i = list.findIndex(x => x.id === into);

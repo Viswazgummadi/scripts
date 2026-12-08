@@ -192,7 +192,7 @@ export class Panel {
             this._layer.overlay(this._dropLine);
         }
         const [x] = over.get_transformed_position();
-        const inset = 14 + (depth ?? 0) * LEVEL; // under the box at that level
+        const inset = 8 + (depth ?? 0) * LEVEL; // under the words at that level
         this._dropLine.show();
         this._dropLine.set({x: x + inset, y: Math.round(y) - 1, width: over.width - inset - 6, height: 2});
     }

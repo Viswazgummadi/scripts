@@ -20,8 +20,10 @@ First version, for GNOME Shell 51.
   so `@fri` never slides); a daily summary, reminders at a task's time with Done / +1 hour / Tomorrow;
   repeating tasks planned again when ticked off; completed tasks moved
   to `Done.md` each new day; lists without days (`/learn SSA form !` makes or fills the list Learn;
-  `/` in the line at the top offers your lists as you type; important items at the top, ticked ones
-  stay struck through with a progress bar; folding, "Move to" a list); the notes offered on the session bus. One scrolling liquid-glass panel
+  `/` in the line at the top offers your lists as you type; items are bullets that stay until you
+  delete them, important ones bold at the top; folding, "Move to" a list); tasks without check boxes
+  (click the words to tick, again to untick); one-line page headers (title, and the date or item
+  count); the notes offered on the session bus. One scrolling liquid-glass panel
   that slides in from the chosen edge, with Notion-style editing (/ menu, Markdown shortcuts, nested
   tasks, folding, drag to reorder, undo); everything kept in Markdown; preferences window. The
   panel is the top block of a sidebar: a small player under the notes while something plays, laid
