@@ -1,0 +1,4 @@
+# .zshenv of ~/.local/share/goldengate-remote (ZDOTDIR, set by kitten ssh; see rc.sh). kitty passes ZDOTDIR as a
+# path relative to the home folder, where the shell starts: make it absolute, then read the account's own .zshenv.
+export ZDOTDIR=${ZDOTDIR:A}
+[[ -r $HOME/.zshenv ]] && source "$HOME/.zshenv"

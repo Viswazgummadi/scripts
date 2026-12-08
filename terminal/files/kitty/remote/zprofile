@@ -1,0 +1,2 @@
+# .zprofile of ~/.local/share/goldengate-remote: the account's own login settings (PATH and such) still apply
+[[ -r $HOME/.zprofile ]] && source "$HOME/.zprofile"

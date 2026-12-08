@@ -1,0 +1,29 @@
+# .zshrc of ~/.local/share/goldengate-remote (ZDOTDIR, set by kitten ssh; see rc.sh).
+# The account's own ~/.zshrc runs first, then this; your history stays in this folder.
+[[ -r $HOME/.zshrc ]] && source "$HOME/.zshrc"
+
+HISTFILE=$ZDOTDIR/zsh_history
+HISTSIZE=100000
+SAVEHIST=100000
+setopt SHARE_HISTORY INC_APPEND_HISTORY EXTENDED_HISTORY HIST_IGNORE_ALL_DUPS HIST_FIND_NO_DUPS HIST_IGNORE_SPACE
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT COMPLETE_IN_WORD AUTO_MENU
+unsetopt EXTENDED_GLOB   # keeps `clang -###` working
+
+# completion (case-insensitive menu)
+autoload -Uz compinit && compinit -i -d "$ZDOTDIR/zcompdump"
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+
+# Up / Down walk only the history lines that start with what is typed; Ctrl-X Ctrl-E edits the line in $EDITOR
+bindkey -e
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search edit-command-line
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+zle -N edit-command-line
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
+[[ -n "${terminfo[kcuu1]}" ]] && bindkey "${terminfo[kcuu1]}" up-line-or-beginning-search
+[[ -n "${terminfo[kcud1]}" ]] && bindkey "${terminfo[kcud1]}" down-line-or-beginning-search
+bindkey '^X^E' edit-command-line
+
+source "$ZDOTDIR/rc.sh"

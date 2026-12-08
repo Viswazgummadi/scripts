@@ -4,7 +4,8 @@
 #   viewing    bat (cat -> bat, .md -> glow), eza (ls), delta (diff / git pager), fzf, fd, ripgrep
 #   extras     tldr, ncdu, dust, duf, hyperfine, shellcheck, sd, btop, aria2   (best effort, package manager only)
 #   configs    files/*  ->  ~/.zshrc  ~/.config/{starship.toml,bat/config,glow/glow.yml,nano/llvm.nanorc}  ~/.nanorc
-#              kitty/{kitty,ssh}.conf -> ~/.config/kitty   tmux.conf -> ~/.config/tmux (kitty itself: desktop/packages.txt)
+#              kitty/{kitty,ssh}.conf, kitty/remote/ (the shell setup kitten ssh brings to other machines) -> ~/.config/kitty
+#              tmux.conf -> ~/.config/tmux (kitty itself: desktop/packages.txt)
 #   tmux       tpm + plugins (sensible, resurrect, continuum) in ~/.config/tmux/plugins
 #              + delta settings in `git config --global` (only keys not set yet)
 #   bash       an interactive bash hands over to zsh (a marked block at the end of ~/.bashrc)
@@ -141,6 +142,7 @@ deploy_configs() {
   deploy btop.conf "$HOME/.config/btop/btop.conf"
   deploy kitty/kitty.conf "$HOME/.config/kitty/kitty.conf"
   deploy kitty/ssh.conf "$HOME/.config/kitty/ssh.conf"
+  local r; for r in rc.sh zshenv zprofile zshrc; do deploy "kitty/remote/$r" "$HOME/.config/kitty/remote/$r"; done   # sent by kitten ssh
   deploy tmux.conf "$HOME/.config/tmux/tmux.conf"
   # nano errors on an include with no match, so drop it where nano ships no syntax files
   if ls /usr/share/nano/*.nanorc >/dev/null 2>&1 || ls /usr/local/share/nano/*.nanorc >/dev/null 2>&1; then
