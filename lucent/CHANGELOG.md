@@ -22,8 +22,11 @@ First version, for GNOME Shell 51.
   to `Done.md` each new day; the notes offered on the session bus. One scrolling liquid-glass panel
   that slides in from the chosen edge, with Notion-style editing (/ menu, Markdown shortcuts, nested
   tasks, folding, drag to reorder, undo); everything kept in Markdown; preferences window. The
-  panel is the top block of a sidebar: a small player (album art behind the glass, seek ring, five
-  controls) under the notes while something plays, and the downloads in progress under it; every
+  panel is the top block of a sidebar: a small player under the notes while something plays, laid
+  out like One UI's media card (the album art fills it under a scrim; where the sound goes and the
+  app on top; one scrolling line of title, artists and album with the app's icon at the seam; a
+  wavy seek line with a glow that ripples while the music plays, its dot in the art's colour; the
+  times under it; shuffle, previous, play, next and repeat in five even slots), and the downloads in progress under it; every
   block as tall as its content, the stack centred on the edge and re-centred as content changes,
   the notes scrolling when the screen is full.
 - **Lucent Control**: Quick Settings and the clock menu as separate blocks of liquid glass, in the

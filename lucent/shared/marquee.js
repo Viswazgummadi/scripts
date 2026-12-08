@@ -51,7 +51,8 @@ function scaled(ms) {
 export const Marquee = GObject.registerClass(
 class Marquee extends St.Widget {
     // fit: shrink to the text when it's shorter than `width` (so it can be centred)
-    _init({width = 180, styleClass = 'lt-value', fit = false} = {}) {
+    // seam: an actor shown between the text and its next copy (e.g. the app's icon), centred in the gap
+    _init({width = 180, styleClass = 'lt-value', fit = false, seam = null} = {}) {
         super._init({clip_to_allocation: true, y_expand: true, style_class: 'lt-marquee'});
         this._w = width;
         this._fit = fit;
@@ -63,7 +64,7 @@ class Marquee extends St.Widget {
         this._row = new St.BoxLayout({y_align: Clutter.ActorAlign.CENTER});
         this._a = new St.Label({style_class: styleClass, y_align: Clutter.ActorAlign.CENTER});
         this._b = new St.Label({style_class: styleClass, y_align: Clutter.ActorAlign.CENTER, visible: false});
-        this._spacer = new St.Widget({width: GAP, visible: false});
+        this._spacer = new St.Bin({width: GAP, visible: false, child: seam, y_align: Clutter.ActorAlign.CENTER});
         this._row.add_child(this._a);
         this._row.add_child(this._spacer);
         this._row.add_child(this._b);

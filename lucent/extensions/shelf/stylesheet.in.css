@@ -11,7 +11,7 @@
 
 /* ---- the panel ----------------------------------------------------------------------------------- */
 /* The glass draws its own edge; the shadow's solid base is pulled in where the glass covers it. */
-.ln-shadow { margin: 10px; border-radius: @{radius.lg}px; }
+.ln-shadow { margin: 12px; border-radius: @{radius.lg}px; }
 .ln-content { padding: 6px 4px; }
 .ln-sections { padding: 12px 8px; spacing: 0; }
 .ln-divider { height: 1px; margin: 14px 8px; }
@@ -110,27 +110,29 @@
 
 /* ---- the player block (ui/player.js) ----------------------------------------------------------- */
 .ln-player-bg { background-size: cover; }
-.ln-player-box { padding: 14px 16px; spacing: 10px; }
-.ln-player-head { spacing: 12px; }
-.ln-cover { width: 56px; height: 56px; border-radius: 12px; padding: 0; border: none; }
-.ln-cover-img { border-radius: 12px; background-size: cover; }
-.ln-cover-icon { icon-size: 28px; }
-.ln-player-info { spacing: 2px; }
-.ln-player-title { font-size: 15px; font-weight: 700; }
-.ln-player-artist { font-size: 13px; }
-.ln-player-app { font-size: 11px; font-weight: 500; }
-.ln-player-progress { spacing: 10px; }
-.ln-player-time { font-size: 11px; font-feature-settings: "tnum"; }
+/* One UI's media card at the Shelf's width: 16 / 24 / 14 inside; rows: output 26, line 22,
+   wave 22 + times 15, buttons 44 */
+.ln-player-box { padding: 16px 24px 14px; spacing: 0; }
+.ln-player-top { height: 26px; }
+.ln-player-output { font-size: 12.5px; font-weight: 500; }
+.ln-player-app-btn { width: 26px; height: 26px; padding: 0; border-radius: 13px; border: none;
+  background-color: transparent; transition-duration: 120ms; }
+.ln-player-app-icon { icon-size: 16px; }
+.ln-player-line { margin-top: 6px; }
+.ln-player-title { font-size: 15px; font-weight: 600; }
+.ln-player-seam { icon-size: 14px; }
+.ln-player-progress { spacing: 0; margin-top: 8px; }
+.ln-player-times { padding: 0 1px; }
+.ln-player-time { font-size: 11.5px; font-feature-settings: "tnum"; }
 .ln-player-time-btn { padding: 0; border-radius: 4px; background-color: transparent; }
-.ln-seek { height: 14px; -barlevel-height: 4px; -slider-handle-radius: 7px; -slider-handle-border-width: 2px; }
-.ln-player-controls { spacing: 14px; }
+.ln-seek { height: 22px; -barlevel-height: 4px; -slider-handle-radius: 8px; -thumb-ring: 2px;
+  -wave-amplitude: 3px; -wave-length: 44px; }
+.ln-player-controls { margin-top: 8px; }
 .ln-pbtn { padding: 0; margin: 0; border: none; transition-duration: 120ms; }
-.ln-pbtn-side { width: 32px; height: 32px; border-radius: 16px; }
-.ln-pbtn-side StIcon { icon-size: 14px; }
-.ln-pbtn-skip { width: 40px; height: 40px; border-radius: 20px; }
-.ln-pbtn-skip StIcon { icon-size: 16px; }
-.ln-pbtn-play { width: 46px; height: 46px; border-radius: 23px; }
-.ln-pbtn-play StIcon { icon-size: 18px; }
+.ln-pbtn-mode { width: 34px; height: 34px; border-radius: 17px; }
+.ln-pbtn-mode StIcon { icon-size: 17px; }
+.ln-pbtn-round { width: 44px; height: 44px; border-radius: 22px; }
+.ln-pbtn-round StIcon { icon-size: 18px; }
 
 /* the downloads, pinned to the bottom (radius 20, 12/16 inside: the rows' own 4/6 included) */
 .ln-dl { padding: 8px 10px; spacing: 2px; }
@@ -149,7 +151,7 @@
 
 /* ---- ink -------------------------------------------------------------------------------------- */
 /* @sides */
-.ln-@side .ln-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 18px 48px 0 @{rgba:shadow,0.42}; }
+.ln-@side .ln-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 6px 20px 0 @{rgba:shadow,0.24}; }
 
 .ln-@side .ln-tile { background-color: -st-accent-color; color: @{rgb:on-accent}; }
 .ln-@side .ln-tile-scratch,
@@ -219,22 +221,23 @@
 .ln-@side .ln-danger .ln-pop-title, .ln-@side .ln-danger .ln-pop-icon { color: @{rgb:danger}; }
 .ln-@side .ln-pop-scroll StScrollBar .vhandle { background-color: @{rgba:fill,0.2}; }
 .ln-@side .ln-scroll StScrollBar .vhandle { background-color: @{rgba:fill,0.18}; }
-/* the player: the art behind it reads as dark or light with the side */
-.ln-@side .ln-cover { box-shadow: 0 6px 16px 0 @{rgba:shadow,0.45}; background-color: @{rgba:fill,0.1}; }
-.ln-@side .ln-cover-icon { color: @{rgba:fill,0.7}; }
-.ln-@side .ln-player-title { color: @{rgba:fill,0.95}; }
-.ln-@side .ln-player-artist { color: @{rgba:fill,0.78}; }
-.ln-@side .ln-player-app,
-.ln-@side .ln-player-time { color: @{rgba:fill,0.72}; }
+/* the player without art: the side's own ink */
+.ln-@side .ln-player-app-icon { color: @{rgba:fill,0.86}; }
+.ln-@side .ln-player-output { color: @{rgba:fill,0.86}; }
+.ln-@side .ln-player-title { color: @{rgba:fill,0.96}; }
+.ln-@side .ln-player-seam { color: @{rgba:fill,0.9}; }
+.ln-@side .ln-player-time { color: @{rgba:fill,0.7}; }
+.ln-@side .ln-player-app-btn:hover,
+.ln-@side .ln-player-app-btn:focus { background-color: @{rgba:fill,0.12}; }
 .ln-@side .ln-player-time-btn:hover .ln-player-time { color: @{rgba:fill,0.95}; }
-.ln-@side .ln-seek { -barlevel-background-color: @{rgba:fill,0.22}; -barlevel-active-background-color: @{rgb:fill}; }
-.ln-@side .ln-pbtn { color: @{rgba:fill,0.9}; background-color: @{rgba:fill,0.1}; }
-.ln-@side .ln-pbtn:hover { background-color: @{rgba:fill,0.16}; }
-.ln-@side .ln-pbtn:active { background-color: @{rgba:fill,0.22}; }
-.ln-@side .ln-pbtn-side:checked { color: -st-accent-color; }
-.ln-@side .ln-pbtn-play { color: @{rgb:backdrop}; background-color: @{rgb:fill}; }
-.ln-@side .ln-pbtn-play:hover { background-color: @{rgba:fill,0.88}; }
-.ln-@side .ln-pbtn-play:active { background-color: @{rgba:fill,0.76}; }
+.ln-@side .ln-seek { -barlevel-background-color: @{rgba:fill,0.26}; -barlevel-active-background-color: @{rgb:fill};
+  -thumb-ring-color: @{rgba:fill,0.92}; }
+.ln-@side .ln-pbtn { color: @{rgba:fill,0.94}; background-color: transparent; }
+.ln-@side .ln-pbtn-round { background-color: @{rgba:fill,0.1}; }
+.ln-@side .ln-pbtn:hover,
+.ln-@side .ln-pbtn:focus { background-color: @{rgba:fill,0.16}; }
+.ln-@side .ln-pbtn:active { background-color: @{rgba:fill,0.24}; }
+.ln-@side .ln-pbtn-mode:checked { color: -st-accent-color; }
 .ln-@side .ln-dl-row:hover { background-color: @{rgba:fill,0.06}; }
 .ln-@side .ln-dl-row:active { background-color: @{rgba:fill,0.1}; }
 .ln-@side .ln-dl-icon,
@@ -247,5 +250,23 @@
 .ln-@side .ln-dl-more { color: @{rgba:fill,0.6}; }
 /* @end */
 
+/* the player over its art: light ink on either side, the art is always darkened under it */
+.ln-player.ln-player-art .ln-player-app-icon,
+.ln-player.ln-player-art .ln-player-output { color: @{rgba:highlight,0.88}; }
+.ln-player.ln-player-art .ln-player-title { color: @{rgba:highlight,0.97}; }
+.ln-player.ln-player-art .ln-player-seam { color: @{rgba:highlight,0.92}; }
+.ln-player.ln-player-art .ln-player-time { color: @{rgba:highlight,0.72}; }
+.ln-player.ln-player-art .ln-player-time-btn:hover .ln-player-time { color: @{rgba:highlight,0.95}; }
+.ln-player.ln-player-art .ln-player-app-btn:hover,
+.ln-player.ln-player-art .ln-player-app-btn:focus { background-color: @{rgba:highlight,0.14}; }
+.ln-player.ln-player-art .ln-seek { -barlevel-background-color: @{rgba:highlight,0.3}; -barlevel-active-background-color: @{rgb:highlight};
+  -thumb-ring-color: @{rgba:highlight,0.95}; }
+.ln-player.ln-player-art .ln-pbtn { color: @{rgba:highlight,0.96}; }
+.ln-player.ln-player-art .ln-pbtn-round { background-color: @{rgba:highlight,0.13}; }
+.ln-player.ln-player-art .ln-pbtn:hover,
+.ln-player.ln-player-art .ln-pbtn:focus { background-color: @{rgba:highlight,0.2}; }
+.ln-player.ln-player-art .ln-pbtn:active { background-color: @{rgba:highlight,0.28}; }
+.ln-player.ln-player-art .ln-pbtn-mode:checked { color: -st-accent-color; }
+
 .ln-light .ln-pop { border: 1px solid @{rgba:shadow,0.08}; }
-.ln-light .ln-shadow { box-shadow: 0 16px 44px 0 @{rgba:shadow,0.2}; }
+.ln-light .ln-shadow { box-shadow: 0 6px 20px 0 @{rgba:shadow,0.14}; }
