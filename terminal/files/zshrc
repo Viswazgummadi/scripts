@@ -148,9 +148,60 @@ fi
 # tmux: `t` attaches to the session "main" (or `t name`), creating it when it is not there
 (( $+commands[tmux] )) && t() { tmux new-session -A -s "${1:-main}"; }
 
-# inside kitty (not inside tmux): ssh goes through kitten ssh, which brings kitty's terminfo along, so remote
-# tmux / less / nano know the terminal. `command ssh` = plain ssh.
-[[ $TERM == xterm-kitty ]] && (( $+commands[kitten] )) && alias ssh='kitten ssh'
+# ssh, two extras (`command ssh ...` = plain ssh, none of this):
+#  1. passwordless from the second login on: when a host still asks for a password, your key is installed there
+#     first (ssh-copy-id: you type the password once), then you are logged in; later logins need no password.
+#     A host that does not take keys is remembered in ~/.local/state/goldengate/ssh-nokey and left alone
+#     (add a host name there yourself to keep your key off it).
+#  2. inside kitty (not inside tmux) it connects through kitten ssh: kitty's terminfo and your shell setup
+#     (~/.config/kitty/remote) come along, so remote tmux / less / nano and your aliases work there.
+unalias ssh 2>/dev/null
+ssh() {
+  emulate -L zsh
+  local -a args conn copy run
+  local dest a i=1 out nokey=${XDG_STATE_HOME:-$HOME/.local/state}/goldengate/ssh-nokey
+  args=("$@")
+  # the destination is the first word that is neither an option nor an option's value
+  while (( i <= $#args )); do
+    a=$args[i]
+    if [[ $a == -- ]]; then dest=$args[i+1]; break
+    elif [[ $a == -[BbcDEeFIiJLlmOoPpQRSWw] ]]; then
+      (( i++ ))
+      case $a in   # the ones that decide where and as whom we connect
+        -p) conn+=(-p "$args[i]"); copy+=(-p "$args[i]") ;;
+        -l) conn+=(-l "$args[i]"); copy+=(-o "User=$args[i]") ;;
+        -J) conn+=(-J "$args[i]"); copy+=(-o "ProxyJump=$args[i]") ;;
+        -o) conn+=(-o "$args[i]"); copy+=(-o "$args[i]") ;;
+        -i) conn+=(-i "$args[i]"); copy+=(-i "$args[i]") ;;
+        -F) conn+=(-F "$args[i]") ;;
+      esac
+    elif [[ $a == -* ]]; then :
+    else dest=$a; break
+    fi
+    (( i++ ))
+  done
+
+  if [[ -n $dest && -t 0 && -t 1 ]] && (( $+commands[ssh-copy-id] )) && [[ -n $(print -l ~/.ssh/id_*.pub(N)) ]] \
+     && ! { [[ -r $nokey ]] && grep -qxF -- "$dest" "$nokey"; } \
+     && [[ $(command ssh -G "${conn[@]}" "$dest" 2>/dev/null | awk '$1 == "user" { print $2 }') != git ]]; then
+    # can the key log in already? (no password prompt, no port forwards, reuses a live connection if there is one)
+    out=$(command ssh -o BatchMode=yes -o ConnectTimeout=4 -o ControlMaster=no -o ClearAllForwardings=yes \
+          "${conn[@]}" "$dest" true 2>&1)
+    if (( $? )) && [[ $out == *"Permission denied"* ]]; then
+      print -P "%F{yellow}ssh:%f putting your key on %B$dest%b, so later logins need no password (asks the password once)"
+      if command ssh-copy-id -o ClearAllForwardings=yes "${copy[@]}" "$dest" >/dev/null; then
+        if ! command ssh -o BatchMode=yes -o ConnectTimeout=4 -o ControlMaster=no -o ClearAllForwardings=yes \
+             "${conn[@]}" "$dest" true >/dev/null 2>&1; then
+          mkdir -p ${nokey:h} && print -r -- "$dest" >> $nokey
+          print -P "%F{yellow}ssh:%f $dest does not accept keys; noted in ${nokey/#$HOME/~}, not tried again"
+        fi
+      fi
+    fi
+  fi
+
+  if [[ $TERM == xterm-kitty ]] && (( $+commands[kitten] )); then run=(kitten ssh); else run=(command ssh); fi
+  "${run[@]}" "$@"
+}
 
 # man pages highlighted by bat (bat config: ~/.config/bat/config)
 if (( $+commands[bat] )); then
