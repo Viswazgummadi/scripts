@@ -34,6 +34,14 @@ export const tests = {
         equal(l.items.b.y, 10 + 68 + 68);
     },
 
+    'the Power list opens inside the header block and pushes the tiles down'() {
+        const l = layout({...BASE, header: {height: 44, menu: 180}, tiles: [tile('a')]});
+        equal(l.menus, {header: 10 + 44});
+        equal(l.blocks.header, {x: 0, y: 0, width: 370, height: 10 + 44 + 180 + 10});
+        equal(l.blocks.tiles.y, 244 + 10);
+        equal(l.items.a.y, 254 + 10);
+    },
+
     'an open list opens under its row and pushes the rest down'() {
         const l = layout({...BASE, tiles: [tile('a'), tile('b', {menu: 200}), tile('c')]});
         equal(l.menus, {b: 10 + 60});

@@ -3,6 +3,7 @@
 // items. Pure arithmetic (tests/).
 //
 //   ┌ header ───────────────────────┐   pencil left; Screenshot, Settings, Lock, Power right
+//   │ (the Power list, when open)   │   opens under the buttons, inside the block
 //   └───────────────────────────────┘
 //   ┌ tiles ────────────────────────┐   two columns; a tile spanning two takes a row
 //   │ [tile] [tile]                 │   an open list (GNOME's submenu) opens under its row,
@@ -20,7 +21,7 @@
 export const BLOCKS = ['header', 'tiles', 'sliders', 'extras', 'more'];
 
 // spec: {width, pad, gap, rowGap, colGap, columns,
-//        header: {height} | null,
+//        header: {height, menu (open list height, 0)} | null,
 //        tiles / sliders / extras / more: [{key, span (columns), height, menu (open list height, 0)}],
 //        moreTitle: height of the "More tiles" row (when more has items)}
 // Returns {height, blocks: {name: rect}, items: {key: rect}, menus: {key: y where its list starts}}.
@@ -99,6 +100,10 @@ export function layout(spec) {
         block('header', () => {
             items.header = {x: pad, y, width: inner, height: spec.header.height};
             y += spec.header.height;
+            if (spec.header.menu > 0) {
+                menus.header = y;
+                y += spec.header.menu;
+            }
         });
     if (spec.tiles?.length)
         block('tiles', () => grid(spec.tiles, columns));

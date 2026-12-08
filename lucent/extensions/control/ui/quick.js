@@ -226,6 +226,9 @@ export class QuickControl {
             spacer.get_parent()?.queue_relayout();
         }
         this._systemItem = null;
+        if (this._headerMenu?.actor)
+            this._headerMenu.actor.translation_y = 0;
+        this._headerMenu = null;
         for (const badge of this._badges.values())
             badge.destroy();
         this._badges.clear();
@@ -447,9 +450,11 @@ export class QuickControl {
         const headH = Math.max(this._pencil.get_preferred_height(-1)[1],
             header ? header.get_preferred_height(-1)[1] : 0,
             this._editing ? this._editBar.get_preferred_height(-1)[1] : 0);
+        // the header's list is Power (Suspend, Restart, Power Off, Log Out): room for it in the header
+        const headMenu = !this._editing && header?.menu?.actor.visible ? overlayH : 0;
         const spec = {
             width, pad: PAD * s, gap: GAP * s, rowGap: ROW_GAP * s, colGap: COL_GAP * s, columns: 2,
-            header: {height: headH},
+            header: {height: headH, menu: headMenu},
             tiles: order.map(tileSpec),
             sliders, extras,
             more: this._editing ? hidden.map(tileSpec) : [],
@@ -500,6 +505,8 @@ export class QuickControl {
         }
         if (!this._editing)
             this._editBar.allocate(new Clutter.ActorBox());
+        if (head && l.header)
+            this._placeHeaderMenu(l.header, box.y1 + head.y + head.height);
 
         // tiles: chosen ones in their block, hidden ones away (or in More while editing)
         const inMore = new Set(l.hidden);
@@ -559,6 +566,20 @@ export class QuickControl {
             this._ring.allocate(new Clutter.ActorBox());
         }
         this._last = l;
+    }
+
+    // GNOME hangs the Power list under the Power button (its y + height, in the button's parent,
+    // which is GNOME's header row starting at 0): here the header sits inside its block, so move
+    // the list down to the end of the header row by the difference.
+    _placeHeaderMenu(header, bottom) {
+        const menu = header.menu;
+        const src = menu?.sourceActor;
+        if (!menu?.actor || !src)
+            return;
+        this._headerMenu = menu;
+        const dy = Math.round(bottom - (src.y + src.height));
+        if (menu.actor.translation_y !== dy)
+            menu.actor.translation_y = dy;
     }
 
     // Hide one of GNOME's actors without touching its visibility (GNOME owns that): nothing drawn,
