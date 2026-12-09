@@ -6,7 +6,7 @@
 #   extras     tldr, watchexec, ncdu, dust, duf, hyperfine, shellcheck, sd, btop, aria2   (best effort)
 #   configs    files/*  ->  ~/.zshrc  ~/.config/{starship.toml,bat/config,glow/glow.yml,nano/llvm.nanorc}  ~/.nanorc
 #              micro/{settings,bindings}.json, init.lua, syntax/ (LLVM IR, TableGen, RISC-V asm, OpenCL, .def),
-#              colorschemes/ (gg-vscode, gg-gnome, gg-onedark) -> ~/.config/micro; plugins fzf, filemanager, detectindent
+#              colorschemes/ (gg-vscode, gg-gnome, gg-onedark), snippets/ (Tab templates) -> ~/.config/micro; plugins fzf, filemanager, detectindent
 #              kitty/{kitty,ssh}.conf, kitty/remote/ (the shell setup kitten ssh brings to other machines) -> ~/.config/kitty
 #              tmux.conf -> ~/.config/tmux (kitty itself: desktop/packages.txt)
 #   tmux       tpm + plugins (sensible, resurrect, continuum) in ~/.config/tmux/plugins
@@ -174,7 +174,7 @@ deploy_configs() {
   local r; for r in rc.sh zshenv zprofile zshrc; do deploy "kitty/remote/$r" "$HOME/.config/kitty/remote/$r"; done   # sent by kitten ssh
   deploy tmux.conf "$HOME/.config/tmux/tmux.conf"
   local m; for m in settings.json bindings.json init.lua; do deploy "micro/$m" "$HOME/.config/micro/$m"; done
-  for m in "$TSRC"/micro/syntax/*.yaml "$TSRC"/micro/colorschemes/*.micro; do
+  for m in "$TSRC"/micro/syntax/*.yaml "$TSRC"/micro/colorschemes/*.micro "$TSRC"/micro/snippets/*.snippets; do
     m=${m#"$TSRC"/}; deploy "$m" "$HOME/.config/$m"
   done
   # nano errors on an include with no match, so drop it where nano ships no syntax files

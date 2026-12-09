@@ -1,0 +1,99 @@
+# C++ snippets for micro: type the name, press Tab.
+#   ${1:n} ${2:x} ...  stops: Tab jumps to the next one (the default text is selected: type over it)
+#   $0                 where the cursor ends
+# Body lines must be indented (tab or spaces). Add your own below; save and it works at once.
+# Open this file from micro with:  Ctrl-E  snip
+
+# full file, t test cases
+snippet cp
+	#include<bits/stdc++.h>
+
+	using namespace std;
+
+	void solve()
+	{
+		$0
+	}
+
+	signed main()
+	{
+		ios_base::sync_with_stdio(false);
+		cin.tie(NULL);
+
+		int t;
+		cin >> t;
+		while(t--)
+		{
+			solve();
+		}
+
+		return 0;
+	}
+
+# full file, one test case
+snippet cp1
+	#include<bits/stdc++.h>
+
+	using namespace std;
+
+	void solve()
+	{
+		$0
+	}
+
+	signed main()
+	{
+		ios_base::sync_with_stdio(false);
+		cin.tie(NULL);
+
+		solve();
+
+		return 0;
+	}
+
+# for(int i=0;i<n;i++)
+snippet fori
+	for(int i=0;i<${1:n};i++)
+	{
+		$0
+	}
+
+snippet forj
+	for(int j=0;j<${1:n};j++)
+	{
+		$0
+	}
+
+# backwards: i = n-1 .. 0
+snippet forr
+	for(int i=${1:n}-1;i>=0;i--)
+	{
+		$0
+	}
+
+# for(auto &x : a)
+snippet fore
+	for(auto &${1:x} : ${2:a})
+	{
+		$0
+	}
+
+# read n, then n numbers
+snippet rv
+	int n;
+	cin >> n;
+	vector<int> a(n);
+	for(auto &x : a)
+	{
+		cin >> x;
+	}
+	$0
+
+# print a container on one line
+snippet pv
+	for(auto x : ${1:a})
+	{
+		cout << x << " ";
+	}
+	cout << endl;
+	$0

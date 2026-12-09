@@ -300,6 +300,7 @@ Ctrl-Shift-K  delete line         Ctrl-/  toggle comment      Ctrl-L  select lin
 Ctrl-D  select word, then next occurrence (multi-cursor)      Esc  back to one cursor
 Alt-Shift-Up / Down  add cursor above / below                 Ctrl-click  add cursor
 Tab / Shift-Tab  indent / outdent selection                   Ctrl-Backspace  delete word
+cp + Tab  C++ file template (snippet); Tab again = next field   Ctrl-E  snip  edit the snippets
 Ctrl-F  find   F3 / Shift-F3  next / previous   Ctrl-R  replace   Ctrl-G  go to line
 Ctrl-Z / Ctrl-Shift-Z (Ctrl-Y)  undo / redo     Ctrl-\  split right   Alt-Z  word wrap
 Ctrl-`  shell in a kitty split below            Ctrl-E / F1  micro command bar (help, set ...)

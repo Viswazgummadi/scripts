@@ -39,6 +39,7 @@ local closerOf = { ["{"] = "}", ["("] = ")", ["["] = "]" }
 local openerOf = { ["}"] = "{", [")"] = "(", ["]"] = "[" }
 
 function onInsertNewline(bp)
+    snippetsEnd()
     local b, c = bp.Buf, bp.Cursor
     if c.Y == 0 then return true end
     local prev = b:Line(c.Y - 1)
@@ -80,4 +81,172 @@ function onRune(bp, r)
         end
     end
     return true
+end
+
+-- ------------------------------------------------------------------ snippets (your own templates)
+-- Templates live in ~/.config/micro/snippets/<filetype>.snippets (C++ = c++.snippets, Python = python.snippets).
+-- Type a snippet's name and press Tab: it expands at the current indentation. Inside it, ${1:n} ${2:x} ... are
+-- stops: the default text is selected, type over it (or keep it) and Tab jumps to the next; $0 is where the
+-- cursor ends. A number used twice is filled in once (no mirroring). Ctrl-E  snip  opens this filetype's file;
+-- it is re-read on every Tab, so saved changes work at once.
+local config = import("micro/config")
+
+local snip = nil   -- the snippet being filled in: { bp, stops = { {y, x, len, last} ... }, i }
+
+local function snippetFile(ft) return config.ConfigDir .. "/snippets/" .. ft .. ".snippets" end
+
+-- snipmate format: "snippet <name>", then the body, every line indented (tab or spaces); # lines are comments
+local function loadSnippets(ft)
+    local f = io.open(snippetFile(ft), "r")
+    if not f then return {} end
+    local all, cur = {}, nil
+    for line in f:lines() do
+        line = line:gsub("\r$", "")
+        local name = line:match("^snippet%s+(%S+)")
+        if name then cur = {}; all[name] = cur
+        elseif cur and line:match("^%s") then cur[#cur + 1] = line
+        elseif cur and line == "" then cur[#cur + 1] = ""
+        end
+    end
+    f:close()
+    for _, s in pairs(all) do while #s > 0 and not s[#s]:match("%S") do s[#s] = nil end end
+    return all
+end
+
+local function runes(s) return util.CharacterCountInString(s) end
+
+local function byteOffset(s, n)   -- bytes taken by the first n characters of s
+    local i, k = 0, 0
+    while i < #s and k < n do
+        i = i + 1
+        while i < #s and s:byte(i + 1) >= 0x80 and s:byte(i + 1) < 0xC0 do i = i + 1 end
+        k = k + 1
+    end
+    return i
+end
+
+-- "a${1:n}b$0" -> "anb", { {n=1, col=1, len=1}, {n=0, col=3, len=0} }
+local function parseStops(s)
+    local out, marks, i = "", {}, 1
+    while i <= #s do
+        local a, e, num, def = s:find("^%${(%d+):([^}]*)}", i)
+        if not a then a, e, num = s:find("^%${(%d+)}", i); def = "" end
+        if not a then a, e, num = s:find("^%$(%d+)", i); def = "" end
+        if a then
+            marks[#marks + 1] = { n = tonumber(num), col = runes(out), len = runes(def) }
+            out, i = out .. def, e + 1
+        else
+            out, i = out .. s:sub(i, i), i + 1
+        end
+    end
+    return out, marks
+end
+
+local function focusStop(bp)
+    local s = snip.stops[snip.i]
+    local c = bp.Cursor
+    c:ResetSelection()
+    if s.len > 0 then
+        c:SetSelectionStart(buffer.Loc(s.x, s.y))
+        c:SetSelectionEnd(buffer.Loc(s.x + s.len, s.y))
+    end
+    c:GotoLoc(buffer.Loc(s.x + s.len, s.y))
+    if s.last then snip = nil end
+    bp:Relocate()
+end
+
+local function nextStop(bp)
+    local s, c = snip.stops[snip.i], bp.Cursor
+    if c.Y ~= s.y or c.X < s.x then return false end   -- the cursor left the stop: the snippet is over
+    local delta = c.X - (s.x + s.len)                   -- what was typed there moves the rest of that line
+    for k = snip.i + 1, #snip.stops do
+        local o = snip.stops[k]
+        if o.y == s.y and o.x >= s.x + s.len then o.x = o.x + delta end
+    end
+    snip.i = snip.i + 1
+    focusStop(bp)
+    return true
+end
+
+local function expand(bp)
+    local c, b = bp.Cursor, bp.Buf
+    if c:HasSelection() or b.HasSuggestions then return false end
+    local line = b:Line(c.Y)
+    local cut = byteOffset(line, c.X)
+    local before, after = line:sub(1, cut), line:sub(cut + 1)
+    local word = before:match("([%w_]+)$")
+    if not word or after:match("^[%w_]") then return false end
+    local prev = before:sub(-#word - 1, -#word - 1)
+    if prev == "." or prev == ">" or prev == ":" then return false end   -- a.cp, p->cp, std::cp stay words
+    local body = loadSnippets(b.Settings["filetype"])[word]
+    if not body then return false end
+
+    local ts = math.max(1, math.floor(b.Settings["tabsize"]))
+    local unit = b.Settings["tabstospaces"] and string.rep(" ", ts) or "\t"
+    local function width(ws)
+        local w = 0
+        for ch in ws:gmatch(".") do w = w + (ch == "\t" and ts or 1) end
+        return w
+    end
+    local minw = nil
+    for _, l in ipairs(body) do
+        if l:match("%S") then
+            local w = width(l:match("^%s*"))
+            if not minw or w < minw then minw = w end
+        end
+    end
+    minw = minw or 0
+
+    local base = util.GetLeadingWhitespace(line)
+    local startX = c.X - #word
+    local lines, marks = {}, {}
+    for k, l in ipairs(body) do
+        local ws, rest = l:match("^(%s*)(.*)$")
+        local ind = ""
+        if k > 1 and rest ~= "" then
+            local w = math.max(0, width(ws) - minw)
+            ind = base .. string.rep(unit, math.floor(w / ts)) .. string.rep(" ", w % ts)
+        end
+        local text, m = parseStops(rest)
+        local x0 = (k == 1) and startX or runes(ind)
+        for _, mk in ipairs(m) do
+            marks[#marks + 1] = { n = mk.n, y = c.Y + k - 1, x = x0 + mk.col, len = mk.len }
+        end
+        lines[k] = ind .. text
+    end
+
+    -- one stop per number, in order 1, 2, ...; $0 (or the end of the snippet) last
+    local seen, stops, final = {}, {}, nil
+    for _, mk in ipairs(marks) do
+        if mk.n == 0 then final = final or mk
+        elseif not seen[mk.n] then seen[mk.n] = true; stops[#stops + 1] = mk end
+    end
+    table.sort(stops, function(p, q) return p.n < q.n end)
+    if not final then
+        local lastY = c.Y + #lines - 1
+        final = { y = lastY, x = (#lines == 1 and startX or 0) + runes(lines[#lines]), len = 0 }
+    end
+    final.len, final.last = 0, true
+    stops[#stops + 1] = final
+
+    b:Remove(buffer.Loc(startX, c.Y), buffer.Loc(c.X, c.Y))
+    b:Insert(buffer.Loc(startX, c.Y), table.concat(lines, "\n"))
+    snip = { bp = bp, stops = stops, i = 1 }
+    focusStop(bp)
+    return true
+end
+
+-- Tab: next stop of the snippet being filled in, else expand the word before the cursor, else micro's usual Tab
+function snippetTab(bp)
+    if snip and snip.bp == bp and nextStop(bp) then return true end
+    snip = nil
+    return expand(bp)
+end
+
+function snippetsEnd() snip = nil end   -- Enter ends the snippet (called from onInsertNewline)
+
+function init()   -- micro calls this once its command list exists
+    config.MakeCommand("snip", function(bp)
+        bp:HandleCommand("tab " .. snippetFile(bp.Buf.Settings["filetype"]))
+    end, config.NoComplete)
 end

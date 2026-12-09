@@ -17,6 +17,7 @@
     "F3":            "FindNext",
     "ShiftF3":       "FindPrevious",
     "Ctrl-p":        "command:fzf",                   // quick open
+    "Tab":           "lua:initlua.snippetTab|Autocomplete|IndentSelection|InsertTab",   // snippet, else the usual Tab
     "Ctrl-b":        "command:tree",                  // file tree on the left (filemanager plugin)
     "Ctrl-n":        "AddTab",
     "Ctrl-w":        "Quit",                          // close this tab / split
