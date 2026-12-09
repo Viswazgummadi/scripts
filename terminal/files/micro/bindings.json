@@ -20,6 +20,8 @@
     "Tab":           "lua:initlua.snippetTab|Autocomplete|IndentSelection|InsertTab",   // snippet, else the usual Tab
     "Ctrl-b":        "command:tree",                  // file tree on the left (filemanager plugin)
     "Ctrl-n":        "AddTab",
+    "CtrlPageDown":  "lua:initlua.nextTabOrKitty",    // Ctrl+Tab: next file, or kitty's next tab when one file is open
+    "CtrlPageUp":    "lua:initlua.prevTabOrKitty",    // Ctrl+Shift+Tab: the same, backwards
     "Ctrl-w":        "Quit",                          // close this tab / split
     "Ctrl-q":        "QuitAll",
     "Ctrl-\\":       "VSplit",

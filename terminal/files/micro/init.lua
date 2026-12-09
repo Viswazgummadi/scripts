@@ -250,3 +250,24 @@ function init()   -- micro calls this once its command list exists
         bp:HandleCommand("tab " .. snippetFile(bp.Buf.Settings["filetype"]))
     end, config.NoComplete)
 end
+
+-- ------------------------------------------------------------------ Ctrl+Tab: micro's tabs, or kitty's
+-- kitty turns Ctrl+Tab / Ctrl+Shift+Tab into Ctrl+PgDn / Ctrl+PgUp while micro runs (kitty.conf, "micro" block).
+-- With several files open they switch micro's tabs; with only one there is nothing to switch to, so they ask kitty
+-- (remote control over its socket) to go to its next / previous tab, the terminal.
+local micro = import("micro")
+local shell = import("micro/shell")
+local goos = import("os")
+
+local function tabOrKitty(bp, next)
+    if #micro.Tabs().List > 1 then
+        if next then bp:NextTab() else bp:PreviousTab() end
+        return true
+    end
+    if goos.Getenv("KITTY_LISTEN_ON") == "" then return false end   -- not in kitty (or over ssh): nothing to do
+    local _, err = shell.ExecCommand("kitten", "@", "action", next and "next_tab" or "previous_tab")
+    return err == nil
+end
+
+function nextTabOrKitty(bp) return tabOrKitty(bp, true) end
+function prevTabOrKitty(bp) return tabOrKitty(bp, false) end

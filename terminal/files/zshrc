@@ -292,7 +292,7 @@ tldr <cmd>                        short examples for a command (tldr tar)
 watchexec -e c -- <cmd>           rerun <cmd> every time a .c file under here is saved'
 __HELP[micro]='micro <file...>                   the editor: each file opens in its own tab (file:line works)
 Ctrl-P  quick open (fzf)          Ctrl-B  file tree           Ctrl-N / Ctrl-T  new tab
-Ctrl-Tab / Ctrl-PgDn  next tab    Ctrl-Shift-Tab / Ctrl-PgUp  previous tab
+Ctrl-Tab / Ctrl-Shift-Tab  next / previous file tab (one file open: kitty's next / previous tab)
 Ctrl-W  close tab                 Ctrl-Q  quit all            Ctrl-S  save
 Ctrl-Shift-Up / Down              duplicate line (or selected lines) up / down
 Alt-Up / Down                     move line (or selection) up / down
