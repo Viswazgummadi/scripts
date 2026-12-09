@@ -53,7 +53,7 @@ function onInsertNewline(bp)
     return true
 end
 
-function onRune(bp, r)
+local function alignCloser(bp, r)
     local open = openerOf[r]
     if not open then return true end
     local b, c = bp.Buf, bp.Cursor
@@ -79,6 +79,172 @@ function onRune(bp, r)
                 depth = depth - 1
             end
         end
+    end
+    return true
+end
+
+-- ------------------------------------------------------------------ comments  /* */  and  #include <>
+-- micro's autoclose plugin closes ( [ { " ' ` . This adds, in C-like files:
+--   /*  ->  /* | */            Enter inside it  ->  /*          Enter on a " * " line inside a block
+--                                                    * |         comment continues it with " * ".
+--                                                    */
+--   Backspace right after /* removes the  */  it added;  typing * / over an existing  */  steps over it.
+--   #include <  ->  #include <|>   (typing > steps over the >)
+local blockComment = {
+    c = true, ["c++"] = true, cuda = true, opencl = true, objc = true, java = true, kotlin = true, scala = true,
+    groovy = true, csharp = true, go = true, rust = true, swift = true, dart = true, javascript = true,
+    typescript = true, css = true, scss = true, less = true, php = true, glsl = true, hlsl = true, tablegen = true,
+    def = true, sql = true, d = true, proto = true, verilog = true, systemverilog = true,
+}
+
+local function byteOffset(s, n)   -- bytes taken by the first n characters of s
+    local i, k = 0, 0
+    while i < #s and k < n do
+        i = i + 1
+        while i < #s and s:byte(i + 1) >= 0x80 and s:byte(i + 1) < 0xC0 do i = i + 1 end
+        k = k + 1
+    end
+    return i
+end
+
+local function around(bp)   -- the current line split at the cursor
+    local c, line = bp.Cursor, bp.Buf:Line(bp.Cursor.Y)
+    local cut = byteOffset(line, c.X)
+    return line:sub(1, cut), line:sub(cut + 1), line
+end
+
+local function inStringOrLineComment(before)
+    local q, i = nil, 1
+    while i <= #before do
+        local ch = before:sub(i, i)
+        if q then
+            if ch == "\\" then i = i + 1 elseif ch == q then q = nil end
+        elseif ch == '"' or ch == "'" then q = ch
+        elseif before:sub(i, i + 1) == "//" then return true
+        end
+        i = i + 1
+    end
+    return q ~= nil
+end
+
+-- is line y inside a /* ... */ that started on an earlier line?
+local function insideBlockComment(b, y)
+    for k = y - 1, math.max(0, y - 500), -1 do
+        local l = b:Line(k)
+        local lastOpen, lastClose = nil, nil
+        for p in l:gmatch("()/%*") do lastOpen = p end
+        for p in l:gmatch("()%*/") do lastClose = p end
+        if lastOpen and (not lastClose or lastClose < lastOpen) then return true end
+        if lastClose then return false end
+        if not l:match("^%s*%*") and l:match("%S") then return false end   -- a code line: not in a comment
+    end
+    return false
+end
+
+local function commentRune(bp, r)
+    local b, c = bp.Buf, bp.Cursor
+    local ft = b.Settings["filetype"]
+    local before, after, line = around(bp)
+    local loc = -c.Loc
+
+    if r == "*" and blockComment[ft] then
+        if after:sub(1, 2) == "*/" then                       -- typed * in front of an existing */: step over
+            b:Remove(loc, buffer.Loc(loc.X + 1, loc.Y))
+            return true
+        end
+        if after:sub(1, 3) == " */" and before:sub(-2, -2):match("%S") then   -- /*hi* | */ : eat the space too
+            b:Remove(loc, buffer.Loc(loc.X + 2, loc.Y))
+            return true
+        end
+        if before:sub(-2) == "/*" and before:sub(-3) ~= "/*/"
+            and (after == "" or after:match("^%s") or after:match("^[)%]};,]"))
+            and not inStringOrLineComment(before:sub(1, -3)) then
+            b:Insert(loc, " */")
+            c:GotoLoc(loc)
+            return true
+        end
+    elseif r == "/" and blockComment[ft] then
+        if before:sub(-2) == "*/" and after:sub(1, 1) == "/" then
+            b:Remove(loc, buffer.Loc(loc.X + 1, loc.Y))      -- typed / of a */ that was already there
+            return true
+        end
+    elseif r == "<" and line:match("^%s*#%s*include%s*<$") and after == "" then
+        b:Insert(loc, ">")
+        c:GotoLoc(loc)
+        return true
+    elseif r == ">" and after:sub(1, 1) == ">" and line:match("^%s*#%s*include%s*<") then
+        b:Remove(loc, buffer.Loc(loc.X + 1, loc.Y))
+        return true
+    end
+    return false
+end
+
+function onRune(bp, r)
+    if commentRune(bp, r) then return true end
+    return alignCloser(bp, r)
+end
+
+function preBackspace(bp)
+    local b = bp.Buf
+    if not blockComment[b.Settings["filetype"]] or bp.Cursor:HasSelection() then return true end
+    local before, after = around(bp)
+    if before:sub(-2) == "/*" then
+        local n = after:match("^ ?%*/") and #after:match("^ ?%*/")
+        if n then
+            local loc = -bp.Cursor.Loc
+            b:Remove(loc, buffer.Loc(loc.X + n, loc.Y))
+        end
+    end
+    return true
+end
+
+function preInsertNewline(bp)
+    local b, c = bp.Buf, bp.Cursor
+    if not blockComment[b.Settings["filetype"]] or c:HasSelection() then return true end
+    local before, after, line = around(bp)
+    local ws = util.GetLeadingWhitespace(line)
+    local loc = -c.Loc
+
+    -- /* | */  ->  three lines
+    if before:match("/%*%*?%s*$") and after:match("^%s*%*/") and not inStringOrLineComment(before) then
+        local rest = after:gsub("^%s*%*/", "")
+        local kept = before:gsub("%s+$", "")
+        b:Remove(buffer.Loc(0, loc.Y), buffer.Loc(util.CharacterCountInString(line), loc.Y))
+        b:Insert(buffer.Loc(0, loc.Y), kept .. "\n" .. ws .. " * \n" .. ws .. " */" .. rest)
+        c:GotoLoc(buffer.Loc(util.CharacterCountInString(ws) + 3, loc.Y + 1))
+        snippetsEnd()
+        bp:Relocate()
+        return false
+    end
+
+    -- Enter after the closing " */": back to the code's indentation (drop the one space that lines up the stars)
+    if line:match("^%s* %*/") and after:match("^%s*$") and ws:sub(-1) == " " then
+        b:Insert(loc, "\n" .. ws:sub(1, -2))
+        snippetsEnd()
+        bp:Relocate()
+        return false
+    end
+
+    -- inside a block comment: keep the " * " going
+    local star = line:match("^(%s*%*)%s") or line:match("^(%s*%*)$")
+    local opener = (not after:match("%*/")) and line:match("^(%s*)/%*%*?") and not line:match("%*/")
+        and not inStringOrLineComment(before:match("^(.-)/%*") or "")
+    local prefix
+    if star and not line:match("^%s*%*/") and #before >= #star and insideBlockComment(b, loc.Y) then
+        prefix = star .. " "
+    elseif opener and #before >= #line:match("^%s*/%*%*?") then
+        prefix = ws .. " * "
+    end
+    if prefix then
+        local tail = after:gsub("^%s+", "")
+        b:Remove(loc, buffer.Loc(util.CharacterCountInString(line), loc.Y))
+        local cut = before:gsub("%s+$", "")
+        b:Remove(buffer.Loc(util.CharacterCountInString(cut), loc.Y), loc)
+        b:Insert(buffer.Loc(util.CharacterCountInString(cut), loc.Y), "\n" .. prefix .. tail)
+        c:GotoLoc(buffer.Loc(util.CharacterCountInString(prefix), loc.Y + 1))
+        snippetsEnd()
+        bp:Relocate()
+        return false
     end
     return true
 end
@@ -114,16 +280,6 @@ local function loadSnippets(ft)
 end
 
 local function runes(s) return util.CharacterCountInString(s) end
-
-local function byteOffset(s, n)   -- bytes taken by the first n characters of s
-    local i, k = 0, 0
-    while i < #s and k < n do
-        i = i + 1
-        while i < #s and s:byte(i + 1) >= 0x80 and s:byte(i + 1) < 0xC0 do i = i + 1 end
-        k = k + 1
-    end
-    return i
-end
 
 -- "a${1:n}b$0" -> "anb", { {n=1, col=1, len=1}, {n=0, col=3, len=0} }
 local function parseStops(s)
