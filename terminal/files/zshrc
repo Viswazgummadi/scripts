@@ -24,6 +24,7 @@ plugins=(
   colored-man-pages
   command-not-found
   jsontools                 # pp_json / is_json / urlencode ...
+  fzf-tab                   # Tab completion through fzf (after compinit, before the two below)
   zsh-autosuggestions
   zsh-syntax-highlighting
 )
@@ -37,10 +38,10 @@ source "$ZSH/oh-my-zsh.sh"
 #  Everything below runs AFTER oh-my-zsh so it wins any conflict.
 # =================================================================
 
-export EDITOR=nano
-export VISUAL=nano
+# micro = the editor (VS Code keys, tabs, mouse; config ~/.config/micro), nano where it is missing
+if (( $+commands[micro] )); then export EDITOR=micro VISUAL=micro; else export EDITOR=nano VISUAL=nano; fi
 
-# Free up Ctrl+S (stop XON/XOFF flow control) so it reaches nano as a save key
+# Free up Ctrl+S (stop XON/XOFF flow control) so it reaches the editor as a save key
 # instead of freezing the terminal.
 stty -ixon 2>/dev/null
 
@@ -73,11 +74,16 @@ setopt PUSHD_SILENT
 unsetopt EXTENDED_GLOB       # off: it makes '#' special, so `clang -###` died with "bad pattern"
 
 # ------------------------------------------------------------------ completion
-zstyle ':completion:*' menu select
+zstyle ':completion:*' menu no             # fzf-tab draws the menu (menu select would fight it)
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'   # case-insensitive
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+zstyle ':completion:*:descriptions' format '[%d]'   # fzf-tab shows these as group headers
 zstyle ':completion:*' group-name ''
+# fzf-tab: < and > switch between groups (files / options / ...); previews for cd and file arguments
+zstyle ':fzf-tab:*' switch-group '<' '>'
+zstyle ':fzf-tab:complete:(cd|z|pushd|eza|ls|ll|la|lt):*' fzf-preview 'eza -1 --color=always --group-directories-first $realpath 2>/dev/null'
+zstyle ':fzf-tab:complete:(micro|nano|cat|bat|less|S|O|C):*' fzf-preview \
+  '[[ -d $realpath ]] && eza -1 --color=always $realpath || bat --color=always --style=numbers --line-range=:100 $realpath 2>/dev/null'
 setopt COMPLETE_IN_WORD
 setopt AUTO_MENU
 
@@ -91,7 +97,7 @@ bindkey '^[[B' down-line-or-beginning-search
 [[ -n "${terminfo[kcuu1]}" ]] && bindkey "${terminfo[kcuu1]}" up-line-or-beginning-search
 [[ -n "${terminfo[kcud1]}" ]] && bindkey "${terminfo[kcud1]}" down-line-or-beginning-search
 
-# Ctrl-X Ctrl-E: edit the current command line in nano (long multi-line commands)
+# Ctrl-X Ctrl-E: edit the current command line in $EDITOR (long multi-line commands)
 autoload -Uz edit-command-line
 zle -N edit-command-line
 bindkey '^X^E' edit-command-line
@@ -143,6 +149,18 @@ if (( $+commands[eza] )); then
   alias ll='eza -l --git --group-directories-first --time-style=relative'
   alias la='eza -la --git --group-directories-first --time-style=relative'
   alias lt='eza --tree --level=2 --git-ignore'
+fi
+
+# micro inside kitty: tell kitty an editor is in front (user var in_editor), so kitty hands Ctrl+T/W/Tab and
+# Ctrl+Shift+arrows/K/Z to micro instead of using them for its own tabs and scrolling (kitty.conf, "micro" block)
+if (( $+commands[micro] )); then
+  micro() {
+    [[ $TERM == xterm-kitty && -z $TMUX ]] || { command micro "$@"; return; }
+    printf '\e]1337;SetUserVar=in_editor=MQ==\a'   # MQ== = base64("1")
+    command micro "$@"; local rc=$?
+    printf '\e]1337;SetUserVar=in_editor\a'        # no value = unset
+    return $rc
+  }
 fi
 
 # tmux: `t` attaches to the session "main" (or `t name`), creating it when it is not there
@@ -253,7 +271,8 @@ Ctrl-T                            fuzzy pick a file, pasted at the cursor (bat p
 Alt-C                             fuzzy cd into a subdirectory
 Up / Down                         after typing a prefix: only history lines starting with it
 → (right arrow)                   accept the grey autosuggestion
-Ctrl-X Ctrl-E                     edit the current command line in nano
+Ctrl-X Ctrl-E                     edit the current command line in micro
+Tab                               completion menu through fzf (type to filter, < > switch groups)
 Ctrl-Z  (twice)                   suspend, then bring the job back
 Alt-Left / Alt-Right              cd back / forward'
 __HELP[extra]='lowercase f g s o c               same as F G S O C
@@ -268,7 +287,23 @@ cat <file...>                     bat on a terminal (\\cat = real cat; pipes/fla
 man <cmd>                         man pages highlighted by bat
 open <path>                       (WSL only) open in Windows explorer / default app
 colors through a pager            G foo --color=always | less     (F too)
-bat settings / file types         ~/.config/bat/config'
+bat settings / file types         ~/.config/bat/config
+tldr <cmd>                        short examples for a command (tldr tar)
+watchexec -e c -- <cmd>           rerun <cmd> every time a .c file under here is saved'
+__HELP[micro]='micro <file...>                   the editor: each file opens in its own tab (file:line works)
+Ctrl-P  quick open (fzf)          Ctrl-B  file tree           Ctrl-N / Ctrl-T  new tab
+Ctrl-Tab / Ctrl-PgDn  next tab    Ctrl-Shift-Tab / Ctrl-PgUp  previous tab
+Ctrl-W  close tab                 Ctrl-Q  quit all            Ctrl-S  save
+Ctrl-Shift-Up / Down              duplicate line (or selected lines) up / down
+Alt-Up / Down                     move line (or selection) up / down
+Ctrl-Shift-K  delete line         Ctrl-/  toggle comment      Ctrl-L  select line
+Ctrl-D  select word, then next occurrence (multi-cursor)      Esc  back to one cursor
+Alt-Shift-Up / Down  add cursor above / below                 Ctrl-click  add cursor
+Tab / Shift-Tab  indent / outdent selection                   Ctrl-Backspace  delete word
+Ctrl-F  find   F3 / Shift-F3  next / previous   Ctrl-R  replace   Ctrl-G  go to line
+Ctrl-Z / Ctrl-Shift-Z (Ctrl-Y)  undo / redo     Ctrl-\  split right   Alt-Z  word wrap
+Ctrl-`  shell in a kitty split below            Ctrl-E / F1  micro command bar (help, set ...)
+micro -plugin list / install <name>             more: Ctrl-E then  help defaultkeys'
 
 __help() {   # __help [name]   one helper's guide, or all of them
   local out n
@@ -276,7 +311,7 @@ __help() {   # __help [name]   one helper's guide, or all of them
     out=$__HELP[$1]
   else
     out='my shell tools        (tool / tool -h shows this)'
-    for n in F G S O C keys extra; do out+=$'\n\n'$__HELP[$n]; done
+    for n in F G S O C keys micro extra; do out+=$'\n\n'$__HELP[$n]; done
   fi
   if [[ -t 1 ]] && (( $+commands[bat] )); then
     print -r -- "$out" | bat --paging=never -p -l help

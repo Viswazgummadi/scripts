@@ -1,0 +1,23 @@
+{
+    // micro editor settings (goldengate). Full list: Ctrl-E, then  help options
+    "colorscheme": "one-dark",
+    "clipboard": "terminal",      // copy goes to the system clipboard through kitty (OSC 52), also over ssh
+    "mouse": true,
+    "scrollbar": true,
+    "diffgutter": true,           // git changes in the gutter, like VS Code
+    "hlsearch": true,
+    "tabsize": 4,
+    "tabstospaces": true,
+    "tabhighlight": true,
+    "autoclose": true,            // close brackets and quotes as you type
+    "rmtrailingws": true,
+    "eofnewline": true,
+    "mkparents": true,            // saving into a new folder creates it
+    "parsecursor": true,          // micro foo.c:42 opens at line 42
+    "savecursor": true,           // reopen a file where you left it
+    "saveundo": true,             // undo history survives closing the file
+    "multiopen": "tab",           // micro a b c = three tabs
+    "fzfcmd": "fzf",
+    "ft:makefile": { "tabstospaces": false },
+    "ft:go": { "tabstospaces": false }
+}

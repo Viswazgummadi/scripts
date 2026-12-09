@@ -1,0 +1,28 @@
+{
+    // VS Code style keys on top of micro's defaults (Ctrl-E, then  help defaultkeys  for the rest).
+    // Inside kitty the zsh `micro` wrapper makes kitty pass Ctrl+T/W/Tab and Ctrl+Shift+... through to here.
+    "CtrlShiftUp":   "lua:initlua.copyLinesUp",       // copy line (or selected lines) up  (init.lua)
+    "CtrlShiftDown": "lua:initlua.copyLinesDown",     // copy line (or selected lines) down
+    "CtrlShiftHome": "SelectToStart",                 // (micro had these on Ctrl+Shift+Up/Down)
+    "CtrlShiftEnd":  "SelectToEnd",
+    "CtrlUp":        "ScrollUp",
+    "CtrlDown":      "ScrollDown",
+    "\u001b[107;6u": "DeleteLine",                    // Ctrl+Shift+K
+    "\u001b[122;6u": "Redo",                          // Ctrl+Shift+Z
+    "CtrlUnderscore": "lua:comment.comment",          // Ctrl+/ toggle comment
+    "Ctrl-d":        "SpawnMultiCursor",              // select word, then add the next occurrence
+    "Ctrl-l":        "SelectLine",
+    "Ctrl-g":        "command-edit:goto ",
+    "Ctrl-r":        "command-edit:replace ",         // replace "old" "new"   (replaceall for no questions)
+    "F3":            "FindNext",
+    "ShiftF3":       "FindPrevious",
+    "Ctrl-p":        "command:fzf",                   // quick open
+    "Ctrl-b":        "command:tree",                  // file tree on the left (filemanager plugin)
+    "Ctrl-n":        "AddTab",
+    "Ctrl-w":        "Quit",                          // close this tab / split
+    "Ctrl-q":        "QuitAll",
+    "Ctrl-\\":       "VSplit",
+    "CtrlDelete":    "DeleteWordRight",
+    "Alt-z":         "command:toggle softwrap",
+    "F1":            "CommandMode"
+}

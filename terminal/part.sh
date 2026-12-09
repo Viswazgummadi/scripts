@@ -1,9 +1,11 @@
 # terminal/part.sh — the shell environment. Sourced by ./install (needs lib/common.sh), defines terminal_install.
 #
-#   shell      zsh + oh-my-zsh + autosuggestions / syntax-highlighting / completions, starship prompt
+#   shell      zsh + oh-my-zsh + autosuggestions / syntax-highlighting / completions / fzf-tab, starship prompt
+#   editor     micro with VS Code keys (tabs, Ctrl+Shift+Up/Down copy line, Ctrl+P fzf, Ctrl+B file tree)
 #   viewing    bat (cat -> bat, .md -> glow), eza (ls), delta (diff / git pager), fzf, fd, ripgrep
-#   extras     tldr, ncdu, dust, duf, hyperfine, shellcheck, sd, btop, aria2   (best effort, package manager only)
+#   extras     tldr, watchexec, ncdu, dust, duf, hyperfine, shellcheck, sd, btop, aria2   (best effort)
 #   configs    files/*  ->  ~/.zshrc  ~/.config/{starship.toml,bat/config,glow/glow.yml,nano/llvm.nanorc}  ~/.nanorc
+#              micro/{settings,bindings}.json + init.lua -> ~/.config/micro, plugins fzf + filemanager in its plug/
 #              kitty/{kitty,ssh}.conf, kitty/remote/ (the shell setup kitten ssh brings to other machines) -> ~/.config/kitty
 #              tmux.conf -> ~/.config/tmux (kitty itself: desktop/packages.txt)
 #   tmux       tpm + plugins (sensible, resurrect, continuum) in ~/.config/tmux/plugins
@@ -17,12 +19,12 @@ TSRC=$ROOT/terminal/files
 
 terminal_pkgs() {   # package names per manager; each is tried on its own, unknown ones are skipped
   case $PM in
-    apt-get) echo "zsh git curl less nano tmux fzf ripgrep bat fd-find eza git-delta glow starship tealdeer ncdu hyperfine shellcheck duf du-dust sd btop aria2" ;;
-    dnf|yum) echo "zsh git curl less nano tmux fzf ripgrep bat fd-find eza git-delta starship tealdeer ncdu hyperfine ShellCheck duf dust sd btop aria2" ;;
-    pacman)  echo "zsh git curl less nano tmux fzf ripgrep bat fd eza git-delta glow starship tealdeer ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
-    zypper)  echo "zsh git curl less nano tmux fzf ripgrep bat fd eza delta starship tealdeer ncdu hyperfine ShellCheck duf dust sd btop aria2" ;;
-    apk)     echo "zsh git curl less nano tmux fzf ripgrep bat fd eza delta glow starship tealdeer ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
-    brew)    echo "zsh git curl less nano tmux fzf ripgrep bat fd eza git-delta glow starship tealdeer ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
+    apt-get) echo "zsh git curl less nano tmux fzf ripgrep bat fd-find eza git-delta glow starship tealdeer micro watchexec ncdu hyperfine shellcheck duf du-dust sd btop aria2" ;;
+    dnf|yum) echo "zsh git curl less nano tmux fzf ripgrep bat fd-find eza git-delta starship tealdeer micro watchexec ncdu hyperfine ShellCheck duf dust sd btop aria2" ;;
+    pacman)  echo "zsh git curl less nano tmux fzf ripgrep bat fd eza git-delta glow starship tealdeer micro watchexec ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
+    zypper)  echo "zsh git curl less nano tmux fzf ripgrep bat fd eza delta starship tealdeer micro watchexec ncdu hyperfine ShellCheck duf dust sd btop aria2" ;;
+    apk)     echo "zsh git curl less nano tmux fzf ripgrep bat fd eza delta glow starship tealdeer micro watchexec ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
+    brew)    echo "zsh git curl less nano tmux fzf ripgrep bat fd eza git-delta glow starship tealdeer micro watchexec ncdu hyperfine shellcheck duf dust sd btop aria2" ;;
   esac
 }
 
@@ -56,6 +58,7 @@ bin_install() {
     starship) repo=starship/starship ;; bat) repo=sharkdp/bat ;; fd) repo=sharkdp/fd ;;
     rg) repo=BurntSushi/ripgrep ;; fzf) repo=junegunn/fzf ;; delta) repo=dandavison/delta ;;
     glow) repo=charmbracelet/glow ;; eza) repo=eza-community/eza ;;
+    tldr) repo=tealdeer-rs/tealdeer ;; watchexec) repo=watchexec/watchexec ;; micro) repo=zyedidia/micro ;;
     *) return 1 ;;
   esac
   [ -n "$GOARCH" ] && [ "$(uname -s)" = Linux ] || { warn "$tool: no prebuilt binary for $(uname -s)/$(uname -m)"; return 1; }
@@ -72,9 +75,20 @@ bin_install() {
     delta)    url=$base/delta-$tag-$TRIP_RG.tar.gz ;;
     glow)     url=$base/glow_${tag#v}_Linux_$GLOWARCH.tar.gz ;;
     eza)      url=https://github.com/$repo/releases/latest/download/eza_$TRIP_RG.tar.gz ;;
+    tldr)     url=$base/tealdeer-linux-${TRIP_MUSL%%-*}-musl ;;          # a bare binary, no archive
+    watchexec) url=$base/watchexec-${tag#v}-$TRIP_MUSL.tar.xz ;;
+    micro)    case $GOARCH in amd64) url=$base/micro-${tag#v}-linux64-static.tar.gz ;;
+                              *)     url=$base/micro-${tag#v}-linux-$GOARCH.tar.gz ;; esac ;;
   esac
   tmp=$(mktemp -d) || return 1
-  if fetch "$url" "$tmp/a.tar.gz" && tar -xzf "$tmp/a.tar.gz" -C "$tmp"; then
+  if [ "$tool" = tldr ]; then
+    if fetch "$url" "$tmp/$exe"; then
+      own "$BIN/$exe"
+      mkdir -p "$BIN" && install -m 755 "$tmp/$exe" "$BIN/$exe" && { rm -rf "$tmp"; return 0; }
+    fi
+    rm -rf "$tmp"; return 1
+  fi
+  if fetch "$url" "$tmp/a.tar" && tar -xf "$tmp/a.tar" -C "$tmp"; then   # tar picks gz / xz itself
     f=$(find "$tmp" -type f -name "$exe" | head -1)
     if [ -n "$f" ]; then
       own "$BIN/$exe"
@@ -87,7 +101,7 @@ bin_install() {
 install_binaries() {
   step "Prebuilt binaries -> $BIN (for anything the package manager did not provide)"
   local t got="" bad=""
-  for t in starship bat fd rg fzf delta glow eza; do
+  for t in starship bat fd rg fzf delta glow eza tldr watchexec micro; do
     present $t && continue
     if bin_install $t; then got="$got $t"; else bad="$bad $t"; fi
   done
@@ -111,6 +125,20 @@ install_omz() {
   clone https://github.com/zsh-users/zsh-autosuggestions "$pl/zsh-autosuggestions"
   clone https://github.com/zsh-users/zsh-syntax-highlighting "$pl/zsh-syntax-highlighting"
   clone https://github.com/zsh-users/zsh-completions "$pl/zsh-completions"
+  clone https://github.com/Aloxaf/fzf-tab "$pl/fzf-tab"
+}
+
+# ------------------------------------------------------------------ micro plugins
+install_micro_plugins() {   # after deploy_configs; micro fetches them from its own plugin channel
+  step "micro plugins (fzf = Ctrl+P, filemanager = Ctrl+B)"
+  local plug=$HOME/.config/micro/plug p miss=""
+  have micro || [ -x "$BIN/micro" ] || { warn "micro not installed, plugins left for later (micro -plugin install fzf filemanager)"; return; }
+  for p in fzf filemanager; do [ -d "$plug/$p" ] || miss="$miss $p"; done
+  [ -n "$miss" ] || { ok "fzf, filemanager present"; return; }
+  own "$plug"   # the whole folder, so ./uninstall also takes what micro downloads
+  if [ "$DRY" = 1 ]; then echo "  [dry-run] micro -plugin install$miss"; return; fi
+  # shellcheck disable=SC2086
+  if PATH="$BIN:$PATH" micro -plugin install $miss >/dev/null 2>&1; then ok "installed:$miss"; else warn "micro could not fetch:$miss (later: micro -plugin install$miss)"; fi
 }
 
 # ------------------------------------------------------------------ tmux plugins
@@ -144,6 +172,7 @@ deploy_configs() {
   deploy kitty/ssh.conf "$HOME/.config/kitty/ssh.conf"
   local r; for r in rc.sh zshenv zprofile zshrc; do deploy "kitty/remote/$r" "$HOME/.config/kitty/remote/$r"; done   # sent by kitten ssh
   deploy tmux.conf "$HOME/.config/tmux/tmux.conf"
+  local m; for m in settings.json bindings.json init.lua; do deploy "micro/$m" "$HOME/.config/micro/$m"; done
   # nano errors on an include with no match, so drop it where nano ships no syntax files
   if ls /usr/share/nano/*.nanorc >/dev/null 2>&1 || ls /usr/local/share/nano/*.nanorc >/dev/null 2>&1; then
     deploy nano/nanorc "$HOME/.nanorc"
@@ -225,7 +254,7 @@ terminal_finish() {
     ok "login shell untouched (use --chsh, or just run \`zsh\`)"
   fi
   local t v miss=""
-  for t in zsh git tmux bat fd rg fzf delta glow eza starship tldr ncdu dust duf hyperfine shellcheck sd btop aria2c nano; do
+  for t in zsh git tmux micro bat fd rg fzf delta glow eza starship tldr watchexec ncdu dust duf hyperfine shellcheck sd btop aria2c nano; do
     if have $t || [ -x "$BIN/$t" ]; then
       v=$( { "$BIN/$t" --version 2>/dev/null || $t --version 2>/dev/null || $t -V 2>/dev/null; } | head -1 | cut -c1-48 )
       printf '  %s✓%s %-11s %s\n' "$G" "$Z" "$t" "$v"
@@ -254,6 +283,7 @@ terminal_install() {
   install_omz
   deploy_configs
   install_tmux_plugins
+  install_micro_plugins
   git_delta_config
   setup_bashrc
   terminal_finish
