@@ -1,0 +1,32 @@
+# LLVM TableGen (.td), after the nano llvm.nanorc rules
+filetype: tablegen
+
+detect:
+    filename: "\\.td$"
+
+rules:
+    - constant: "\\b[A-Z_][0-9A-Z_]+\\b"
+    - constant.number: "\\b(0x[0-9A-Fa-f]+|0b[01]+|[0-9]+)\\b"
+    - statement: "\\b(class|def|defm|defset|defvar|multiclass|let|in|field|include|assert|dump|if|then|else|foreach)\\b"
+    - type: "\\b(bit|bits|int|string|list|dag|code|bag)\\b"
+    - special: "![a-z]+\\b"
+    - symbol.operator: "#"
+    - constant.string:
+        start: "\""
+        end: "\""
+        skip: "\\\\."
+        rules: []
+    - preproc:
+        start: "\\[\\{"
+        end: "\\}\\]"
+        rules: []
+    - comment:
+        start: "//"
+        end: "$"
+        rules:
+            - todo: "(TODO|FIXME|XXX):?"
+    - comment:
+        start: "/\\*"
+        end: "\\*/"
+        rules:
+            - todo: "(TODO|FIXME|XXX):?"

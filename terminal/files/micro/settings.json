@@ -1,6 +1,6 @@
 {
     // micro editor settings (goldengate). Full list: Ctrl-E, then  help options
-    "colorscheme": "one-dark",
+    "colorscheme": "gg-vscode",   // others: gg-gnome, gg-onedark   (try: Ctrl-E  set colorscheme gg-gnome)
     "clipboard": "terminal",      // copy goes to the system clipboard through kitty (OSC 52), also over ssh
     "mouse": true,
     "scrollbar": true,
@@ -9,6 +9,9 @@
     "tabsize": 4,
     "tabstospaces": true,
     "tabhighlight": true,
+    "hltaberrors": true,          // a tab in a spaces file (or the reverse) shows up red
+    "hltrailingws": true,         // forgotten spaces at line ends show up red
+    "showchars": "tab=→ ",        // tab characters are visible
     "autoclose": true,            // close brackets and quotes as you type
     "rmtrailingws": true,
     "eofnewline": true,
@@ -18,6 +21,10 @@
     "saveundo": true,             // undo history survives closing the file
     "multiopen": "tab",           // micro a b c = three tabs
     "fzfcmd": "fzf",
+    // indentation: each file's own style is detected on open (detectindent plugin); these are for new files
     "ft:makefile": { "tabstospaces": false },
+    "ft:llvm": { "tabsize": 2 },
+    "ft:tablegen": { "tabsize": 2 },
+    "ft:yaml": { "tabsize": 2 },
     "ft:go": { "tabstospaces": false }
 }

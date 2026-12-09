@@ -1,0 +1,29 @@
+# LLVM IR (.ll), with lit/FileCheck lines (RUN:, CHECK:, CHECK-NEXT: ...) picked out in the comments
+filetype: llvm
+
+detect:
+    filename: "\\.ll$"
+
+rules:
+    - constant.number: "\\b-?[0-9]+(\\.[0-9]+)?([eE][-+]?[0-9]+)?\\b"
+    - constant.number: "\\b0x[0-9A-Fa-fKLMHR][0-9A-Fa-f]*\\b"
+    - type: "\\b(void|half|bfloat|float|double|x86_fp80|fp128|ppc_fp128|label|token|metadata|ptr|i[0-9]+|x86_amx|opaque)\\b"
+    - type.keyword: "\\b(define|declare|global|constant|private|internal|external|linkonce|linkonce_odr|weak|weak_odr|common|appending|extern_weak|available_externally|dso_local|dso_preemptable|hidden|protected|unnamed_addr|local_unnamed_addr|thread_local|addrspace|section|comdat|align|alignstack|personality|gc|prefix|prologue|attributes|target|datalayout|triple|source_filename|module|asm|type|ccc|fastcc|coldcc|cc|spir_kernel|spir_func|ptx_kernel|amdgpu_kernel)\\b"
+    - statement: "\\b(ret|br|switch|indirectbr|invoke|resume|unreachable|callbr|fneg|add|fadd|sub|fsub|mul|fmul|udiv|sdiv|fdiv|urem|srem|frem|shl|lshr|ashr|and|or|xor|extractelement|insertelement|shufflevector|extractvalue|insertvalue|alloca|load|store|fence|cmpxchg|atomicrmw|getelementptr|trunc|zext|sext|fptrunc|fpext|fptoui|fptosi|uitofp|sitofp|ptrtoint|inttoptr|bitcast|addrspacecast|icmp|fcmp|phi|select|freeze|call|tail|musttail|notail|va_arg|landingpad|catchpad|cleanuppad|catchswitch|catchret|cleanupret)\\b"
+    - special: "\\b(nuw|nsw|exact|disjoint|nneg|inbounds|inrange|nnan|ninf|nsz|arcp|contract|afn|reassoc|fast|volatile|atomic|unordered|monotonic|acquire|release|acq_rel|seq_cst|syncscope|eq|ne|ugt|uge|ult|ule|sgt|sge|slt|sle|oeq|ogt|oge|olt|ole|one|ord|ueq|une|uno|noundef|nonnull|noalias|nocapture|captures|readonly|writeonly|readnone|nounwind|willreturn|mustprogress|norecurse|nofree|nosync|alwaysinline|noinline|optnone|convergent|returned|signext|zeroext|inreg|byval|byref|sret|dereferenceable|dereferenceable_or_null|immarg|memory|argmem|inaccessiblemem|read|write|readwrite|none|to|x|vscale)\\b"
+    - constant.bool: "\\b(true|false|null|undef|poison|zeroinitializer)\\b"
+    - identifier.var: "%[-a-zA-Z$._0-9]+"
+    - identifier: "@[-a-zA-Z$._0-9]+"
+    - preproc: "![-a-zA-Z$._0-9]+|#[0-9]+"
+    - special: "^[-a-zA-Z$._0-9]+:"
+    - constant.string:
+        start: "c?\""
+        end: "\""
+        skip: "\\\\."
+        rules: []
+    - comment:
+        start: ";"
+        end: "$"
+        rules:
+            - preproc: "\\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|[A-Z][A-Z0-9_]*(-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+))?):"
+            - todo: "(TODO|FIXME|XXX):?"

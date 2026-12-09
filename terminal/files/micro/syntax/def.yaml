@@ -1,0 +1,8 @@
+# LLVM .def x-macro files (HANDLE_INST, TARGET_BUILTIN ...): plain C
+filetype: def
+
+detect:
+    filename: "\\.def$"
+
+rules:
+    - include: "c"

@@ -5,7 +5,8 @@
 #   viewing    bat (cat -> bat, .md -> glow), eza (ls), delta (diff / git pager), fzf, fd, ripgrep
 #   extras     tldr, watchexec, ncdu, dust, duf, hyperfine, shellcheck, sd, btop, aria2   (best effort)
 #   configs    files/*  ->  ~/.zshrc  ~/.config/{starship.toml,bat/config,glow/glow.yml,nano/llvm.nanorc}  ~/.nanorc
-#              micro/{settings,bindings}.json + init.lua -> ~/.config/micro, plugins fzf + filemanager in its plug/
+#              micro/{settings,bindings}.json, init.lua, syntax/ (LLVM IR, TableGen, RISC-V asm, OpenCL, .def),
+#              colorschemes/ (gg-vscode, gg-gnome, gg-onedark) -> ~/.config/micro; plugins fzf, filemanager, detectindent
 #              kitty/{kitty,ssh}.conf, kitty/remote/ (the shell setup kitten ssh brings to other machines) -> ~/.config/kitty
 #              tmux.conf -> ~/.config/tmux (kitty itself: desktop/packages.txt)
 #   tmux       tpm + plugins (sensible, resurrect, continuum) in ~/.config/tmux/plugins
@@ -130,11 +131,11 @@ install_omz() {
 
 # ------------------------------------------------------------------ micro plugins
 install_micro_plugins() {   # after deploy_configs; micro fetches them from its own plugin channel
-  step "micro plugins (fzf = Ctrl+P, filemanager = Ctrl+B)"
+  step "micro plugins (fzf = Ctrl+P, filemanager = Ctrl+B, detectindent)"
   local plug=$HOME/.config/micro/plug p miss=""
-  have micro || [ -x "$BIN/micro" ] || { warn "micro not installed, plugins left for later (micro -plugin install fzf filemanager)"; return; }
-  for p in fzf filemanager; do [ -d "$plug/$p" ] || miss="$miss $p"; done
-  [ -n "$miss" ] || { ok "fzf, filemanager present"; return; }
+  have micro || [ -x "$BIN/micro" ] || { warn "micro not installed, plugins left for later (micro -plugin install fzf filemanager detectindent)"; return; }
+  for p in fzf filemanager detectindent; do [ -d "$plug/$p" ] || miss="$miss $p"; done
+  [ -n "$miss" ] || { ok "fzf, filemanager, detectindent present"; return; }
   own "$plug"   # the whole folder, so ./uninstall also takes what micro downloads
   if [ "$DRY" = 1 ]; then echo "  [dry-run] micro -plugin install$miss"; return; fi
   # shellcheck disable=SC2086
@@ -173,6 +174,9 @@ deploy_configs() {
   local r; for r in rc.sh zshenv zprofile zshrc; do deploy "kitty/remote/$r" "$HOME/.config/kitty/remote/$r"; done   # sent by kitten ssh
   deploy tmux.conf "$HOME/.config/tmux/tmux.conf"
   local m; for m in settings.json bindings.json init.lua; do deploy "micro/$m" "$HOME/.config/micro/$m"; done
+  for m in "$TSRC"/micro/syntax/*.yaml "$TSRC"/micro/colorschemes/*.micro; do
+    m=${m#"$TSRC"/}; deploy "$m" "$HOME/.config/$m"
+  done
   # nano errors on an include with no match, so drop it where nano ships no syntax files
   if ls /usr/share/nano/*.nanorc >/dev/null 2>&1 || ls /usr/local/share/nano/*.nanorc >/dev/null 2>&1; then
     deploy nano/nanorc "$HOME/.nanorc"
