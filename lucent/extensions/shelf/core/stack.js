@@ -13,6 +13,7 @@
 //
 // A block with nothing to show has height 0 and gets no place (null). When the room is too short
 // for everything, the downloads go first, then the player: the notes always keep NOTES_MIN.
+// With the notes turned off (notesMin 0, height 0) they get no place either.
 
 export const WIDTH = 380;
 export const GAP = 12;
@@ -33,7 +34,8 @@ export function stack(room, sizes, {edge = 'right', width = WIDTH, gap = GAP, no
         player = 0;
     const notesMax = room.height - used();
     const notes = Math.max(min, Math.min(Math.max(0, sizes.notes ?? 0), notesMax));
-    const total = notes + used();
+    // (a gap between blocks only: none above the first when the notes are off)
+    const total = notes ? notes + used() : Math.max(0, used() - gap);
     let y = room.y + Math.max(0, Math.floor((room.height - total) / 2));
     const next = height => {
         const r = {x, y, width: w, height};
@@ -41,7 +43,7 @@ export function stack(room, sizes, {edge = 'right', width = WIDTH, gap = GAP, no
         return r;
     };
     return {
-        notes: next(notes),
+        notes: notes ? next(notes) : null,
         player: player ? next(player) : null,
         downloads: downloads ? next(downloads) : null,
     };

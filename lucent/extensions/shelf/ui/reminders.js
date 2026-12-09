@@ -116,7 +116,7 @@ export class Reminders {
     }
 
     _send(times, now) {
-        const on = this._config.v.reminders !== false;
+        const on = this._config.v.reminders !== false && this._config.v.notes !== false;
         let changed = false;
         for (const r of times) {
             if (r.at > now || this._state.fired[r.key])
@@ -177,7 +177,7 @@ export class Reminders {
 
     // The day's summary, once a day.
     _maybeDigest() {
-        if (!this._store.loaded || this._config.v.digest === false)
+        if (!this._store.loaded || this._config.v.digest === false || this._config.v.notes === false)
             return;
         const now = new Date();
         const key = dayKey(now);

@@ -16,6 +16,15 @@ export const tests = {
         equal(stack(room, {notes: 300}), {notes: box(right, top(300), 300), player: null, downloads: null});
     },
 
+    'notes turned off: no place for them, the player alone is centred'() {
+        equal(stack(room, {notes: 0, player: 170}, {notesMin: 0}),
+            {notes: null, player: box(right, top(170), 170), downloads: null});
+    },
+
+    'notes turned off and nothing playing: nothing shown'() {
+        equal(stack(room, {notes: 0}, {notesMin: 0}), {notes: null, player: null, downloads: null});
+    },
+
     'empty notes keep their minimum'() {
         equal(stack(room, {notes: 40}).notes, box(right, top(NOTES_MIN), NOTES_MIN));
     },

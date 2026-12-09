@@ -66,7 +66,7 @@ export class Layer {
         this.actor.add_child(this.column.actor);
         this._syncSize();
         this.panel = new Panel({layer: this, config});
-        this.column.add('notes', this.panel.block, width => this.panel.naturalHeight(width));
+        this.column.add('notes', this.panel.block, width => this.notesOn ? this.panel.naturalHeight(width) : 0);
         this.player = new Player({layer: this, config});
         this.column.add('player', this.player.block, width => this.player.naturalHeight(width));
         this.downloads = new Downloads({layer: this, config});
@@ -125,6 +125,11 @@ export class Layer {
     }
 
     // ---- geometry -------------------------------------------------------------------------------
+    // The Notes block can be turned off (config "notes": false): the player and the downloads stay.
+    get notesOn() {
+        return this.config.v.notes !== false;
+    }
+
     get scale() {
         return global.display.get_monitor_scale(Main.layoutManager.primaryIndex) || 1;
     }
@@ -185,6 +190,8 @@ export class Layer {
     }
 
     configChanged() {
+        if (!this.notesOn && this.editing)
+            this.endSession({close: false});
         this.applyTheme();
         this._useEdge(this._configuredEdge());
         this.column.queueResize();
@@ -448,6 +455,16 @@ export class Layer {
     // ---- in and out -------------------------------------------------------------------------------
     // The shortcut: out, with the caret in the line at the top; once more puts it away.
     togglePeek() {
+        if (!this.notesOn) {
+            // nothing to write in: the shortcut only brings the sidebar out and puts it away
+            if (this.shown) {
+                this._hide();
+            } else if (!Main.overview.visible) {
+                this._show();
+                this._byEdge = false;
+            }
+            return;
+        }
         if (this.shown && this.editing) {
             this.endSession();
             return;
@@ -457,6 +474,11 @@ export class Layer {
 
     // Out and ready to write (a reminder or the top bar asked for it).
     present() {
+        if (!this.notesOn) {
+            if (!this.shown)
+                this.togglePeek();
+            return;
+        }
         if (Main.overview.visible)
             Main.overview.hide();
         if (!this.shown)
