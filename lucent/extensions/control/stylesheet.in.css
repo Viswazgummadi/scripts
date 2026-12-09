@@ -126,6 +126,23 @@
 /* banners */
 .lucent-control .notification-banner.lc-banner { border-radius: 20px; }
 
+/* ---- notification dots: Dash to Dock's count badge on an app icon becomes a dot -------------------- */
+/* Dash to Dock sets the label's font size inline; a box with min = max keeps the dot round whatever
+   the number is, and the number itself is not drawn. 8 px is a whole number of device pixels at
+   1x, 1.5x and 2x, so the edge stays crisp. */
+.lucent-control.lc-dots #dashtodockContainer .notification-badge.notification-badge,
+.lucent-control.lc-dots .overview-tile .notification-badge.notification-badge,
+.lucent-control.lc-dots .icon-grid .notification-badge.notification-badge {
+  width: 8px; min-width: 8px; max-width: 8px;
+  height: 8px; min-height: 8px; max-height: 8px;
+  padding: 0;
+  margin: 4px 4px 0 0;
+  border: none;
+  border-radius: 4px;
+  color: transparent;
+  text-shadow: none;
+}
+
 /* @sides */
 .lc-@side .lc-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 6px 20px 0 @{rgba:shadow,0.24}; }
 .lc-@side .lc-ring { color: @{rgba:fill,0.9}; }
@@ -315,6 +332,11 @@
   background-gradient-end: -st-accent-color;
   color: @{rgb:on-accent};
 }
+
+/* the notification dot */
+.lucent-control.lc-dots.lc-@side #dashtodockContainer .notification-badge.notification-badge,
+.lucent-control.lc-dots.lc-@side .overview-tile .notification-badge.notification-badge,
+.lucent-control.lc-dots.lc-@side .icon-grid .notification-badge.notification-badge { background-color: @{rgb:alert}; }
 
 /* banners: the glass under them shows through */
 .lucent-control.lc-@side .notification-banner.lc-banner {

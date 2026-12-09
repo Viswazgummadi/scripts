@@ -74,6 +74,8 @@ export default class LucentControlPrefs extends ExtensionPreferences {
         hold.connect('notify::value', () => store.set('hold', Math.round(hold.value)));
         general.add(hold);
         sw('banners', _('Glass pop-up notifications'), _('Banners get the same glass as the cards in the clock menu'));
+        sw('swipe', _('Swipe pop-up notifications away'), _('Drag one sideways: it leaves the screen and stays in the clock menu'));
+        sw('dots', _('Notification dots on app icons'), _('A dot instead of Dash to Dock\'s number'));
         sw('hideMedia', _('Leave the media player out of the clock menu'), _('Lucent Shelf has one'));
         const themes = ['auto', 'dark', 'light'];
         const theme = new Adw.ComboRow({
