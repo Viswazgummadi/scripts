@@ -303,7 +303,7 @@ Tab / Shift-Tab  indent / outdent selection                   Ctrl-Backspace  de
 Ctrl-F  find   F3 / Shift-F3  next / previous   Ctrl-R  replace   Ctrl-G  go to line
 Ctrl-Z / Ctrl-Shift-Z (Ctrl-Y)  undo / redo     Ctrl-\  split right   Alt-Z  word wrap
 Ctrl-`  shell in a kitty split below            Ctrl-E / F1  micro command bar (help, set ...)
-Ctrl-E  set colorscheme gg-gnome   switch theme (gg-vscode, gg-gnome, gg-onedark; settings.json keeps one)
+Ctrl-E  set colorscheme gg-vscode  try another theme (gg-gnome = default, gg-vscode, gg-onedark)
 micro -plugin list / install <name>             more: Ctrl-E then  help defaultkeys'
 
 __help() {   # __help [name]   one helper's guide, or all of them

@@ -1,6 +1,6 @@
 {
     // micro editor settings (goldengate). Full list: Ctrl-E, then  help options
-    "colorscheme": "gg-vscode",   // others: gg-gnome, gg-onedark   (try: Ctrl-E  set colorscheme gg-gnome)
+    "colorscheme": "gg-gnome",    // others: gg-vscode, gg-onedark   (try: Ctrl-E  set colorscheme gg-vscode)
     "clipboard": "terminal",      // copy goes to the system clipboard through kitty (OSC 52), also over ssh
     "mouse": true,
     "scrollbar": true,
