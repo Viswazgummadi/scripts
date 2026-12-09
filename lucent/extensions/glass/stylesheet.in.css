@@ -185,23 +185,36 @@
 
 /* ---------- Overview search field ---------- */
 /* Blur my Shell makes it fully transparent, so it almost disappears. The overview always lies over
-   a dimmed, blurred wallpaper, so this is white glass on both sides. */
-.lucent-overview #overviewGroup .search-entry,
-.lucent-overview.overview-components-transparent #overviewGroup .search-entry {
+   a dimmed, blurred wallpaper, so this is white glass on both sides. Blur my Shell styles the field
+   in all three of its component styles at the same specificity, so the class is doubled to win.
+   A capsule, like the Launcher's bar (themes such as WhiteSur square it to 8px). No drop shadow: St
+   paints a box-shadow as a full rectangle under the fill, so through 12% glass it greyed the inside
+   and stuck out past the round corners. The edge is a hairline plus a faint light along the top. */
+.lucent-overview.lucent-overview #overviewGroup .search-entry {
+  min-height: 34px;
+  padding: 0 14px !important;
+  border-radius: 999px;
+  background-clip: border-box;
   background-color: @{rgba:highlight,0.12} !important;
-  border: 1px solid @{rgba:highlight,0.16} !important;
-  box-shadow: @{elevation.1} !important;
+  border: 1px solid @{rgba:highlight,0.14} !important;
+  box-shadow: inset 0 1px 0 0 @{rgba:highlight,0.08} !important;
   color: @{rgb:highlight} !important;
+  caret-color: @{rgb:highlight};
+  selection-background-color: @{rgba:highlight,0.28} !important;
+  selected-color: @{rgb:highlight} !important;
+  transition-duration: @{motion.fast}ms;
 }
-.lucent-overview #overviewGroup .search-entry:focus,
-.lucent-overview.overview-components-transparent #overviewGroup .search-entry:focus {
+.lucent-overview.lucent-overview #overviewGroup .search-entry:hover {
+  background-color: @{rgba:highlight,0.15} !important;
+  border-color: @{rgba:highlight,0.18} !important;
+}
+.lucent-overview.lucent-overview #overviewGroup .search-entry:focus {
   background-color: @{rgba:highlight,0.18} !important;
-  border-color: @{rgba:highlight,0.24} !important;
+  border-color: @{rgba:highlight,0.26} !important;
+  box-shadow: inset 0 1px 0 0 @{rgba:highlight,0.12} !important;
 }
-.lucent-overview #overviewGroup .search-entry .search-entry-icon,
-.lucent-overview #overviewGroup .search-entry StLabel.hint-text,
-.lucent-overview.overview-components-transparent #overviewGroup .search-entry .search-entry-icon,
-.lucent-overview.overview-components-transparent #overviewGroup .search-entry StLabel.hint-text {
+.lucent-overview.lucent-overview #overviewGroup .search-entry .search-entry-icon,
+.lucent-overview.lucent-overview #overviewGroup .search-entry StLabel.hint-text {
   color: @{rgba:highlight,0.7} !important;
 }
 
