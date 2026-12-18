@@ -53,10 +53,14 @@ export function connect_component_settings(extension) {
     PIPELINE_SETTINGS.forEach(property =>
         connect(settings.overview, property, when_enabled(
             overview,
-            () => overview.update_backgrounds()
+            () => overview.update_pipeline()
         ))
     );
     connect(settings.overview, 'STYLE_COMPONENTS', when_enabled(
+        overview,
+        () => overview.update_components_classname()
+    ));
+    connect(settings.overview, 'OVERRIDE_OVERVIEW_COMPONENT_STYLE', when_enabled(
         overview,
         () => overview.update_components_classname()
     ));
@@ -76,15 +80,24 @@ export function connect_component_settings(extension) {
         appfolder,
         () => appfolder.blur_appfolders()
     ));
+    connect(settings.appfolder, 'OVERRIDE_BACKGROUND', when_enabled(
+        appfolder,
+        () => appfolder.blur_appfolders()
+    ));
     connect(settings.appfolder, 'BLUR_BEHIND_FOLDERS', when_enabled(
         appfolder,
         () => appfolder.blur_appfolders()
+    ));
+    connect(settings.appfolder, 'PIPELINE_BACKDROP', when_enabled(
+        appfolder,
+        () => appfolder.update_backdrop_pipeline()
     ));
 
     connect_toggle(extension, settings.panel, panel);
     ['STATIC_BLUR', 'OVERRIDE_BACKGROUND',
         'OVERRIDE_BACKGROUND_DYNAMICALLY',
-        'OVERRIDE_BACKGROUND_DYNAMICALLY_MODE'].forEach(property =>
+        'OVERRIDE_BACKGROUND_DYNAMICALLY_MODE',
+        'NO_CORNER_ON_PROXIMITY'].forEach(property =>
         connect(settings.panel, property, when_enabled(panel, () => panel.reset()))
     );
     PIPELINE_SETTINGS.forEach(property =>
@@ -99,7 +112,7 @@ export function connect_component_settings(extension) {
             () => panel.update_corner_radius()
         ))
     );
-    ['UNBLUR_IN_OVERVIEW', 'MATCH_THEME_IN_OVERVIEW', 'STYLE_PANEL'].forEach(property =>
+    ['UNBLUR_IN_OVERVIEW', 'MATCH_THEME_IN_OVERVIEW', 'CONTRAST_PANEL'].forEach(property =>
         connect(settings.panel, property, when_enabled(
             panel,
             () => panel.connect_to_windows_and_overview()
@@ -224,10 +237,6 @@ export function connect_component_settings(extension) {
         ))
     );
 
-    connect(settings.hidetopbar, 'COMPATIBILITY', when_enabled(
-        panel,
-        () => panel.connect_to_windows_and_overview()
-    ));
     connect(settings.dash_to_panel, 'BLUR_ORIGINAL_PANEL', when_enabled(
         panel,
         () => panel.reset()
@@ -257,6 +266,10 @@ export function connect_component_settings(extension) {
     connect(settings.popup, 'BLUR_BEHIND_DIALOGS', when_enabled(
         popup,
         () => popup.update_dialog_backdrops()
+    ));
+    connect(settings.popup, 'PIPELINE_DIALOG_BACKDROP', when_enabled(
+        popup,
+        () => popup.dialog_backdrops.update_pipeline()
     ));
     ['OVERRIDE_BACKGROUND', 'PRESERVE_SHELL_THEME', 'STYLE_POPUP'].forEach(property =>
         connect(settings.popup, property, when_enabled(

@@ -15,6 +15,7 @@ function get_pipeline_components(preferences) {
         ['popup', _('Popups'), [
             ['PIPELINE_LIGHT', _('Popups (Light mode)')],
             ['PIPELINE_DARK', _('Popups (Dark mode)')],
+            ['PIPELINE_DIALOG_BACKDROP', _('Dialog backdrops')],
         ]],
         ['overview', _('Overview'), [
             ['PIPELINE_LIGHT', _('Overview (Light mode)')],
@@ -23,6 +24,7 @@ function get_pipeline_components(preferences) {
         ['appfolder', _('App folders'), [
             ['PIPELINE_LIGHT', _('App folders (Light mode)')],
             ['PIPELINE_DARK', _('App folders (Dark mode)')],
+            ['PIPELINE_BACKDROP', _('App folder backdrops')],
         ]],
         ['lockscreen', _('Lock screen'), [
             ['PIPELINE_LIGHT', _('Lock screen (Light mode)')],

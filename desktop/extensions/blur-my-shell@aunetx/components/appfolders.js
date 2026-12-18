@@ -16,7 +16,6 @@ const FOLDER_DIALOG_ANIMATION_TIME = 200;
 const FOLDER_DIALOG_SHADE_FACTOR = 0.25;
 
 const DIALOGS_STYLES = [
-    "appfolder-dialogs-transparent",
     "appfolder-dialogs-light",
     "appfolder-dialogs-dark"
 ];
@@ -291,7 +290,9 @@ export const AppFoldersBlur = class AppFoldersBlur {
             if (!this.settings.appfolder.BLUR_BEHIND_FOLDERS)
                 remove_backdrop(dialog);
             else if (!dialog._bms_appfolder_backdrop_pipeline)
-                add_backdrop(dialog, this.effects_manager, get_pipeline_id(this.settings.appfolder));
+                add_backdrop(
+                    dialog, this.effects_manager, this.settings.appfolder.PIPELINE_BACKDROP
+                );
 
             DIALOGS_STYLES.forEach(
                 style => dialog._viewBox.remove_style_class_name(style)
@@ -310,12 +311,12 @@ export const AppFoldersBlur = class AppFoldersBlur {
     }
 
     get_folder_style() {
-        const style = this.settings.appfolder.STYLE_DIALOGS;
-        if (style >= 0 && style <= 3)
-            return style;
+        if (!this.settings.appfolder.OVERRIDE_BACKGROUND)
+            return 0;
 
+        const style = this.settings.appfolder.STYLE_DIALOGS;
         const FOLDER_STYLE = get_component_style(
-            this.settings.appfolder.STYLE_DIALOGS,
+            style,
             DIALOGS_STYLES
         );
 
@@ -323,10 +324,15 @@ export const AppFoldersBlur = class AppFoldersBlur {
     }
 
     update_pipeline() {
-        this.dialogs.forEach(dialog => {
-            blur_pipelines(dialog).forEach(pipeline =>
-                pipeline.change_pipeline_to(get_pipeline_id(this.settings.appfolder)));
-        });
+        const pipeline_id = get_pipeline_id(this.settings.appfolder);
+        this.dialogs.forEach(dialog =>
+            dialog._bms_appfolder_pipeline?.change_pipeline_to(pipeline_id));
+    }
+
+    update_backdrop_pipeline() {
+        const pipeline_id = this.settings.appfolder.PIPELINE_BACKDROP;
+        this.dialogs.forEach(dialog =>
+            dialog._bms_appfolder_backdrop_pipeline?.change_pipeline_to(pipeline_id));
     }
 
     disable() {

@@ -5,6 +5,7 @@ import St from 'gi://St';
 import { Connections } from '../../../conveniences/connections.js';
 
 const ACTOR_SIGNALS = [
+    'parent-set',
     'notify::allocation',
     'notify::position',
     'notify::size',
@@ -88,6 +89,9 @@ export const PopupBlurSurfaceSignals = class PopupBlurSurfaceSignals {
     }
 
     on_actor_changed(actor, signal, is_heavy_surface) {
+        if (signal === 'style-changed' && actor === this.surface.target)
+            this.surface.themed_corners_dirty = true;
+
         const is_visibility_change = VISIBILITY_SIGNALS.has(signal);
         if (is_visibility_change && (!actor.visible || !actor.mapped)) {
             this.remove_idle_update();
@@ -97,6 +101,13 @@ export const PopupBlurSurfaceSignals = class PopupBlurSurfaceSignals {
 
         if (is_visibility_change || is_heavy_surface || ANIMATION_SIGNALS.has(signal)) {
             this.remove_idle_update();
+            this.surface.queue_update();
+            return;
+        }
+
+        if (signal === 'parent-set') {
+            this.connect_ancestors(this.surface.target);
+            this.connect_ancestors(this.surface.root_actor);
             this.surface.queue_update();
             return;
         }

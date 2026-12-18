@@ -9,7 +9,6 @@ import { get_component_style, get_pipeline_id } from '../../conveniences/style.j
 import { queue_after_laters } from './stage_update.js';
 
 const DASH_STYLES = [
-    "transparent-dash",
     "light-dash",
     "dark-dash"
 ];
@@ -53,7 +52,7 @@ export class DockSurface {
             this.connections.connect(this.dash_background, GEOMETRY_SIGNALS, schedule_update);
         this.connections.connect(
             dash_container,
-            [...GEOMETRY_SIGNALS, 'notify::style-class-name'],
+            [...GEOMETRY_SIGNALS, 'notify::style-class'],
             schedule_update
         );
         // DTD briefly clears its inline style to read the theme colors
@@ -92,12 +91,11 @@ export class DockSurface {
         this.update_visibility();
     }
 
-    set_blur({ background, background_group, bg_manager, pipeline, rounded_pipeline, corner_settings }) {
+    set_blur({ background, background_group, bg_manager, pipeline, corner_settings }) {
         this.background = background;
         this.background_group = background_group;
         this.bg_manager = bg_manager;
         this.pipeline = pipeline;
-        this.rounded_pipeline = rounded_pipeline;
         this.corner_settings = corner_settings;
         this.stop_parent_caching();
 
@@ -160,7 +158,6 @@ export class DockSurface {
             this.settings.dash_to_dock.STYLE_DASH_TO_DOCK,
             DASH_STYLES
         );
-
         const style = DASH_STYLES[style_index];
 
         // Dash to Dock owns its style class list. Replacing it removes the
@@ -196,16 +193,16 @@ export class DockSurface {
 
         this.connections.disconnect_all_for(this.background_group);
         this.restore_parent_caching();
-        this.rounded_pipeline?.destroy();
-        this.pipeline.destroy();
-        this.bg_manager.destroy();
+        if (this.pipeline) {
+            this.pipeline.destroy();
+            this.bg_manager.destroy();
+        }
         this.background_group.destroy();
 
         this.background = null;
         this.background_group = null;
         this.bg_manager = null;
         this.pipeline = null;
-        this.rounded_pipeline = null;
         this.corner_settings = null;
     }
 
@@ -230,8 +227,14 @@ export class DockSurface {
     }
 
     update_pipeline() {
-        this.pipeline?.change_pipeline_to(get_pipeline_id(this.settings.dash_to_dock));
-        this.rounded_pipeline?.update();
+        if (!this.background)
+            return;
+
+        const pipeline_id = get_pipeline_id(this.settings.dash_to_dock);
+        if (this.pipeline)
+            this.pipeline.change_pipeline_to(pipeline_id);
+        else
+            this.background.setPipeline(pipeline_id);
     }
 
     update_corner_radius() {
@@ -240,10 +243,10 @@ export class DockSurface {
             return;
 
         Object.assign(this.corner_settings, { radius, corners });
-        if (this.rounded_pipeline)
-            this.rounded_pipeline.update();
+        if (this.pipeline)
+            this.pipeline.set_corner_radius(radius);
         else
-            this.pipeline?.set_corner_radius(radius);
+            this.background.updateCorners();
     }
 
     update_visibility() {
@@ -289,8 +292,10 @@ export class DockSurface {
                 // no return here, so we can position and clip the replacement before the next paint
             }
 
+            // same as the dynamic blur: a hidden group has no allocation, so its position isn't a
+            // number yet, and Clutter would never allocate a blur moved to a NaN position
             let dash_box = this.get_dash_position(monitor);
-            if (!dash_box)
+            if (!dash_box || !Object.values(dash_box).every(Number.isFinite))
                 return;
 
             const clip_x = Math.floor(dash_box.clip_x);

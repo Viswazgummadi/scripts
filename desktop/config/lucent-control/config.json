@@ -1,0 +1,35 @@
+{
+  "_help": [
+    "Lucent Control settings. Saved changes apply immediately; the preferences window edits this file.",
+    "tiles: the Quick Settings tiles shown, in order (edit them with the pencil in Quick Settings). known: every tile seen so far; a tile not in it is new and gets shown.",
+    "hold: how long (ms) to hold a tile before its Settings page opens. gestures: false turns hold, right-click and Ctrl+click off.",
+    "banners: pop-up notifications get the same glass. hideMedia: the clock menu leaves out the media player (Lucent Shelf has one).",
+    "theme: \"auto\" follows the system dark/light style; or \"dark\" / \"light\".",
+    "glass.style: \"liquid\" (clear, with a bright rim) or \"frosted\". tint 0..1, blur in px, saturation >= 1. Left out: Lucent Shelf's glass, tinted at least 0.6 so text stays readable over white windows."
+  ],
+  "tiles": [
+    "wired",
+    "wifi",
+    "hotspot",
+    "bluetooth",
+    "power-mode",
+    "night-light"
+  ],
+  "known": [
+    "wired",
+    "wifi",
+    "hotspot",
+    "bluetooth",
+    "power-mode",
+    "night-light",
+    "dark-style",
+    "dnd",
+    "airplane",
+    "vpn",
+    "mobile",
+    "bt-network",
+    "rotation",
+    "keyboard-light",
+    "battery"
+  ]
+}

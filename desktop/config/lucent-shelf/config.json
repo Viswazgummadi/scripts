@@ -21,5 +21,6 @@
     "frostedTint": 0.5,
     "frostedBlur": 48
   },
-  "edge": "right"
+  "edge": "right",
+  "notes": false
 }

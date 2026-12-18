@@ -14,8 +14,10 @@ export const AppFolders = GObject.registerClass({
         'pipeline_choose_row',
         'pipeline_choose_auto_light_row',
         'pipeline_choose_auto_dark_row',
+        'override_background',
         'style_dialogs',
         'blur_behind_folders',
+        'backdrop_pipeline_row',
     ],
 }, class AppFolders extends Adw.PreferencesPage {
     constructor(preferences, pipelines_manager, pipelines_page) {
@@ -30,10 +32,14 @@ export const AppFolders = GObject.registerClass({
         this._pipeline_choose_auto_dark_row.initialize(
             preferences.appfolder, 'PIPELINE_DARK', pipelines_manager, pipelines_page
         );
+        this._backdrop_pipeline_row.initialize(
+            preferences.appfolder, 'PIPELINE_BACKDROP', pipelines_manager, pipelines_page
+        );
 
         bind_settings(preferences.appfolder, [
             ['blur', this._blur, 'active'],
             ['pipeline-auto-mode', this._pipeline_auto_mode_switch, 'active'],
+            ['override-background', this._override_background, 'active'],
             ['style-dialogs', this._style_dialogs, 'selected'],
             ['blur-behind-folders', this._blur_behind_folders, 'active'],
         ]);

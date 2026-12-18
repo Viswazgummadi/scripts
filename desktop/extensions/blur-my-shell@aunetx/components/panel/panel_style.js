@@ -1,22 +1,20 @@
-import { get_component_style, is_light_style } from '../../conveniences/style.js';
+import { is_light_style } from '../../conveniences/style.js';
 import { getRoundedCorners } from '../../render/corner_policy.js';
 
-const PANEL_STYLES = [
-    "transparent-panel",
-    "light-panel",
-    "dark-panel",
-    "contrasted-panel"
-];
+const CONTRASTED_PANEL_STYLE = "contrasted-panel";
 
 const GRADIENT_PANEL_STYLES = [
     "gradient-panel",
     "gradient-panel-reverse"
 ];
 
-export const TRANSPARENT_PANEL_STYLE = PANEL_STYLES[0];
+export const TRANSPARENT_PANEL_STYLE = "transparent-panel";
+const OVERVIEW_TRANSITION_STYLE = 'bms-panel-overview-transition';
 
 export function panel_style(settings) {
-    return PANEL_STYLES[get_component_style(settings.panel.STYLE_PANEL, PANEL_STYLES)];
+    return settings.panel.CONTRAST_PANEL
+        ? CONTRASTED_PANEL_STYLE
+        : TRANSPARENT_PANEL_STYLE;
 }
 
 /// The panel style, or a transparent panel while the blur is removed in the overview.
@@ -39,25 +37,56 @@ export function unblurred_style(settings, in_overview) {
         : TRANSPARENT_PANEL_STYLE;
 }
 
-export function set_panel_style_class(actors, target_class, settings) {
-    const panel = actors.widgets.panel;
+/// Whether the blur is shown only while a window is near the panel.
+export function blurs_on_proximity(settings) {
+    const panel = settings.panel;
+    return panel.OVERRIDE_BACKGROUND
+        && panel.OVERRIDE_BACKGROUND_DYNAMICALLY
+        && panel.OVERRIDE_BACKGROUND_DYNAMICALLY_MODE === 0;
+}
 
-    [...PANEL_STYLES, ...GRADIENT_PANEL_STYLES].forEach(style => {
-        if (style !== target_class)
+/// Changes the panel style at the pace of the overview animation while it lasts.
+export function set_overview_transition(actors, overview_transition) {
+    if (overview_transition)
+        actors.widgets.panel.add_style_class_name(OVERVIEW_TRANSITION_STYLE);
+    else
+        actors.widgets.panel.remove_style_class_name(OVERVIEW_TRANSITION_STYLE);
+}
+
+export function panel_corners_follow_proximity(settings) {
+    const panel = settings.panel;
+    return panel.OVERRIDE_BACKGROUND
+        && panel.NO_CORNER_ON_PROXIMITY
+        && panel.ROUNDED_CORNERS !== 3;
+}
+
+export function set_panel_style_class(actors, target_class, settings, should_override = actors.should_override) {
+    const panel = actors.widgets.panel;
+    const target_classes = target_class === CONTRASTED_PANEL_STYLE
+        ? [TRANSPARENT_PANEL_STYLE, target_class]
+        : [target_class];
+
+    [TRANSPARENT_PANEL_STYLE, CONTRASTED_PANEL_STYLE, ...GRADIENT_PANEL_STYLES].forEach(style => {
+        if (!target_classes.includes(style))
             panel.remove_style_class_name(style);
     });
 
-    if (target_class && !panel.has_style_class_name(target_class))
-        panel.add_style_class_name(target_class);
+    target_classes.filter(Boolean).forEach(style => {
+        if (!panel.has_style_class_name(style))
+            panel.add_style_class_name(style);
+    });
 
     actors.last_target_class = target_class;
-    update_panel_border_radius(actors, target_class, settings);
+    update_panel_border_radius(actors, target_class, settings, should_override);
 }
 
-export function update_panel_border_radius(actors, target_class, settings) {
+export function update_panel_border_radius(actors, target_class, settings, should_override = actors.should_override) {
     const panel = actors.widgets.panel;
 
-    const should_round = !!target_class && settings.panel.OVERRIDE_BACKGROUND;
+    const should_round = settings.panel.OVERRIDE_BACKGROUND
+        && (panel_corners_follow_proximity(settings)
+            ? should_override
+            : !!target_class);
 
     let top = 0;
     let bottom = 0;
@@ -84,12 +113,14 @@ export function update_panel_border_radius(actors, target_class, settings) {
     panel.set_style(target_style);
 }
 
-export function update_light_text(actors_list, enabled, match_theme_in_overview, in_overview) {
+export function update_light_text(actors_list, enabled, override_background, match_theme_in_overview, in_overview) {
     const show_overview_class = match_theme_in_overview && in_overview && is_light_style();
 
     actors_list.forEach(actors => {
         const panel_box = actors.widgets.panel_box;
-        if (enabled)
+        // a panel given back its theme style near a window must keep the theme's text color
+        const has_theme_style = override_background && !actors.last_target_class;
+        if (enabled && !has_theme_style)
             panel_box.add_style_class_name("panel-light-text");
         else
             panel_box.remove_style_class_name("panel-light-text");

@@ -7,11 +7,10 @@ import {
     connect_system_style_changes,
 } from '../../conveniences/style.js';
 import { has_style_class, is_internal_actor } from './actors.js';
+import { POPUP_CORNER_RADIUS_KEYS } from '../../settings/keys.js';
 import {
-    DEFAULT_CORNER_RADIUS,
     POPUP_BACKGROUND_STYLES,
     POPUP_SURFACE_STYLES,
-    POPUP_SURFACE_TYPES,
     PopupBlurTargets,
 } from './targets.js';
 import { PopupBlurSurface } from './surface/blur_surface.js';
@@ -67,14 +66,14 @@ export const PopupBlur = class PopupBlur {
             'monitors-changed',
             () => this.surfaces.forEach(surface => surface.queue_update())
         );
-        const radius_keys = new Set([
+        const radius_keys = [
+            'override-corner-radii',
             'rounded-corners',
-            DEFAULT_CORNER_RADIUS.key,
-            ...POPUP_SURFACE_TYPES.map(type => type.key),
-        ]);
+            ...POPUP_CORNER_RADIUS_KEYS,
+        ];
         this.connections.connect(
             this.settings.popup.settings,
-            [...radius_keys].map(key => `changed::${key}`),
+            radius_keys.map(key => `changed::${key}`),
             () => this.surfaces.forEach(surface => surface.update_settings())
         );
 
@@ -263,6 +262,8 @@ export const PopupBlur = class PopupBlur {
         if (this.surfaces.has(target))
             return;
 
+        root_actor = this.get_dialog_root(target) ?? root_actor;
+
         // an opted in surface is of the kind of the popup it sits in, which isn't blurred either
         // when its kind is switched off
         const popup = this.targets.is_opt_in(target) ? this.get_popup(target, root_actor) : null;
@@ -275,7 +276,7 @@ export const PopupBlur = class PopupBlur {
 
         this.destroy_blurred_ancestors(target, root_actor);
 
-        const { parent, sibling } = this.get_overlay_parent(target);
+        const { parent, sibling } = this.get_overlay_parent(target, root_actor);
         const surface = new PopupBlurSurface(
             this.settings,
             this.effects_manager,
@@ -289,6 +290,14 @@ export const PopupBlur = class PopupBlur {
 
         if (surface.enable())
             this.surfaces.set(target, surface);
+    }
+
+    get_dialog_root(target) {
+        for (let actor = target; actor; actor = actor.get_parent()) {
+            if (actor._lightbox && actor.backgroundStack)
+                return actor;
+        }
+        return null;
     }
 
     destroy_blurred_ancestors(target, root_actor) {
@@ -340,13 +349,21 @@ export const PopupBlur = class PopupBlur {
         });
     }
 
-    get_overlay_parent(target) {
+    get_overlay_parent(target, root_actor) {
         if (has_style_class(target, 'screenshot-ui-panel')) {
             const parent = Main.screenshotUI;
             let sibling = target;
             while (sibling.get_parent() && sibling.get_parent() !== parent)
                 sibling = sibling.get_parent();
             return { parent, sibling };
+        }
+
+        const background_stack = root_actor.backgroundStack;
+        if (root_actor._lightbox && background_stack.contains(target)) {
+            let sibling = target;
+            while (sibling.get_parent() !== background_stack)
+                sibling = sibling.get_parent();
+            return { parent: background_stack, sibling };
         }
 
         const overlay_groups = [
@@ -435,7 +452,6 @@ export const PopupBlur = class PopupBlur {
 
     update_pipeline() {
         this.surfaces.forEach(surface => surface.update_pipeline());
-        this.dialog_backdrops.update_pipeline();
     }
 
     update_dialog_backdrops() {

@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -9,7 +10,7 @@ const wb_proto = WorkspaceBackground.prototype;
 import { WorkspaceAnimationController } from 'resource:///org/gnome/shell/ui/workspaceAnimation.js';
 const wac_proto = WorkspaceAnimationController.prototype;
 
-import { Pipeline } from '../pipelines/pipeline.js';
+import { StaticBlur } from '../render/static_blur/static_blur.js';
 import {
     get_component_style,
     get_pipeline_id,
@@ -24,14 +25,15 @@ const OVERVIEW_COMPONENTS_STYLE = [
 
 
 export const OverviewBlur = class OverviewBlur {
-    constructor(connections, settings, effects_manager) {
+    constructor(connections, settings, on_backgrounds_changed) {
         this.connections = connections;
         this.settings = settings;
-        this.effects_manager = effects_manager;
-        this.overview_background_managers = [];
+        this.on_backgrounds_changed = on_backgrounds_changed;
+        this.overview_background_container = null;
         this.overview_background_group = null;
-        this.animation_background_managers = [];
         this.animation_background_group = null;
+        this.panel_backdrop_group = null;
+        this.pipeline_id = null;
         this.enabled = false;
         this.proto_patched = false;
         this.patch_generation = 0;
@@ -51,6 +53,22 @@ export const OverviewBlur = class OverviewBlur {
         this.animation_background_group = new Meta.BackgroundGroup(
             { name: 'bms-animation-backgroundgroup' }
         );
+        this.panel_backdrop_group = new Clutter.Actor({
+            name: 'bms-overview-panel-backdrops',
+            layout_manager: new Clutter.FixedLayout(),
+        });
+        this.overview_background_container = new Clutter.Actor({
+            name: 'bms-overview-backgrounds',
+            layout_manager: new Clutter.FixedLayout(),
+        });
+        this.overview_background_container.add_child(this.overview_background_group);
+        this.overview_background_container.add_child(this.panel_backdrop_group);
+        const { overviewGroup } = Main.layoutManager;
+        overviewGroup.insert_child_at_index(this.overview_background_container, 0);
+        this.connections.connect(overviewGroup, 'child-added', (_, child) => {
+            if (child !== this.overview_background_container)
+                overviewGroup.set_child_at_index(this.overview_background_container, 0);
+        });
 
         Main.uiGroup.add_style_class_name("blurred-overview");
 
@@ -65,7 +83,7 @@ export const OverviewBlur = class OverviewBlur {
         connect_system_style_changes(this.connections, () => {
             this.update_components_classname();
             if (this.settings.overview.PIPELINE_AUTO_MODE)
-                this.update_backgrounds();
+                this.update_pipeline();
         });
 
         this.patch_workspace_switch();
@@ -92,7 +110,9 @@ export const OverviewBlur = class OverviewBlur {
                 && overview_blur.active_patch_generation === generation
                 && !had_switch
             )
-                overview_blur.prepare_workspace_switch();
+                overview_blur.prepare_workspace_switch(
+                    this._switchData.monitors.map(group => group.index)
+                );
             return result;
         };
         this._patched_FinishSwitch = function (...params) {
@@ -156,7 +176,9 @@ export const OverviewBlur = class OverviewBlur {
         );
     }
 
-    prepare_workspace_switch() {
+    /// The shell only animates the monitors that switch workspaces, which leaves out the other
+    /// monitors when workspaces are on the primary display only.
+    prepare_workspace_switch(switching_monitors) {
         this._log("prepare workspace switch");
         this.finish_workspace_switch();
 
@@ -165,11 +187,8 @@ export const OverviewBlur = class OverviewBlur {
             global.window_group
         );
 
-        const primary_index = Main.layoutManager.primaryMonitor?.index;
-        this.animation_background_managers.forEach(bg_manager => {
-            bg_manager._bms_pipeline.actor.visible = !Meta.prefs_get_workspaces_only_on_primary()
-                || primary_index === undefined
-                || bg_manager._monitorIndex === primary_index;
+        this.animation_background_group.get_children().forEach(background => {
+            background.visible = switching_monitors.includes(background.monitorIndex);
         });
     }
 
@@ -180,45 +199,41 @@ export const OverviewBlur = class OverviewBlur {
 
     update_backgrounds() {
         this.remove_background_actors();
+        this.pipeline_id = get_pipeline_id(this.settings.overview);
         for (let i = 0; i < Main.layoutManager.monitors.length; i++) {
-            this.overview_background_managers.push(this.create_background(
-                i,
-                this.overview_background_group,
-                'bms-overview-blurred-widget'
-            ));
-            this.animation_background_managers.push(this.create_background(
-                i,
-                this.animation_background_group,
-                'bms-animation-blurred-widget'
-            ));
+            this.create_background(i, this.overview_background_group, 'bms-overview-blurred-widget');
+            this.create_background(i, this.animation_background_group, 'bms-animation-blurred-widget');
         }
-        Main.layoutManager.overviewGroup.insert_child_at_index(this.overview_background_group, 0);
-        this.connections.connect(Main.layoutManager.overviewGroup, "child-added", (_, child) => {
-            if (child !== this.overview_background_group)
-                Main.layoutManager.overviewGroup.set_child_at_index(this.overview_background_group, 0);
-        });
+        this.on_backgrounds_changed();
+    }
+
+    update_pipeline() {
+        this.pipeline_id = get_pipeline_id(this.settings.overview);
+        [this.overview_background_group, this.animation_background_group].forEach(group =>
+            group.get_children().forEach(background => background.setPipeline(this.pipeline_id))
+        );
+        this.on_backgrounds_changed();
     }
 
     create_background(monitor_index, background_group, widget_name) {
-        const background_managers = [];
-        const pipeline = new Pipeline(
-            this.effects_manager,
-            global.blur_my_shell._pipelines_manager,
-            get_pipeline_id(this.settings.overview)
-        );
-        pipeline.create_background_with_effects(
-            monitor_index,
-            background_managers,
-            background_group,
-            widget_name
-        );
-        return background_managers[0];
+        const monitor = Main.layoutManager.monitors[monitor_index];
+        const background = new StaticBlur({
+            name: widget_name,
+            monitorIndex: monitor_index,
+            pipelineId: this.pipeline_id,
+            wholeMonitor: true,
+        });
+        background.set_position(monitor.x, monitor.y);
+        background_group.add_child(background);
     }
 
     get_overview_style() {
+        if (!this.settings.overview.OVERRIDE_OVERVIEW_COMPONENT_STYLE)
+            return null;
+
         return get_component_style(
             this.settings.overview.STYLE_COMPONENTS,
-            4
+            OVERVIEW_COMPONENTS_STYLE
         );
     }
 
@@ -231,33 +246,15 @@ export const OverviewBlur = class OverviewBlur {
 
         const OVERVIEW_STYLE = this.get_overview_style();
 
-        if (OVERVIEW_STYLE > 0)
+        if (OVERVIEW_STYLE !== null)
             Main.uiGroup.add_style_class_name(
-                OVERVIEW_COMPONENTS_STYLE[OVERVIEW_STYLE - 1]
+                OVERVIEW_COMPONENTS_STYLE[OVERVIEW_STYLE]
             );
     }
 
     remove_background_actors() {
-        this.connections.disconnect_all_for(Main.layoutManager.overviewGroup);
-        if (this.overview_background_group?.get_parent())
-            Main.layoutManager.overviewGroup.remove_child(this.overview_background_group);
-
-        this.overview_background_managers.forEach(background_manager =>
-            this.destroy_background(background_manager)
-        );
-        this.animation_background_managers.forEach(background_manager =>
-            this.destroy_background(background_manager)
-        );
-        this.overview_background_managers = [];
-        this.animation_background_managers = [];
-    }
-
-    destroy_background(background_manager) {
-        const pipeline = background_manager._bms_pipeline;
-        const actor = pipeline.actor;
-        pipeline.destroy();
-        background_manager.destroy();
-        actor.destroy();
+        this.overview_background_group?.destroy_all_children();
+        this.animation_background_group?.destroy_all_children();
     }
 
     disable() {
@@ -267,9 +264,13 @@ export const OverviewBlur = class OverviewBlur {
         this.restore_patched_proto();
         this.restore_workspace_background();
 
-        this.remove_background_actors();
-        this.overview_background_group?.destroy();
+        this.on_backgrounds_changed();
+        this.connections.disconnect_all();
+        this.overview_background_container?.destroy();
+        this.overview_background_container = null;
         this.overview_background_group = null;
+        this.panel_backdrop_group = null;
+        this.pipeline_id = null;
         this.animation_background_group?.destroy();
         this.animation_background_group = null;
 
@@ -277,8 +278,6 @@ export const OverviewBlur = class OverviewBlur {
         OVERVIEW_COMPONENTS_STYLE.forEach(
             style => Main.uiGroup.remove_style_class_name(style)
         );
-
-        this.connections.disconnect_all();
     }
 
     restore_patched_proto() {

@@ -20,6 +20,13 @@ export const SurfaceShaderEffect = GObject.registerClass({
         super._init();
         this.target = null;
         this.sourceValid = false;
+        this.fusedInto = null;
+    }
+
+    /// A blur drawn right before this effect can draw it in its own last pass instead.
+    setFusedInto(blur) {
+        this.fusedInto = blur;
+        this.releaseTargets();
     }
 
     ensureTarget(context, bounds, scale) {
@@ -81,16 +88,7 @@ export const SurfaceShaderEffect = GObject.registerClass({
     }
 
     get_pipeline() {
-        return this.target?.pipeline ?? null;
-    }
-
-    set_surface_uniform(name, value, integral) {
-        const pipeline = this.get_pipeline();
-        const location = pipeline.get_uniform_location(name);
-        if (integral)
-            pipeline.set_uniform_1i(location, Math.trunc(value));
-        else
-            pipeline.set_uniform_1f(location, value);
+        return this.target.pipeline;
     }
 
     syncGeometry(actor) {
@@ -116,6 +114,10 @@ export const SurfaceShaderEffect = GObject.registerClass({
 
     vfunc_paint(node, paintContext, flags) {
         const actor = this.get_actor();
+        if (this.fusedInto) {
+            node.add_child(new Clutter.ActorNode(actor, -1));
+            return;
+        }
         if (flags & Clutter.EffectPaintFlags.BYPASS_EFFECT || actor.width <= 0 || actor.height <= 0) {
             node.add_child(new Clutter.ActorNode(actor, -1));
             this.sourceValid = false;
@@ -141,7 +143,8 @@ export const SurfaceShaderEffect = GObject.registerClass({
             layer.set_name('BmsShader input');
             layer.add_child(new Clutter.ActorNode(actor, 255));
             node.add_child(layer);
-            this.sourceValid = true;
+            // a clone draws its own capture, which can't stand for the actor in a later paint
+            this.sourceValid = !actor.is_in_clone_paint();
         }
         this.vfunc_paint_target(node, paintContext);
     }
@@ -172,9 +175,13 @@ export const SurfaceShaderEffect = GObject.registerClass({
         node.add_child(output);
     }
 
-    vfunc_set_actor(actor) {
+    releaseTargets() {
         this.target = null;
         this.sourceValid = false;
+    }
+
+    vfunc_set_actor(actor) {
+        this.releaseTargets();
         super.vfunc_set_actor(actor);
     }
 });
