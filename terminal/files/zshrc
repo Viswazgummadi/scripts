@@ -24,7 +24,6 @@ plugins=(
   colored-man-pages
   command-not-found
   jsontools                 # pp_json / is_json / urlencode ...
-  fzf-tab                   # Tab completion through fzf (after compinit, before the two below)
   zsh-autosuggestions
   zsh-syntax-highlighting
 )
@@ -74,16 +73,11 @@ setopt PUSHD_SILENT
 unsetopt EXTENDED_GLOB       # off: it makes '#' special, so `clang -###` died with "bad pattern"
 
 # ------------------------------------------------------------------ completion
-zstyle ':completion:*' menu no             # fzf-tab draws the menu (menu select would fight it)
+zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'   # case-insensitive
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-zstyle ':completion:*:descriptions' format '[%d]'   # fzf-tab shows these as group headers
+zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
 zstyle ':completion:*' group-name ''
-# fzf-tab: < and > switch between groups (files / options / ...); previews for cd and file arguments
-zstyle ':fzf-tab:*' switch-group '<' '>'
-zstyle ':fzf-tab:complete:(cd|z|pushd|eza|ls|ll|la|lt):*' fzf-preview 'eza -1 --color=always --group-directories-first $realpath 2>/dev/null'
-zstyle ':fzf-tab:complete:(micro|nano|cat|bat|less|S|O|C):*' fzf-preview \
-  '[[ -d $realpath ]] && eza -1 --color=always $realpath || bat --color=always --style=numbers --line-range=:100 $realpath 2>/dev/null'
 setopt COMPLETE_IN_WORD
 setopt AUTO_MENU
 
@@ -161,6 +155,10 @@ if (( $+commands[micro] )); then
     printf '\e]1337;SetUserVar=in_editor\a'        # no value = unset
     return $rc
   }
+  # typing nano opens micro (also `sudo nano`: the trailing space makes sudo expand the alias after it).
+  # Real nano is still there as `command nano`.
+  alias nano=micro
+  alias sudo='sudo '
 fi
 
 # tmux: `t` attaches to the session "main" (or `t name`), creating it when it is not there
@@ -272,7 +270,7 @@ Alt-C                             fuzzy cd into a subdirectory
 Up / Down                         after typing a prefix: only history lines starting with it
 → (right arrow)                   accept the grey autosuggestion
 Ctrl-X Ctrl-E                     edit the current command line in micro
-Tab                               completion menu through fzf (type to filter, < > switch groups)
+Tab                               completion menu (Tab / arrows to move, Enter to pick)
 Ctrl-Z  (twice)                   suspend, then bring the job back
 Alt-Left / Alt-Right              cd back / forward'
 __HELP[extra]='lowercase f g s o c               same as F G S O C
@@ -292,7 +290,7 @@ tldr <cmd>                        short examples for a command (tldr tar)
 watchexec -e c -- <cmd>           rerun <cmd> every time a .c file under here is saved'
 __HELP[micro]='micro <file...>                   the editor: each file opens in its own tab (file:line works)
 Ctrl-P  quick open (fzf)          Ctrl-B  file tree           Ctrl-N / Ctrl-T  new tab
-Ctrl-Tab / Ctrl-Shift-Tab  next / previous file tab (one file open: kitty's next / previous tab)
+Ctrl-Tab / Ctrl-Shift-Tab  next / previous file tab (one file open: next / previous kitty tab)
 Ctrl-W  close tab                 Ctrl-Q  quit all            Ctrl-S  save
 Ctrl-Shift-Up / Down              duplicate line (or selected lines) up / down
 Alt-Up / Down                     move line (or selection) up / down
@@ -300,6 +298,7 @@ Ctrl-Shift-K  delete line         Ctrl-/  toggle comment      Ctrl-L  select lin
 Ctrl-D  select word, then next occurrence (multi-cursor)      Esc  back to one cursor
 Alt-Shift-Up / Down  add cursor above / below                 Ctrl-click  add cursor
 Tab / Shift-Tab  indent / outdent selection                   Ctrl-Backspace  delete word
+select with the mouse = copy   right-click = paste it (at the cursor)   Ctrl-C / Ctrl-V  normal clipboard
 cp + Tab  C++ file template (snippet); Tab again = next field   Ctrl-E  snip  edit the snippets
 Ctrl-F  find   F3 / Shift-F3  next / previous   Ctrl-R  replace   Ctrl-G  go to line
 Ctrl-Z / Ctrl-Shift-Z (Ctrl-Y)  undo / redo     Ctrl-\  split right   Alt-Z  word wrap

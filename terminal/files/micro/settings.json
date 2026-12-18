@@ -2,6 +2,7 @@
     // micro editor settings (goldengate). Full list: Ctrl-E, then  help options
     "colorscheme": "gg-gnome",    // others: gg-vscode, gg-onedark   (try: Ctrl-E  set colorscheme gg-vscode)
     "clipboard": "terminal",      // copy goes to the system clipboard through kitty (OSC 52), also over ssh
+    "useprimary": true,           // selecting text copies it (primary selection); right-click pastes it (kitty.conf, mouse)
     "mouse": true,
     "scrollbar": true,
     "diffgutter": true,           // git changes in the gutter, like VS Code

@@ -20,33 +20,12 @@ snippet cp
 		ios_base::sync_with_stdio(false);
 		cin.tie(NULL);
 
-		int t;
-		cin >> t;
+		int t=1;
+		//cin >> t;
 		while(t--)
 		{
 			solve();
 		}
-
-		return 0;
-	}
-
-# full file, one test case
-snippet cp1
-	#include<bits/stdc++.h>
-
-	using namespace std;
-
-	void solve()
-	{
-		$0
-	}
-
-	signed main()
-	{
-		ios_base::sync_with_stdio(false);
-		cin.tie(NULL);
-
-		solve();
 
 		return 0;
 	}
@@ -79,19 +58,19 @@ snippet fore
 	}
 
 # read n, then n numbers
-snippet rv
+snippet inarr
 	int n;
 	cin >> n;
-	vector<int> a(n);
-	for(auto &x : a)
+	vector<int> arr(n);
+	for(auto &x : arr)
 	{
 		cin >> x;
 	}
 	$0
 
 # print a container on one line
-snippet pv
-	for(auto x : ${1:a})
+snippet ov
+	for(auto x : ${1:arr})
 	{
 		cout << x << " ";
 	}

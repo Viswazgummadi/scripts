@@ -25,4 +25,32 @@ zshrc_post() {
   cd() { if (( $# )); then builtin cd "$@"; else builtin cd ~/vishwa; fi; }   # bare `cd` lands in ~/vishwa instead of ~
   [[ -o interactive && $PWD == $HOME ]] && builtin cd ~/vishwa   # new terminals start in ~/vishwa ("open terminal here" elsewhere is kept)
   [ -f "$HOME/vishwa/env/env.sh" ] && . "$HOME/vishwa/env/env.sh"   # vishwa env
+
+  # --- clang scope: inside ~/Desktop/DSA `clang`/`clang++`/`clangd` are Fedora's (/usr/bin, x86-64);
+  #     everywhere else (incl. ~/vishwa) the vishwa RISC-V build stays first in PATH, as env.sh sets it.
+  _vishwa_bins=("$LLVM_BUILD/bin" "$INSTALL_PREFIX/bin")
+  _clang_scope() {
+    if [[ $PWD == $HOME/Desktop/DSA || $PWD == $HOME/Desktop/DSA/* ]]; then
+      path=(${path:|_vishwa_bins})          # drop the vishwa build dirs
+    else
+      path=($_vishwa_bins $path)            # put them back in front (typeset -U dedupes)
+    fi
+  }
+  autoload -Uz add-zsh-hook
+  add-zsh-hook chpwd _clang_scope
+  _clang_scope                              # apply for the folder the terminal opened in
+
+  # --- omp scope: inside ~/vishwa (or any subfolder) the env is in OpenMP mode (`source env/env.sh omp`:
+  #     $OF, $OMP_WORK, OMP_* parts); leaving ~/vishwa drops back to the plain env (those vars unset).
+  _omp_scope() {
+    local chpwd_functions=()                # env.sh does $(cd ...); without this the hook re-enters itself
+    if [[ $PWD == $HOME/vishwa || $PWD == $HOME/vishwa/* ]]; then
+      [[ $VISHWA_MODE == omp ]] || . "$HOME/vishwa/env/env.sh" omp
+    elif [[ $VISHWA_MODE == omp ]]; then
+      unset OF OMP_WORK OMP_TARGET OMP_FEATURES OMP_MODEL OMP_SIDE OMP_OPT OMP_LINK VISHWA_MODE
+      echo "vishwa env: plain mode  (left ~/vishwa, \$OF unset)"
+    fi
+  }
+  add-zsh-hook chpwd _omp_scope
+  _omp_scope                                # apply for the folder the terminal opened in
 }
