@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# deploy — put my terminal on a shared account, inside one private folder, from this machine.
+#
+#   terminal/shared/deploy <ssh-host> [folder]       folder: relative to the account's home, default viswaz
+#   terminal/shared/deploy hopper2                   -> ~/viswaz on hopper2 (also hopper1: same NFS home)
+#
+# Copies what the installer needs (install, lib/, terminal/, desktop/part.sh: ~200 KB) to <folder>/goldengate
+# there and runs terminal/shared/setup, which downloads the tools on that machine itself (needs its internet).
+# Run it again after changing the terminal here: configs are copied again, tools that are there are kept.
+# To be dropped into it on `ssh <host>` in kitty, the host needs a block in kitty/ssh.conf (see hopper1/2 there).
+set -eu
+[ $# -ge 1 ] || { sed -n '2,/^set -eu/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+host=$1 dir=${2:-viswaz}
+case $dir in /*|*..*|'') echo "deploy: folder must be a plain path inside the account's home" >&2; exit 2 ;; esac
+
+tar -C "$ROOT" -czf - install lib terminal desktop/part.sh |
+  command ssh "$host" "mkdir -p ~/'$dir'/goldengate && tar -xzf - -C ~/'$dir'/goldengate"
+command ssh -t "$host" "bash ~/'$dir'/goldengate/terminal/shared/setup ~/'$dir'"

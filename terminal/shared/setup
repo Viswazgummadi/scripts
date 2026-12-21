@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# setup — my terminal inside ONE folder of a shared account (e.g. ~/viswaz on hopper2), without touching the
+# account's own ~/.bashrc, ~/.zshrc, history, tmux or git config. Runs ON the shared machine, from a copy of
+# goldengate inside that folder; terminal/shared/deploy (on my machine) copies it there and runs this.
+#
+#   bash <folder>/goldengate/terminal/shared/setup [<folder>]      (folder: default = the one holding goldengate/)
+#
+# What ends up in <folder>:
+#   .local/bin/          the tools, as release binaries for this CPU (./install --user-local), + aria2c,
+#                        ncdu, dust, duf, hyperfine, shellcheck
+#   .oh-my-zsh/ .config/ .zshrc .zshrc.local     exactly what ./install puts in a home folder
+#   .gitconfig           includes the account's ~/.gitconfig, then my delta settings
+#   .config/tmux/shared.conf   tmux.conf with ~/.config/tmux spelled out as this folder
+#   .zsh/.zshrc          ZDOTDIR: loads the above (see terminal/shared/zshrc)
+#   start                enter it (kitty's ssh.conf runs it at the first prompt)
+# Running it again updates: configs are copied again, tools that are there are kept.
+set -u
+
+SRC=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+GGROOT=$(cd "$SRC/../.." && pwd)
+DIR=$(cd "${1:-$GGROOT/..}" && pwd) || exit 1
+[ "$DIR" != "$HOME" ] || { echo "setup: <folder> must not be the account's home itself" >&2; exit 2; }
+echo "goldengate shared: setting up $DIR (the account's home $HOME is not changed)"
+mkdir -p "$DIR/tmp" "$DIR/.zsh" "$DIR/.local/bin"
+
+# 1. the normal terminal installer, with HOME = the folder. TMUX_TMPDIR: tpm's helper tmux uses a private
+#    socket, never the team's tmux server. XDG_* unset so nothing points back into the account's home.
+env -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME \
+  HOME="$DIR" TMUX_TMPDIR="$DIR/tmp" \
+  bash "$GGROOT/install" terminal --user-local --no-bashrc
+rc=$?
+
+step() { printf '\n\033[1m== %s\033[0m\n' "$1"; }
+ok()   { printf '  \033[32m✓\033[0m %s\n' "$1"; }
+warn() { printf '  \033[33m!\033[0m %s\n' "$1"; }
+
+step "shared account: extras"
+
+# 2. aria2c (dl), a static build: the installer leaves it to the package manager
+if [ -x "$DIR/.local/bin/aria2c" ]; then
+  ok "aria2c present"
+else
+  case $(uname -m) in aarch64|arm64) a=aarch64 ;; x86_64|amd64) a=x86_64 ;; *) a= ;; esac
+  t=$DIR/tmp/aria2
+  rm -rf "$t"; mkdir -p "$t"
+  if [ -n "$a" ] && curl -fsSL --retry 2 -o "$t/a.zip" \
+       "https://github.com/abcfy2/aria2-static-build/releases/latest/download/aria2-$a-linux-musl_static.zip" \
+     && unzip -q -o "$t/a.zip" -d "$t" && install -m 755 "$(find "$t" -type f -name aria2c | head -1)" "$DIR/.local/bin/aria2c"; then
+    ok "aria2c installed"
+  else
+    warn "aria2c: could not fetch a static build (dl will not work)"
+  fi
+  rm -rf "$t"
+fi
+
+# 2b. the extras my machine has from its package manager (ncdu dust duf hyperfine shellcheck), as release binaries
+case $(uname -m) in aarch64|arm64) a=aarch64 go=arm64 ;; x86_64|amd64) a=x86_64 go=x86_64 ;; *) a='' go='' ;; esac
+asset() { # owner/repo <regex>  -> download url of the first matching asset of the latest release
+  curl -fsSL "https://api.github.com/repos/$1/releases/latest" 2>/dev/null |
+    grep -o '"browser_download_url": *"[^"]*"' | sed 's/.*: *"//; s/"$//' | grep -E "$2" | head -1
+}
+extra() { # <exe> <url>
+  local t=$DIR/tmp/x-$1 f
+  [ -x "$DIR/.local/bin/$1" ] && { ok "$1 present"; return; }
+  [ -n "$2" ] || { warn "$1: no release binary found for $(uname -m)"; return; }
+  rm -rf "$t"; mkdir -p "$t"
+  if curl -fsSL --retry 2 -o "$t/a.tar" "$2" && tar -xf "$t/a.tar" -C "$t" \
+     && f=$(find "$t" -type f -name "$1" | head -1) && [ -n "$f" ] && install -m 755 "$f" "$DIR/.local/bin/$1"; then
+    ok "$1 installed"
+  else
+    warn "$1: download failed ($2)"
+  fi
+  rm -rf "$t"
+}
+if [ -n "$a" ]; then
+  v=$(curl -fsSL https://dev.yorhel.nl/ncdu 2>/dev/null | grep -oE "ncdu-[0-9.]+-linux-$a\.tar\.gz" | head -1)
+  extra ncdu "${v:+https://dev.yorhel.nl/download/$v}"
+  extra dust "$(asset bootandy/dust "$a-unknown-linux-musl\.tar\.gz$")"
+  extra duf "$(asset muesli/duf "linux_$go\.tar\.gz$")"
+  extra hyperfine "$(asset sharkdp/hyperfine "$a-unknown-linux-musl\.tar\.gz$")"
+  extra shellcheck "$(asset koalaman/shellcheck "linux\.$a\.tar\.xz$")"
+fi
+
+# 3. tmux.conf names ~/.config/tmux (tpm, reload key): a copy with this folder spelled out
+if [ -f "$DIR/.config/tmux/tmux.conf" ]; then
+  sed "s#~/.config/tmux#$DIR/.config/tmux#g; s#$DIR/.config/tmux/tmux.conf#$DIR/.config/tmux/shared.conf#g" \
+    "$DIR/.config/tmux/tmux.conf" > "$DIR/.config/tmux/shared.conf"
+  ok ".config/tmux/shared.conf"
+fi
+
+# 4. git: the account's own ~/.gitconfig first (identity, aliases), then mine (delta settings from ./install)
+g=$DIR/.gitconfig
+touch "$g"
+if ! grep -q '^# goldengate shared' "$g"; then
+  { printf '# goldengate shared: GIT_CONFIG_GLOBAL points here. The account'"'"'s own config first, mine after it.\n'
+    printf '[include]\n\tpath = %s/.gitconfig\n' "$HOME"
+    cat "$g"; } > "$g.new" && mv "$g.new" "$g"
+fi
+ok ".gitconfig (includes $HOME/.gitconfig)"
+
+# 5. ZDOTDIR and the way in
+install -m 644 "$SRC/zshrc" "$DIR/.zsh/.zshrc"
+install -m 755 "$SRC/start" "$DIR/start"
+ok ".zsh/.zshrc, start"
+
+# 6. smoke test: my zsh starts without printing anything
+out=$("$DIR/start" -i -c exit 2>&1 </dev/null | grep -v "can't change option: zle")
+if [ -z "$out" ]; then ok "zsh starts cleanly through $DIR/start"; else warn "zsh printed on startup:"; printf '%s\n' "$out" | head -8 | sed 's/^/      /'; rc=1; fi
+
+printf '\nEnter it:  %s/start      (kitty does this by itself on ssh, see ~/.config/kitty/ssh.conf)\n' "${DIR/#$HOME/~}"
+exit $rc

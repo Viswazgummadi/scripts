@@ -1,0 +1,37 @@
+# .zshrc of my private folder on a shared account (ZDOTDIR = <folder>/.zsh, set by <folder>/start).
+#
+# <folder>/.zshrc is the very same file as ~/.zshrc on my own machine (./install put it there). It is loaded
+# with HOME pointed at <folder>, so every ~/... it uses (oh-my-zsh, history, ~/.zshrc.local, ~/.local/bin,
+# ~/.zdirs) means <folder>/...; then HOME is the account's again, and the tools that read ~ later are told
+# where their configs are. Nothing in the account's own home is written.
+# Source of truth: ~/goldengate/terminal/shared/zshrc (copied here by terminal/shared/setup).
+
+export GG_SHARED_HOME=${ZDOTDIR:A:h}
+
+_gg_home=$HOME
+HOME=$GG_SHARED_HOME
+source "$HOME/.zshrc"
+HOME=$_gg_home
+unset _gg_home
+
+# ------------------------------------------------------------------ tools that look in ~ while running
+export STARSHIP_CONFIG=$GG_SHARED_HOME/.config/starship.toml
+export BAT_CONFIG_PATH=$GG_SHARED_HOME/.config/bat/config
+export BAT_CACHE_PATH=$GG_SHARED_HOME/.cache/bat
+export MICRO_CONFIG_HOME=$GG_SHARED_HOME/.config/micro
+export ZSHZ_DATA=$GG_SHARED_HOME/.z                                  # z's visited-folders list
+export TEALDEER_CONFIG_DIR=$GG_SHARED_HOME/.config/tealdeer
+export TEALDEER_CACHE_DIR=$GG_SHARED_HOME/.cache/tealdeer
+export XDG_STATE_HOME=$GG_SHARED_HOME/.local/state                   # ssh's no-key list, less history
+# git: <folder>/.gitconfig includes the account's ~/.gitconfig first, then adds my delta settings;
+# `git config --global` writes go to my file, not the team's
+export GIT_CONFIG_GLOBAL=$GG_SHARED_HOME/.gitconfig
+
+# tmux: my own server (socket named after the folder) and my config, never the team's default server
+tmux() { command tmux -L "${GG_SHARED_HOME:t}" -f "$GG_SHARED_HOME/.config/tmux/shared.conf" "$@"; }
+glow() { command glow --config "$GG_SHARED_HOME/.config/glow/glow.yml" "$@"; }
+btop() { XDG_CONFIG_HOME=$GG_SHARED_HOME/.config command btop "$@"; }
+dl()   { aria2c --conf-path="$GG_SHARED_HOME/.config/aria2/aria2.conf" "$@"; }
+
+# `module load ...` (Environment Modules), as the account's own ~/.zshrc has it
+[[ -f /usr/share/Modules/init/zsh ]] && source /usr/share/Modules/init/zsh

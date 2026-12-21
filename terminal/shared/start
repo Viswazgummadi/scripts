@@ -1,0 +1,27 @@
+#!/bin/sh
+# start — enter my terminal on a shared account: zsh with my own setup, all of it inside this folder
+# (made by terminal/shared/setup). The account's ~/.bashrc, ~/.zshrc, history and tmux stay as the team has
+# them; what its login bash exported (PATH, CUDA, TMPDIR ...) carries over into my zsh.
+#
+#   kitty:      `ssh hopper2` runs this by itself at the first prompt (~/.config/kitty/ssh.conf)
+#   other ssh:  type  ~/viswaz/start   (exit returns to the account's bash)
+#   start -c 'cmd'   run one command in my zsh
+DIR=$(cd "$(dirname "$0")" && pwd)
+unset PROMPT_COMMAND   # kitty's hand-over hook ran once; a bash started later must not hand over again
+
+z=
+for c in "$DIR/.local/bin/zsh" "$HOME/.local/bin/zsh" "$(command -v zsh 2>/dev/null)" /bin/zsh /usr/bin/zsh; do
+  if [ -n "$c" ] && [ -x "$c" ]; then z=$c; break; fi
+done
+if [ -z "$z" ]; then
+  echo "start: no zsh on this machine, staying in bash" >&2
+  exec bash -i
+fi
+
+export ZDOTDIR="$DIR/.zsh" SHELL="$z"
+# kitty sends its terminfo along, but the account's ~/.bashrc forces TERM=xterm-256color: take kitty's back,
+# so micro gets kitty's keys (the in_editor hand-off in ~/.zshrc only happens for TERM=xterm-kitty)
+if [ -n "${GG_KITTY:-}" ] && tput -T xterm-kitty longname >/dev/null 2>&1; then export TERM=xterm-kitty; fi
+
+[ $# -gt 0 ] || set -- -l
+exec "$z" "$@"
