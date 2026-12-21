@@ -27,5 +27,6 @@
     "Ctrl-\\":       "VSplit",
     "CtrlDelete":    "DeleteWordRight",
     "Alt-z":         "command:toggle softwrap",
-    "F1":            "CommandMode"
+    "F1":            "CommandMode",
+    "MouseLeftRelease": "lua:initlua.mouseReleaseCopy"   // a mouse selection also goes to the clipboard (init.lua)
 }

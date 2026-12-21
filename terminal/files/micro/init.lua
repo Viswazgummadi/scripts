@@ -31,6 +31,16 @@ end
 function copyLinesDown(bp) return copyLines(bp, true) end
 function copyLinesUp(bp) return copyLines(bp, false) end
 
+-- Select with the mouse = copied to the clipboard (Ctrl+V anywhere), like kitty's copy_on_select clipboard.
+-- micro's own MouseRelease puts the selection in the primary selection (useprimary); this adds the clipboard.
+-- -1 = micro's clipboard register (internal/clipboard ClipboardReg; the module is not exported to Lua).
+-- Double / triple click select in MousePress, and their release lands here too.
+function mouseReleaseCopy(bp, te)
+    bp:MouseRelease(te)
+    if bp.Cursor:HasSelection() then bp.Cursor:CopySelection(-1) end
+    return true
+end
+
 -- ------------------------------------------------------------------ indentation, VS Code style
 -- micro's autoclose plugin already turns  {|}  + Enter into an indented block. These two cover the rest:
 --   Enter after a line ending in { ( [  (or : in Python) indents the new line one level;
