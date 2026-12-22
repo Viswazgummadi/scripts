@@ -58,9 +58,8 @@
     }
   ],
   "terminal": [
-    "ptyxis",
-    "--new-window",
-    "-x"
+    "kitty",
+    "--"
   ],
   "providers": {},
   "rememberQuerySeconds": 600

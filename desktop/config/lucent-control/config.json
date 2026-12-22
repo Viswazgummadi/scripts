@@ -4,16 +4,17 @@
     "tiles: the Quick Settings tiles shown, in order (edit them with the pencil in Quick Settings). known: every tile seen so far; a tile not in it is new and gets shown.",
     "hold: how long (ms) to hold a tile before its Settings page opens. gestures: false turns hold, right-click and Ctrl+click off.",
     "banners: pop-up notifications get the same glass. hideMedia: the clock menu leaves out the media player (Lucent Shelf has one).",
+    "swipe: drag a pop-up notification sideways to put it away; it stays in the clock menu. dots: an app with notifications gets a dot on its dock icon instead of a number.",
     "theme: \"auto\" follows the system dark/light style; or \"dark\" / \"light\".",
-    "glass.style: \"liquid\" (clear, with a bright rim) or \"frosted\". tint 0..1, blur in px, saturation >= 1. Left out: Lucent Shelf's glass, tinted at least 0.6 so text stays readable over white windows."
+    "glass.style: \"liquid\" (clear, with a bright rim) or \"frosted\". tint 0..1, blur in px, saturation >= 1. Left out: Lucent Shelf's glass, so the menus and the sidebar look the same."
   ],
   "tiles": [
     "wired",
     "wifi",
     "hotspot",
     "bluetooth",
-    "power-mode",
-    "night-light"
+    "vpn",
+    "power-mode"
   ],
   "known": [
     "wired",
