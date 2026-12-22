@@ -384,13 +384,13 @@ class GlassShadow extends St.Widget {
         // set before super._init: styling can reach vfunc_style_changed from there
         this._radius = radius;
         this._look = null;
+        this._size = [0, 0];
         super._init({style_class, x_expand: true, y_expand: true, reactive: false});
         // the effect needs something painted to work on; its colour is never seen
         this._sheet = new St.Widget({style: 'background-color: black;', reactive: false});
         this._fx = new ShadowEffect();
         this._sheet.add_effect(this._fx);
         this.add_child(this._sheet);
-        this.connect('notify::allocation', () => this._sync());
     }
 
     get radius() {
@@ -422,8 +422,9 @@ class GlassShadow extends St.Widget {
             blur: node.lookup_length('-shadow-blur', false)[1] || 0,
             inset: node.lookup_length('-shadow-inset', false)[1] || 0,
         };
+        // Drawn anew from vfunc_allocate, not here: asking for the size now would run a whole layout
+        // while St is still walking the widgets to restyle, and that layout may add or remove some.
         this.queue_relayout();
-        this._sync();
     }
 
     // room for the whole blur on every side
@@ -434,6 +435,7 @@ class GlassShadow extends St.Widget {
 
     vfunc_allocate(box) {
         this.set_allocation(box);
+        this._size = [box.get_width(), box.get_height()];
         const pad = this._pad;
         this._sheet?.allocate(new Clutter.ActorBox({x1: -pad, y1: -pad, x2: box.get_width() + pad, y2: box.get_height() + pad}));
         this._sync();
@@ -443,7 +445,7 @@ class GlassShadow extends St.Widget {
         if (!this._fx || !this._look)
             return;
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const [width, height] = allocatedSize(this);
+        const [width, height] = this._size;
         this._fx.setParams({width, height, radius: Math.min(this._radius, height / 2), pad: this._pad, scale, ...this._look});
     }
 });

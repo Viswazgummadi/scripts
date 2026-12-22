@@ -470,7 +470,7 @@ export class LauncherPanel {
         const esc = s => GLib.markup_escape_text(s, -1);
         // The typed text is laid out again, invisible, in front of the suggestion: in the entry's
         // own font it ends exactly where the entry's text ends, at any scale, with no measuring.
-        this._ghost.clutter_text.set_markup(`<span alpha="1">${esc(text)}</span>${esc(rest)}<span alpha="55%">${esc(kind)}</span>`);
+        this._ghost.clutter_text.set_markup(`<span alpha="257">${esc(text)}</span>${esc(rest)}<span alpha="55%">${esc(kind)}</span>`);
         this._ghost.show();
         this._placeGhost();
     }
@@ -496,7 +496,9 @@ export class LauncherPanel {
             const ctBox = ct.get_allocation_box();
             const enBox = this._entry.get_allocation_box();
             const room = ctBox.get_width() - cx;
-            this._ghost.translation_x = enBox.x1 + ctBox.x1;
+            // An editable text keeps a little room before its first letter for the caret; a label does not.
+            const [, inset] = ct.position_to_coords(0);
+            this._ghost.translation_x = enBox.x1 + ctBox.x1 + inset;
             this._ghost.width = ctBox.get_width();
             this._ghost.opacity = room > 24 ? 255 : 0;
             return GLib.SOURCE_REMOVE;

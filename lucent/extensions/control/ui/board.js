@@ -259,7 +259,7 @@ class GlassBoard extends St.Widget {
         const sx = bw > 0 && own.get_width() > 0 ? bw / own.get_width() : 1;
         const sy = bh > 0 && own.get_height() > 0 ? bh / own.get_height() : 1;
         const w = e.get_width() / sx, h = e.get_height() / sy;
-        if (!(w > 0.5 && h > 0.5))
+        if (!(w > 0.5 && h > 0.5 && Number.isFinite(e.get_x() - bx) && Number.isFinite(e.get_y() - by)))
             return null;
         return {x: Math.round((e.get_x() - bx) / sx), y: Math.round((e.get_y() - by) / sy), width: Math.round(w), height: Math.round(h)};
     }

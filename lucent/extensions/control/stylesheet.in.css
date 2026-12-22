@@ -345,4 +345,10 @@
   border: none !important;
 }
 .lucent-control.lc-@side .notification-banner.lc-banner:hover { background-color: @{rgba:fill,0.05} !important; }
+/* the same ink as the cards in the clock menu: the theme's own greys vanish on glass over a bright window */
+.lucent-control.lc-@side .notification-banner.lc-banner .message-header .message-source-title { color: @{rgba:fill,0.78} !important; font-weight: 600; }
+.lucent-control.lc-@side .notification-banner.lc-banner .message-header .event-time { color: @{rgba:fill,0.6} !important; }
+.lucent-control.lc-@side .notification-banner.lc-banner .message-header .message-source-icon { color: @{rgba:fill,0.78} !important; }
+.lucent-control.lc-@side .notification-banner.lc-banner .message-title { color: @{rgba:fill,0.96} !important; }
+.lucent-control.lc-@side .notification-banner.lc-banner .message-body { color: @{rgba:fill,0.8} !important; }
 /* @end */
