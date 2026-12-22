@@ -1,0 +1,25 @@
+#!/bin/bash
+# tests/bench <steps.js> <out dir> [WxH]   run the app in a throwaway home under a headless mutter.
+# Every folder and the settings backend are set BEFORE the private bus starts, so nothing reaches dconf.
+set -u
+app=$(cd "$(dirname "$0")/.." && pwd); steps=$(realpath "$1"); mkdir -p "$2"; out=$(realpath "$2"); size=${3:-1600x1000}
+H=${BENCH_HOME:-$(mktemp -d "$out/home.XXXX")}; real=$HOME
+if [ ! -e "$H/.config" ]; then
+  mkdir -p "$H"/{.config/glib-2.0/settings,.local/share/gnome-shell,.cache,.local/state,bin,run}; chmod 700 "$H/run"
+  for d in lucent-launcher lucent-shelf lucent-control lucent-tiles lockscreen-extras kitty micro gtk-4.0; do [ -e "$real/.config/$d" ] && cp -rL "$real/.config/$d" "$H/.config/"; done
+  cp "$real/.config/background" "$H/.config/background"
+  dconf dump / | sed "s#$real/#$H/#g" > "$H/.config/glib-2.0/settings/keyfile"
+  for d in icons themes applications; do ln -s "$real/.local/share/$d" "$H/.local/share/$d" 2>/dev/null; done
+  ln -s "$real/.local/share/gnome-shell/extensions" "$H/.local/share/gnome-shell/extensions"
+  printf '#!/bin/sh\necho "$@" >> %s/kitten.log\n' "$H" > "$H/bin/kitten"; chmod +x "$H/bin/kitten"
+fi
+before=$(md5sum < "$real/.config/dconf/user")
+export HOME=$H XDG_CONFIG_HOME=$H/.config XDG_DATA_HOME=$H/.local/share XDG_CACHE_HOME=$H/.cache XDG_STATE_HOME=$H/.local/state \
+  XDG_RUNTIME_DIR=$H/run GSETTINGS_BACKEND=keyfile PATH=$H/bin:/usr/bin GOLDENGATE_TEST=file://$app/tests/look.js \
+  GOLDENGATE_STEPS=file://$steps GOLDENGATE_OUT=$out GOLDENGATE_REPO=${BENCH_REPO:-/nowhere} ADW_DISABLE_PORTAL=1 GTK_USE_PORTAL=0
+unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
+timeout -k 3 ${BENCH_TIME:-90} dbus-run-session -- mutter --headless --wayland --no-x11 --virtual-monitor "$size" -- gjs -m "$app/main.js" ${BENCH_PAGE:-} > "$out/log.txt" 2>&1
+grep -v -E 'libmutter|dbus-daemon|^$|Activating|Successfully|xdg-|gvfs|EGL|accessibility bus|Lost conn|Broken pipe|bus can' "$out/log.txt" | sed -E 's/\(io.github[^)]*\)//; s/[0-9]{2}:[0-9:.]+: //; s/0x[0-9a-f]+/0x/' | awk '!seen[$0]++' | head -${BENCH_LINES:-60}
+[ "$before" = "$(md5sum < "$real/.config/dconf/user")" ] || echo "!! the real dconf changed"
+for p in $(grep -las "$H" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3); do [ "$p" != $$ ] && [ "$p" != $BASHPID ] && kill "$p" 2>/dev/null; done
+true

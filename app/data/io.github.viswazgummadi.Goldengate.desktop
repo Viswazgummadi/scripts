@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Goldengate
+GenericName=Control Center
+Comment=Change everything this desktop is made of
+Exec=goldengate
+Icon=io.github.viswazgummadi.Goldengate
+Terminal=false
+Categories=GNOME;GTK;Settings;
+Keywords=settings;dock;launcher;sidebar;glass;lucent;wallpaper;shortcuts;extensions;backup;
+StartupNotify=true
+Actions=shortcuts;look;backup;
+
+[Desktop Action shortcuts]
+Name=Shortcuts
+Exec=goldengate shortcuts
+
+[Desktop Action look]
+Name=Wallpaper and Accent
+Exec=goldengate look
+
+[Desktop Action backup]
+Name=Backup
+Exec=goldengate backup

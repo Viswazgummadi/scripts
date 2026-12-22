@@ -17,11 +17,26 @@ const FILE = GLib.build_filenamev([DIR, 'config.json']);
 class Store {
     constructor() {
         this.data = {};
+        this._read();
+    }
+
+    // Takes what the file says now: the Goldengate app, the extension or an editor may have written it
+    // since this window opened. False when it is not valid JSON; then it is not written over either.
+    _read() {
+        let bytes;
         try {
-            const [, bytes] = GLib.file_get_contents(FILE);
-            this.data = JSON.parse(new TextDecoder().decode(bytes));
+            [, bytes] = GLib.file_get_contents(FILE);
         } catch {
-            // no file yet, or not valid JSON: start from the defaults
+            return true; // no file yet: start from the defaults
+        }
+        try {
+            const data = JSON.parse(new TextDecoder().decode(bytes));
+            if (typeof data !== 'object' || data === null || Array.isArray(data))
+                return false;
+            this.data = data;
+            return true;
+        } catch {
+            return false;
         }
     }
 
@@ -31,6 +46,10 @@ class Store {
     }
 
     set(path, value) {
+        if (!this._read()) {
+            console.warn(`${FILE} is not valid JSON: left as it is`);
+            return;
+        }
         const keys = path.split('.');
         let node = this.data;
         for (const key of keys.slice(0, -1)) {

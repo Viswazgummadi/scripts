@@ -28,6 +28,24 @@ Keep the clone: `uninstall` and `capture` live in it, and `git pull && ./install
 
 Options (`./install --help`): `--dry-run`, `--no-sudo`, `--user-local`, `--no-packages`, `--no-bashrc`, `--chsh`.
 
+## The Goldengate app
+
+`goldengate` (or Goldengate in the app grid) changes all of it from one window: a live picture of the desktop where a
+click on a part opens its settings, and a search that finds and changes any of them (just start typing).
+
+| page | what it changes |
+|---|---|
+| Dock, Top bar, Launcher, Sidebar, Quick Settings, Windows, Lock screen | the Lucent extensions and the ones around them |
+| Terminal | kitty and micro |
+| Look, Shortcuts | wallpaper, accent colour, motion; the keys of everything here |
+| Extensions | on / off. It takes effect at the next login, because changing the list in a running desktop restarts the others |
+| Backup | `./capture`, commit and push, one step at a time |
+
+It keeps no settings of its own: it writes the same dconf keys and `~/.config` files the extensions read, so their own
+windows, an editor and `./capture` stay right. A file with a mistake in it is reported and never written over. Ctrl+Z
+undoes. `goldengate dock` opens a page directly. Its source is `app/`; `gjs -m app/tests/run.js` runs its checks, and
+`app/tests/bench steps.js out/` runs the window in a throwaway home without touching the real settings.
+
 ## Your previous state
 
 Before `./install` changes anything in your home folder it saves what was there, on your machine only:
@@ -71,5 +89,6 @@ install, uninstall, capture     the three commands
 lib/common.sh                   saving / restoring, package managers, output
 terminal/part.sh, files/        the terminal part and its config files
 desktop/part.sh                 the desktop part; the rest of desktop/ is what capture took
+app/                            the Goldengate app (GTK 4, GJS)
 lucent/                         Lucent, my GNOME extensions: the source itself, built by ./install (make check, make install)
 ```

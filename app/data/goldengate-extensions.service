@@ -1,0 +1,14 @@
+[Unit]
+Description=Goldengate: extensions switched on or off for this login
+# before GNOME Shell reads the list: nothing is restarted while the desktop runs
+DefaultDependencies=no
+Before=graphical-session-pre.target gnome-session-pre.target org.gnome.Shell@user.service
+ConditionPathExists=%h/.config/goldengate/extensions-next-login.json
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/goldengate --apply-pending
+TimeoutStartSec=8
+
+[Install]
+WantedBy=graphical-session-pre.target

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf9a"/><stop offset=".55" stop-color="#f7885a"/><stop offset="1" stop-color="#b8455a"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6f86"/><stop offset="1" stop-color="#123c50"/></linearGradient>
+    <clipPath id="tile"><rect x="8" y="8" width="112" height="112" rx="27"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="8" y="8" width="112" height="112" fill="url(#sky)"/>
+    <circle cx="64" cy="66" r="19" fill="#fff1d6"/>
+    <path d="M8 84c18-9 30-7 42-3s30 3 70-7v14H8z" fill="#8a3c56" opacity=".75"/>
+    <rect x="8" y="86" width="112" height="34" fill="url(#sea)"/>
+    <path d="M52 93h24M46 99h36M55 105h18" stroke="#ffd9ac" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+    <g fill="none" stroke="#8e1f1a" stroke-width="2.6">
+      <path d="M8 57Q26 50 35 28Q64 106 93 28Q102 50 120 57"/>
+      <path d="M17 55v27M26 46v36M44 48v34M53 60v22M64 66v16M75 60v22M84 48v34M102 46v36M111 55v27" stroke-width="1.8"/>
+    </g>
+    <rect x="8" y="80" width="112" height="6" fill="#a8281f"/>
+    <g fill="#c8372b"><path d="M30 24h4v80h-5zM36 24h4l1 80h-5z"/><path d="M88 24h4v80h-5zM94 24h4l1 80h-5z"/></g>
+    <g fill="#a8281f"><path d="M30 34h10v4H30zM30 50h10v4H30zM30 66h10v4H30zM88 34h10v4H88zM88 50h10v4H88zM88 66h10v4H88z"/></g>
+  </g>
+  <rect x="9" y="9" width="110" height="110" rx="26" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+</svg>

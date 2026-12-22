@@ -104,6 +104,28 @@ for f in sorted(glob.glob('$ROOT/lucent/extensions/*/metadata.json')): print(jso
   return 0
 }
 
+# The Goldengate app: one window for all of the above. Its code is copied, so the clone can move or change.
+desktop_app() {
+  step "Desktop: the Goldengate app"
+  have gjs || { fail "goldengate-app"; warn "gjs is not installed: the app is skipped"; return; }
+  local id=io.github.viswazgummadi.Goldengate f share=$HOME/.local/share units=$HOME/.config/systemd/user
+  own "$share/goldengate" "$HOME/.config/goldengate"
+  do_ mkdir -p "$share/goldengate/app"
+  for f in main.js apply.js style.css src data; do put "$ROOT/app/$f" "$share/goldengate/app/$f"; done
+  [ "$DRY" = 1 ] || printf '%s\n' "$ROOT" > "$share/goldengate/app/repo"
+  put "$ROOT/app/data/goldengate" "$BIN/goldengate"
+  put "$ROOT/app/data/$id.desktop" "$share/applications/$id.desktop"
+  put "$ROOT/app/data/icons/hicolor/scalable/apps/$id.svg" "$share/icons/hicolor/scalable/apps/$id.svg"
+  # applies extension switches made in the app at the next login, before GNOME Shell reads them
+  put "$ROOT/app/data/goldengate-extensions.service" "$units/goldengate-extensions.service"
+  own "$units/graphical-session-pre.target.wants/goldengate-extensions.service"
+  do_ mkdir -p "$units/graphical-session-pre.target.wants"
+  do_ ln -sfn ../goldengate-extensions.service "$units/graphical-session-pre.target.wants/goldengate-extensions.service"
+  have systemctl && do_ systemctl --user daemon-reload 2>/dev/null
+  have update-desktop-database && do_ update-desktop-database -q "$share/applications" 2>/dev/null
+  ok "Goldengate (in the app grid, or: goldengate)"
+}
+
 desktop_dconf() {
   step "Desktop: settings (dconf)"
   have dconf || { fail "dconf"; warn "dconf is not installed: settings not loaded"; return; }
@@ -121,6 +143,7 @@ desktop_install() {
   [ "${NO_PKGS:-0}" = 0 ] && desktop_packages
   desktop_files
   desktop_extensions
+  desktop_app
   desktop_dconf
   step "Desktop: done"
   ok "log out and back in once: GNOME Shell loads new extensions and themes only at login"

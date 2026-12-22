@@ -1,0 +1,5 @@
+#!/bin/sh
+# goldengate — the control center. Its code is copied here by ./install in the Goldengate repo.
+app=${GOLDENGATE_APP:-${XDG_DATA_HOME:-$HOME/.local/share}/goldengate/app}
+[ "$1" = --apply-pending ] && exec gjs -m "$app/apply.js"
+exec gjs -m "$app/main.js" "$@"

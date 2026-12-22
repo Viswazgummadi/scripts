@@ -1,0 +1,126 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Goldengate. The look is Lucent Shelf's: one sheet of glass, quiet blocks on it, 20 px corners.
+   --ink is white on dark and black on light; everything else is an amount of it. */
+.goldengate { --ink: 255,255,255; --well: rgba(0,0,0,.28); --knob: #ffffff; --warn: #ffb38a; --bad: #ff8a80;
+  font-family: "Adwaita Sans", Inter, sans-serif; font-size: 14px; color: rgb(var(--ink)); background: transparent; }
+.goldengate.light { --ink: 20,20,24; --well: rgba(0,0,0,.08); --warn: #8f420f; --bad: #b3261e; }
+
+.head { padding: 12px 18px 10px; min-height: 40px; }
+.goldengate button { font-weight: 500; }
+.goldengate button, .goldengate button:hover, .goldengate button:active, .goldengate button:checked { background-image: none; border: none; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; color: inherit; outline-color: transparent; }
+.goldengate button:focus-visible, .goldengate scale:focus-visible, .goldengate switch:focus-visible { outline: 2px solid rgba(var(--ink),.85); outline-offset: 2px; }
+.brand { background: none; padding: 4px 8px 4px 4px; border-radius: 14px; }
+.brand:hover { background: rgba(var(--ink),.07); }
+.brand-name { font-size: 18px; font-weight: 700; letter-spacing: -.2px; }
+
+.goldengate .search, .goldengate .field { background: rgba(var(--ink),.09); border: none; box-shadow: none; color: inherit; border-radius: 19px; min-height: 38px; padding: 0 14px; caret-color: rgb(var(--ink)); outline: 2px solid transparent; outline-offset: 0; }
+.goldengate .field { border-radius: 12px; padding: 0 12px; }
+.goldengate .search:focus-within, .goldengate .field:focus-within { background: rgba(var(--ink),.13); outline-color: rgba(var(--ink),.5); }
+.goldengate .search placeholder, .goldengate .field placeholder { color: rgba(var(--ink),.62); }
+
+.goldengate button.icon { background: rgba(var(--ink),.09); min-width: 34px; min-height: 34px; padding: 0; border-radius: 17px; }
+.goldengate button.icon:hover { background: rgba(var(--ink),.17); }
+.goldengate button.pill { background: rgba(var(--ink),.12); border-radius: 18px; min-height: 36px; padding: 0 16px; transition: background 120ms; }
+.goldengate button.pill:hover { background: rgba(var(--ink),.19); }
+.goldengate button.pill:active { background: rgba(var(--ink),.25); }
+.goldengate button.pill.main { background: var(--acc); color: #fff; }
+.goldengate button.pill.main:hover { filter: brightness(1.12); }
+.goldengate button.pill.quiet { background: rgba(var(--ink),.08); font-size: 14px; min-height: 32px; padding: 0 13px; }
+.goldengate button.wide { min-height: 42px; border-radius: 14px; }
+.goldengate button:disabled { opacity: .5; }
+
+/* the theme dims what is disabled as well; once is enough */
+.goldengate *:disabled { filter: none; }
+.goldengate windowcontrols { border-spacing: 8px; }
+.goldengate windowcontrols > button { background: rgba(var(--ink),.1); min-width: 26px; min-height: 26px; padding: 0; margin: 0; border-radius: 13px; }
+.goldengate windowcontrols > button:hover { background: rgba(var(--ink),.2); }
+.goldengate windowcontrols > button > image { background: none; box-shadow: none; padding: 0; margin: 0; -gtk-icon-size: 14px; }
+
+.body { padding: 2px 18px 18px; transition: opacity 160ms; }
+.body.behind { opacity: .16; }
+.goldengate button.tab { background: transparent; border-radius: 18px; min-height: 36px; padding: 0 15px; transition: background 160ms; }
+.goldengate button.tab:hover { background: rgba(var(--ink),.08); }
+.goldengate button.tab:checked { background: var(--acc); color: #fff; }
+
+.stage { border-radius: 20px; box-shadow: 0 0 0 1px rgba(var(--ink),.12), 0 10px 30px rgba(0,0,0,.22); }
+.goldengate button.tile { background: rgba(var(--ink),.07); border-radius: 18px; padding: 13px 13px; min-height: 92px; box-shadow: inset 0 0 0 1px rgba(var(--ink),.05); transition: background 160ms; }
+.goldengate button.tile:hover { background: rgba(var(--ink),.12); }
+.goldengate button.tile:checked { background: var(--acc); color: #fff; }
+.tile-title { font-weight: 600; }
+.tile-big { font-size: 20px; font-weight: 700; letter-spacing: -.2px; }
+.tile-small { font-size: 12px; font-weight: 400; opacity: .8; }
+.low button.tile { min-height: 0; padding: 9px 13px; border-radius: 14px; }
+.narrow .tile-head { -gtk-icon-size: 16px; }
+.narrow button.tile { padding: 9px 8px; }
+
+.slim button.tile { padding: 8px 2px; }
+.slim .tile-title { font-size: 11px; }
+.slim .head, .slim .body { padding-left: 12px; padding-right: 12px; }
+
+.panel { background: rgba(var(--ink),.07); border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(var(--ink),.05); }
+.page { padding: 20px 22px 18px; }
+.title { font-size: 24px; font-weight: 700; letter-spacing: -.4px; }
+.about { color: rgba(var(--ink),.74); margin: 2px 0 12px; }
+.foot { padding: 10px 18px 14px; border-top: 1px solid rgba(var(--ink),.08); }
+.group { font-size: 14px; font-weight: 700; color: rgba(var(--ink),.74); margin: 18px 0 4px; }
+.gap { min-height: 4px; font-size: 2px; }
+.name { font-weight: 500; }
+.hint { font-size: 12px; color: rgba(var(--ink),.72); }
+.hint.bad { color: var(--bad); }
+.value { font-size: 14px; color: rgba(var(--ink),.78); }
+.big { font-size: 20px; font-weight: 700; letter-spacing: -.2px; }
+.row { padding: 10px 0; }
+.row.tile-row { padding: 6px 0; min-height: 34px; }
+.goldengate .row:disabled { opacity: .5; }
+.goldengate button.back { background: none; min-width: 26px; min-height: 26px; padding: 0; border-radius: 13px; -gtk-icon-size: 14px; opacity: .6; }
+.goldengate button.back:hover, .goldengate button.back:focus-visible { background: rgba(var(--ink),.12); opacity: 1; }
+
+.goldengate scale { min-height: 26px; padding: 4px 0 0; margin: 0 -2px; background: none; }
+.goldengate scale > trough { background: rgba(var(--ink),.2); min-height: 5px; border-radius: 3px; border: none; box-shadow: none; margin: 0 10px; outline: none; }
+.goldengate scale > trough > highlight { background: rgba(var(--ink),.82); background-image: none; border: none; box-shadow: none; border-radius: 3px; min-height: 5px; margin: 0; }
+.goldengate scale > trough > slider { background: var(--knob); background-image: none; border: none; min-width: 20px; min-height: 20px; margin: -8px -10px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.42); transition: none; }
+.goldengate scale > trough > slider:hover { box-shadow: 0 1px 4px rgba(0,0,0,.42), 0 0 0 5px rgba(var(--ink),.12); }
+
+.goldengate switch { font-size: 14px; background: rgba(var(--ink),.22); background-image: none; border: none; box-shadow: none; border-radius: 13px; min-width: 42px; min-height: 26px; padding: 0; transition: background 160ms; }
+.goldengate switch:checked { background: var(--acc); }
+.goldengate switch > slider { background: #fff; background-image: none; border: none; min-width: 20px; min-height: 20px; margin: 3px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.goldengate switch > image { color: transparent; }
+
+.choice { background: var(--well); border-radius: 12px; padding: 3px; margin-top: 8px; }
+.goldengate .choice > button { background: transparent; border-radius: 9px; min-height: 30px; min-width: 0; padding: 0 6px; margin: 0; font-size: 14px; transition: background 160ms; }
+.goldengate .choice > button:hover { background: rgba(var(--ink),.08); }
+.goldengate .choice > button:checked { background: var(--acc); color: #fff; }
+
+.goldengate button.link { background: transparent; border-radius: 12px; padding: 9px 10px; margin: 0 -10px; min-height: 28px; }
+.goldengate button.link:hover { background: rgba(var(--ink),.08); }
+.goldengate button.link image { opacity: .6; }
+.key { background: rgba(var(--ink),.13); border-radius: 7px; padding: 3px 8px; font-size: 12px; font-weight: 600; box-shadow: inset 0 -1px 0 rgba(var(--ink),.12); }
+.note { background: rgba(var(--ink),.08); border-radius: 14px; padding: 12px 14px; margin-bottom: 4px; }
+.note.warn { background: rgba(255,150,90,.16); }
+.note.warn > label { color: var(--warn); }
+.goldengate button.swatch { min-width: 38px; min-height: 38px; padding: 0; border-radius: 19px; color: #fff; }
+.goldengate button.swatch:hover { filter: brightness(1.15); }
+.goldengate button.swatch.on { box-shadow: 0 0 0 2px rgba(0,0,0,.35), 0 0 0 4px rgba(var(--ink),.9); }
+.files { background: var(--well); border-radius: 12px; padding: 10px 12px; }
+.file, .log { font-family: "Adwaita Mono", monospace; font-size: 12px; color: rgba(var(--ink),.85); }
+.file.gone { color: var(--bad); }
+
+.sheet { background: rgba(32,32,36,.97); border-radius: 26px; padding: 10px; margin: 2px 18px 18px; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1px rgba(var(--ink),.12), 0 22px 60px rgba(0,0,0,.45); }
+.light .sheet { background: rgba(250,250,252,.98); }
+.goldengate .results { background: none; border: none; box-shadow: none; }
+.goldengate .results > row { background: none; border-radius: 16px; padding: 2px 16px; min-height: 48px; margin: 0; border: none; transition: background 100ms; outline: none; }
+.goldengate .results > row:hover { background: rgba(var(--ink),.05); }
+.goldengate .results > row:selected { background: rgba(var(--ink),.12); color: inherit; }
+.keys { padding: 8px 16px 4px; }
+
+.ask { padding: 26px; }
+.asked { min-height: 74px; border-radius: 16px; background: var(--well); outline: none; }
+.asked .key { font-size: 18px; padding: 8px 14px; border-radius: 10px; }
+.goldengate dialog sheet, .goldengate floating-sheet > sheet { background: rgb(38,38,42); color: rgb(var(--ink)); border-radius: 24px; }
+.goldengate.light floating-sheet > sheet { background: rgb(250,250,252); }
+.goldengate toast { background: rgb(52,52,57); color: #fff; border-radius: 22px; }
+.goldengate toast button { background: rgba(255,255,255,.14); border-radius: 15px; }
+.goldengate scrollbar, .goldengate scrollbar > range > trough { background: none; border: none; box-shadow: none; }
+.goldengate scrolledwindow, .goldengate viewport { background: none; border: none; }
+.contrast .panel, .contrast .choice, .contrast .tile, .contrast .search { box-shadow: inset 0 0 0 1px rgba(var(--ink),.7); }
+.contrast .hint, .contrast .about, .contrast .value, .contrast .group { color: rgb(var(--ink)); }
