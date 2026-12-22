@@ -618,8 +618,8 @@ export class QuickControl {
             this._grid.queue_relayout();
         } else {
             this._cancelPress();
-            this._setEditing(false);
-            this._board.deactivate();
+            // edit mode ends once the menu is gone: ending it now would reflow the tiles mid-fade
+            this._board.release(() => this._setEditing(false));
         }
     }
 

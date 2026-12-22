@@ -7,7 +7,7 @@
 // faded with the popup, and removed with it. The list's own flat background is turned off.
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {Glass, monitorScale, onPixel} from './liquid.js';
+import {Glass, GlassShadow, monitorScale, onPixel} from './liquid.js';
 
 // widest an app switcher item gets for a long name, px
 const MAX_ITEM = 128;
@@ -52,7 +52,7 @@ export class SwitcherGlass {
         const node = list.get_theme_node();
         const radius = Math.max(8, node.get_border_radius(St.Corner.TOPLEFT));
 
-        const shadow = new St.Widget({style_class: `lucent-liquid-shadow lucent-liquid-shadow-${dark ? 'dark' : 'light'}`, reactive: false});
+        const shadow = new GlassShadow({style_class: `lucent-liquid-shadow lucent-liquid-shadow-${dark ? 'dark' : 'light'}`, radius});
         const glass = new Glass();
         glass.reactive = false;
         Main.uiGroup.insert_child_below(shadow, popup);
@@ -82,9 +82,8 @@ export class SwitcherGlass {
             glass.set_position(x, y);
             glass.set_size(w, h);
             glass.setOrigin(x, y);
-            shadow.set_position(x + 10, y + 10);
-            shadow.set_size(Math.max(0, w - 20), Math.max(0, h - 20));
-            shadow.style = `border-radius: ${radius}px;`;
+            shadow.set_position(x, y);
+            shadow.set_size(w, h);
         };
         // never drawn before the list has a size: an effect on a zero-sized actor has nothing to draw into
         function follow() {

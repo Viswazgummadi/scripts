@@ -228,7 +228,9 @@
 }
 /* @sides */
 .lucent-liquid-shadow-@side {
-  background-color: @{rgb:backdrop};
-  box-shadow: 0 18px 56px 0 @{rgba:shadow,0.42};
+  -shadow-color: @{rgba:shadow,0.42};
+  -shadow-y: 18px;
+  -shadow-blur: 56px;
+  -shadow-inset: 10px;
 }
 /* @end */

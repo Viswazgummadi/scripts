@@ -2,7 +2,7 @@
 // One block of the sidebar: a piece of liquid glass with a soft shadow, holding whatever content
 // it is given (the notes, the player, the downloads), cut to rounded corners.
 //
-//   actor ─┬ shadow   (soft drop shadow, solid base hidden under the glass)
+//   actor ─┬ shadow   (soft drop shadow, only outside the glass)
 //          ├ glass    (the screen behind it, blurred; liquid.js)
 //          └ content  (the block's own widgets)
 //
@@ -11,7 +11,7 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
-import {Glass, roundCorners} from '../liquid.js';
+import {Glass, GlassShadow, roundCorners} from '../liquid.js';
 import {glassParams} from './theme.js';
 
 export class GlassBlock {
@@ -23,8 +23,7 @@ export class GlassBlock {
 
         this.actor = new St.Widget({style_class: `ln-block ${styleClass}`, reactive: true,
             layout_manager: new Clutter.BinLayout()});
-        this._shadow = new St.Widget({style_class: 'ln-shadow', x_expand: true, y_expand: true});
-        this._shadow.set_style(`border-radius: ${radius}px;`);
+        this._shadow = new GlassShadow({style_class: 'ln-shadow', radius});
         this.glass = new Glass();
         this.content = content;
         content.x_expand = content.y_expand = true;

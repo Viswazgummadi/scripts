@@ -10,7 +10,7 @@
 .sl-root { font-family: "Adwaita Sans", sans-serif; }
 
 /* ---- geometry (no colour) ----------------------------------------------------------------------- */
-.sl-shadow, .sl-hairline, .sl-rim { border-radius: @{radius.lg}px; }
+.sl-hairline, .sl-rim { border-radius: @{radius.lg}px; }
 
 .sl-bar { height: 56px; padding: 0 14px 0 20px; spacing: 10px; }
 .sl-search-icon { icon-size: 20px; }
@@ -93,7 +93,8 @@
 .sl-hint-label { font-size: 11px; }
 
 /* ---- the shell of the panel: these differ in strength, not just in ink ---------------------------- */
-.sl-dark .sl-shadow { box-shadow: 0 24px 72px 0 @{rgba:shadow,0.48}; }
+.sl-shadow { -shadow-inset: 10px; }
+.sl-dark .sl-shadow { -shadow-color: @{rgba:shadow,0.48}; -shadow-y: 24px; -shadow-blur: 72px; }
 .sl-dark .sl-hairline { box-shadow: 0 0 0 1px @{rgba:shadow,0.32}; }
 .sl-dark .sl-rim {
   border: 1px solid @{rgba:highlight,0.13};
@@ -101,7 +102,7 @@
 }
 .sl-dark .sl-pv-text-box, .sl-dark .sl-pv-code-box, .sl-dark .sl-pv-snippet-box { background-color: @{rgba:shadow,0.22}; }
 
-.sl-light .sl-shadow { box-shadow: 0 22px 64px 0 @{rgba:shadow,0.22}; }
+.sl-light .sl-shadow { -shadow-color: @{rgba:shadow,0.22}; -shadow-y: 22px; -shadow-blur: 64px; }
 .sl-light .sl-hairline { box-shadow: 0 0 0 1px @{rgba:shadow,0.14}; }
 .sl-light .sl-rim {
   border: 1px solid @{rgba:highlight,0.65};
@@ -110,14 +111,12 @@
 .sl-light .sl-pv-text-box, .sl-light .sl-pv-code-box, .sl-light .sl-pv-snippet-box { background-color: @{rgba:shadow,0.05}; }
 
 /* The glass draws its whole edge itself (ui/glass.js) on its continuous-corner shape. Styled
-   edges are circles and would not line up with it, so they stay empty, and the shadow's solid base
-   is pulled in where the glass always covers it. */
+   edges are circles and would not line up with it, so they stay empty. The shadow is
+   drawn by the glass code too, only outside the glass (GlassShadow in liquid.js). */
 .sl-root .sl-rim, .sl-root .sl-hairline { border: none; box-shadow: none; }
-.sl-root .sl-shadow { margin: 10px; }
 
 /* ---- ink ---------------------------------------------------------------------------------------- */
 /* @sides */
-.sl-@side .sl-shadow { background-color: @{rgb:backdrop}; }
 
 .sl-@side .sl-search-icon { color: @{rgba:fill,0.55}; }
 .sl-@side .sl-entry,

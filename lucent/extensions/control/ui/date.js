@@ -121,7 +121,7 @@ export class DateControl {
             if (open)
                 this._syncCalendarBlock();
             for (const b of [this._outer, this._cards])
-                b[open ? 'activate' : 'deactivate']();
+                b[open ? 'activate' : 'release']();
         }, this);
 
         this.configChanged();

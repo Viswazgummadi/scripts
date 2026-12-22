@@ -4,7 +4,7 @@
 // surface's own widgets are not touched: the board is told where the pieces go, as rectangles in
 // its own coordinates, and draws them underneath.
 //
-//   board ─┬ piece ─┬ shadow  (soft drop shadow, solid base hidden under the glass)
+//   board ─┬ piece ─┬ shadow  (soft drop shadow, only outside the glass)
 //          │        └ glass   (the screen behind, blurred; liquid.js)
 //          └ piece …
 //
@@ -16,7 +16,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
-import {Glass} from '../liquid.js';
+import {Glass, GlassShadow} from '../liquid.js';
 
 // GType names unique per loaded copy of this file (a development reload imports a fresh copy).
 const SUFFIX = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8);
@@ -32,7 +32,12 @@ class GlassBoard extends St.Widget {
         this._pieces = new Map(); // key -> {actor, shadow, glass, rect, radius, origin}
         this._active = false;
         this._later = 0;
-        this.connect('destroy', () => this._stop());
+        this._release = null; // {done, idle}: letting go once off screen
+        this.connect('notify::mapped', () => this._maybeRelease());
+        this.connect('destroy', () => {
+            this._cancelRelease();
+            this._stop();
+        });
     }
 
     vfunc_get_preferred_width(_forHeight) {
@@ -73,7 +78,7 @@ class GlassBoard extends St.Widget {
             }
             if (p.radius !== it.radius) {
                 p.radius = it.radius;
-                p.shadow.set_style(`border-radius: ${it.radius}px;`);
+                p.shadow.radius = it.radius;
                 p.glass.configure(this._params(it.radius));
             }
             const opacity = Math.round(Math.max(0, Math.min(255, it.opacity ?? 255)));
@@ -103,8 +108,7 @@ class GlassBoard extends St.Widget {
 
     _piece(radius) {
         const actor = new St.Widget({style_class: 'lc-piece', layout_manager: new Clutter.BinLayout()});
-        const shadow = new St.Widget({style_class: 'lc-shadow', x_expand: true, y_expand: true});
-        shadow.set_style(`border-radius: ${radius}px;`);
+        const shadow = new GlassShadow({style_class: 'lc-shadow', radius});
         const glass = new Glass();
         glass.configure(this._params(radius));
         actor.add_child(shadow);
@@ -126,6 +130,7 @@ class GlassBoard extends St.Widget {
 
     // Take fresh pictures of what is behind (on open) and follow the surface while it is shown.
     activate() {
+        this._finishRelease();
         this._active = true;
         for (const p of this._pieces.values()) {
             p.glass.teardown();
@@ -136,7 +141,42 @@ class GlassBoard extends St.Widget {
         this._start();
     }
 
+    // The surface is closing: it fades out for a moment yet, and its glass with it. Let go (and
+    // call done) once it is off the screen, or when it is opened again before that.
+    release(done = null) {
+        this._cancelRelease();
+        this._release = {done, idle: 0};
+        this._maybeRelease();
+    }
+
+    _maybeRelease() {
+        if (!this._release || this._release.idle || this.mapped)
+            return;
+        // not from inside the unmapping itself, which is still walking over the pieces
+        this._release.idle = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._release.idle = 0;
+            if (!this.mapped)
+                this._finishRelease();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _finishRelease() {
+        const done = this._release?.done;
+        if (!this._release)
+            return;
+        this.deactivate();
+        done?.();
+    }
+
+    _cancelRelease() {
+        if (this._release?.idle)
+            GLib.source_remove(this._release.idle);
+        this._release = null;
+    }
+
     deactivate() {
+        this._cancelRelease();
         this._active = false;
         this._stop();
         for (const p of this._pieces.values())
@@ -212,10 +252,16 @@ class GlassBoard extends St.Widget {
             return null;
         const [bx, by] = this.get_transformed_position();
         const e = actor.get_transformed_extents();
-        const w = e.get_width(), h = e.get_height();
+        // The board is drawn at some scale while its menu opens or closes (GNOME grows menus from
+        // 96 %): undo it, or the pieces would be shrunk twice and slip off what they are under.
+        const [bw, bh] = this.get_transformed_size();
+        const own = this.get_allocation_box();
+        const sx = bw > 0 && own.get_width() > 0 ? bw / own.get_width() : 1;
+        const sy = bh > 0 && own.get_height() > 0 ? bh / own.get_height() : 1;
+        const w = e.get_width() / sx, h = e.get_height() / sy;
         if (!(w > 0.5 && h > 0.5))
             return null;
-        return {x: Math.round(e.get_x() - bx), y: Math.round(e.get_y() - by), width: Math.round(w), height: Math.round(h)};
+        return {x: Math.round((e.get_x() - bx) / sx), y: Math.round((e.get_y() - by) / sy), width: Math.round(w), height: Math.round(h)};
     }
 });
 

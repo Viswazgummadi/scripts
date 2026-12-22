@@ -10,8 +10,8 @@
 .ln-layer { font-family: "Adwaita Sans", sans-serif; }
 
 /* ---- the panel ----------------------------------------------------------------------------------- */
-/* The glass draws its own edge; the shadow's solid base is pulled in where the glass covers it. */
-.ln-shadow { margin: 12px; border-radius: @{radius.lg}px; }
+/* The glass draws its own edge, and its shadow only outside itself (GlassShadow in liquid.js). */
+.ln-shadow { -shadow-inset: 12px; }
 .ln-content { padding: 6px 4px; }
 .ln-sections { padding: 12px 8px; spacing: 0; }
 .ln-divider { height: 1px; margin: 14px 8px; }
@@ -137,7 +137,7 @@
 
 /* ---- ink -------------------------------------------------------------------------------------- */
 /* @sides */
-.ln-@side .ln-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 6px 20px 0 @{rgba:shadow,0.24}; }
+.ln-@side .ln-shadow { -shadow-color: @{rgba:shadow,0.24}; -shadow-y: 6px; -shadow-blur: 20px; }
 
 .ln-@side .ln-add-line { background-color: @{rgba:fill,0.06}; }
 .ln-@side .ln-add:focus .ln-add-line { background-color: @{rgba:fill,0.1}; }
@@ -247,4 +247,4 @@
 .ln-player.ln-player-art .ln-pbtn-mode:checked { color: -st-accent-color; }
 
 .ln-light .ln-pop { border: 1px solid @{rgba:shadow,0.08}; }
-.ln-light .ln-shadow { box-shadow: 0 6px 20px 0 @{rgba:shadow,0.14}; }
+.ln-light .ln-shadow { -shadow-color: @{rgba:shadow,0.14}; }

@@ -17,7 +17,7 @@ import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {Glass, edgeFade, onPixel, roundCorners} from './glass.js';
+import {Glass, GlassShadow, edgeFade, onPixel, roundCorners} from './glass.js';
 import {ResultList} from './list.js';
 import {Preview} from './preview.js';
 import {completion} from '../core/fuzzy.js';
@@ -105,7 +105,7 @@ export class LauncherPanel {
 
         this._panel = new St.Widget({style_class: 'sl-panel', name: 'lucent-launcher-panel', layout_manager: new Clutter.BinLayout(), reactive: true,
             width: cfg.width ?? 760, height: BAR_H, pivot_point: new Graphene.Point({x: 0.5, y: 0.0})});
-        this._shadow = new St.Widget({style_class: 'sl-shadow', x_expand: true, y_expand: true});
+        this._shadow = new GlassShadow({style_class: 'sl-shadow', radius: RADIUS});
         this._hairline = new St.Widget({style_class: 'sl-hairline', x_expand: true, y_expand: true});
         this._glass = new Glass();
         this._rim = new St.Widget({style_class: 'sl-rim', x_expand: true, y_expand: true});
@@ -245,6 +245,7 @@ export class LauncherPanel {
         if (this._open)
             return;
         this._build();
+        const leaving = this._root.visible; // caught on its way out: turn round from where it is
         this._open = true;
         this._root.set_size(global.stage.width, global.stage.height);
         Main.layoutManager.uiGroup.set_child_above_sibling(this._root, null);
@@ -271,8 +272,10 @@ export class LauncherPanel {
         this._search();
 
         this._panel.remove_all_transitions();
-        this._panel.opacity = 0;
-        this._panel.scale_x = this._panel.scale_y = 0.965;
+        if (!leaving) {
+            this._panel.opacity = 0;
+            this._panel.scale_x = this._panel.scale_y = 0.965;
+        }
         this._panel.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: ms(170, this._config.v), mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             onStopped: finished => {
                 if (finished)
@@ -293,7 +296,7 @@ export class LauncherPanel {
         this._clearCollapse();
         this._panel.remove_all_transitions();
         this._panel.ease({
-            opacity: 0, scale_x: 0.985, scale_y: 0.985, duration: ms(120, this._config.v), mode: Clutter.AnimationMode.EASE_IN_QUAD,
+            opacity: 0, scale_x: 0.985, scale_y: 0.985, duration: ms(150, this._config.v), mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             onStopped: () => {
                 if (this._open)
                     return;

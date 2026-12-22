@@ -8,7 +8,11 @@
 //   - nothing in the dock's layout is changed: clicks, hover labels, drag and drop and hiding all
 //     work on the real icons as before; only its background is stretched (a transform) to hold
 //     the wider row, and a glass that follows the background, like Blur my Shell's, goes with it;
-//   - the grown icons are not cut off by the dock's scroll area, which clips what it paints.
+//   - the grown icons are not cut off by the dock's scroll area, which clips what it paints;
+//   - Dash to Dock keeps the dock out while the pointer is on its box, and the grown icons reach
+//     past that box (at both ends, and above it): an invisible reactive actor inside the dock,
+//     under its icons, covers what the magnified dock looks like, so pointing at a grown icon
+//     still counts as being on the dock.
 // When the pointer leaves, the clones ease back to the icons' own size and place, and the real
 // icons are shown again.
 import Clutter from 'gi://Clutter';
@@ -19,6 +23,11 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {layout} from './magnifier.js';
 
 const DOCK_NAME = 'dashtodockContainer';
+// How far past the magnified dock the pointer may stray before the dock counts it as gone (px).
+// Without it, sliding along the screen edge a little past the last icon hid the dock and the push
+// against the edge showed it again at once: the dock blinked. Over a dark window the dock's glass
+// is hard to see, so where the dock ends is easy to overshoot.
+const REACH_MARGIN = 16;
 
 // For each side the dock can sit on: the axis icons run along, and the pivot (the edge they grow from).
 const SIDES = {
@@ -31,7 +40,7 @@ const SIDES = {
 export default class LucentDockExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
-        this._docks = new Map(); // dock -> {controller, target, layer, stretch, clones: Map(icon -> {clone, destroyId}), labels: Moved, separators: Moved}
+        this._docks = new Map(); // dock -> {controller, target, layer, stretch, reach: {dash, holder, catcher}, clones: Map(icon -> {clone, destroyId}), labels: Moved, separators: Moved}
         Main.uiGroup.connectObject(
             'child-added', (group, actor) => this._attach(actor),
             'child-removed', (group, actor) => this._detach(actor), this);
@@ -56,7 +65,7 @@ export default class LucentDockExtension extends Extension {
         if (!target)
             return;
         const controller = new Clutter.MotionController();
-        const entry = {controller, target, layer: null, stretch: null, clones: new Map(), labels: new Moved(), separators: new Moved()};
+        const entry = {controller, target, layer: null, stretch: null, reach: null, clones: new Map(), labels: new Moved(), separators: new Moved()};
         controller.connect('motion', () => this._update(dock, entry));
         controller.connect('leave', () => this._settle(entry));
         target.add_action(controller);
@@ -107,6 +116,7 @@ export default class LucentDockExtension extends Extension {
         const grown = result.reduce((sum, r, i) => sum + (r.scale - 1) * length(boxes[i]), 0);
         this._stretch(dock, entry, side, grown);
         this._moveSeparators(dock, entry, side, boxes.map(along), boxes.map(length), result);
+        this._reach(entry, side, boxes, result);
 
         icons.forEach(({icon, container}, i) => {
             let clone = entry.clones.get(icon)?.clone;
@@ -172,8 +182,78 @@ export default class LucentDockExtension extends Extension {
         }
     }
 
+    // What the magnified dock covers on screen (the grown icons and the stretched background)
+    // keeps the dock out, as its own box does. Dash to Dock hides the dock once the pointer is
+    // off its box, and the grown icons reach past it: without this, pointing at a grown icon at
+    // either end, or at the top of one, let the dock slide away, the icons shrank back under the
+    // pointer, and the dock came back, again and again.
+    //
+    // The catcher is an invisible reactive actor inside the dash, so the box still counts the
+    // pointer as on it. It sits in a holder of no size placed first in the dash (a BinLayout,
+    // whose children overlap): the dash keeps its size and the icons stay above it, so clicks and
+    // hover labels still go to them. The box clips what it picks; the clip is widened to match.
+    _reach(entry, side, boxes, result) {
+        const background = entry.stretch?.background;
+        const dash = background?.get_parent();
+        if (!dash)
+            return;
+        let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+        const add = (ax, ay, aw, ah) => {
+            x1 = Math.min(x1, ax);
+            y1 = Math.min(y1, ay);
+            x2 = Math.max(x2, ax + aw);
+            y2 = Math.max(y2, ay + ah);
+        };
+        boxes.forEach((b, i) => {
+            const {scale, shift} = result[i];
+            add(b.x + side.pivot[0] * b.w * (1 - scale) + (side.vertical ? 0 : shift),
+                b.y + side.pivot[1] * b.h * (1 - scale) + (side.vertical ? shift : 0),
+                b.w * scale, b.h * scale);
+        });
+        add(...background.get_transformed_position(), ...background.get_transformed_size());
+        const m = REACH_MARGIN;
+        const rect = {x1: Math.floor(x1) - m, y1: Math.floor(y1) - m, x2: Math.ceil(x2) + m, y2: Math.ceil(y2) + m};
+
+        if (entry.reach?.dash !== dash) {
+            this._dropReach(entry);
+            const holder = new Clutter.Actor({name: 'lucent-dock-reach', width: 0, height: 0});
+            const catcher = new Clutter.Actor({reactive: true});
+            holder.add_child(catcher);
+            dash.insert_child_at_index(holder, 0);
+            const reach = {dash, holder, catcher, gone: false};
+            // the dock may rebuild its dash at any time
+            holder.connect('destroy', () => {
+                reach.gone = true;
+                if (entry.reach === reach) {
+                    entry.reach = null;
+                    entry.stretch?.reach(null, side);
+                }
+            });
+            entry.reach = reach;
+        }
+        const {holder, catcher} = entry.reach;
+        // Where the holder is: laid out at the dash's content corner (before its first layout,
+        // that is where it will be).
+        const [ox, oy] = holder.has_allocation() ? holder.get_transformed_position() : dash.get_transformed_position();
+        catcher.set_position(rect.x1 - ox, rect.y1 - oy);
+        catcher.set_size(rect.x2 - rect.x1, rect.y2 - rect.y1);
+        entry.stretch.reach(rect, side);
+    }
+
+    _dropReach(entry) {
+        const reach = entry.reach;
+        if (!reach)
+            return;
+        entry.reach = null;
+        entry.stretch?.reach(null);
+        if (!reach.gone)
+            reach.holder.destroy();
+    }
+
     // The pointer left: grow the clones back to the icons' own size and place, then hand over.
     _settle(entry) {
+        // the dock may go now: what kept it out past its box goes first
+        this._dropReach(entry);
         entry.labels.reset();
         const ms = this._settings.get_int('settle-time');
         const clones = [...entry.clones.values()].map(c => c.clone);
@@ -229,6 +309,7 @@ export default class LucentDockExtension extends Extension {
             return;
         entry.clearing = true;
         this._cancelSettle(entry);
+        this._dropReach(entry);
         const icons = [...entry.clones.keys()];
         const layer = entry.layer;
         entry.layer = null;
@@ -293,6 +374,7 @@ class Stretch {
         this._box = background.get_parent()?.get_parent() ?? null; // dash-background < dash < box
         this._own = null; // the clip this sets, to tell it from Dash to Dock's
         this._base = null; // Dash to Dock's clip
+        this._reach = null; // {rect (in the box), side}: what the magnified dock covers (see _reach)
         background.set_pivot_point(0.5, 0.5);
         background.connectObject(
             'notify::scale-x', () => this._clip(),
@@ -313,6 +395,20 @@ class Stretch {
         this.background.remove_transition('scale-x');
         this.background.remove_transition('scale-y');
         this.background.set_scale(this._vertical ? 1 : scale, this._vertical ? scale : 1);
+    }
+
+    // Let the box also pick (and paint) over `rect`, a rectangle on the stage: along the dock, and
+    // across it only away from the screen edge, never towards it. Across, Dash to Dock's clip is
+    // what slides the dock out of view; reaching away from the edge cannot keep the dock in view,
+    // as nothing in the box paints there. null: back to Dash to Dock's clip (widened as before).
+    // The rectangle is kept in the box's own coordinates: the box slides when the dock shows.
+    reach(rect, side) {
+        this._reach = null;
+        if (rect && this._box) {
+            const [ox, oy] = this._box.get_transformed_position();
+            this._reach = {rect: {x1: rect.x1 - ox, y1: rect.y1 - oy, x2: rect.x2 - ox, y2: rect.y2 - oy}, side};
+        }
+        this._clip();
     }
 
     // Back to its own size over `ms` milliseconds.
@@ -355,7 +451,26 @@ class Stretch {
         const length = this._vertical ? this.background.height : this.background.width;
         const scale = this._vertical ? this.background.scale_y : this.background.scale_x;
         const half = Math.ceil(Math.max(0, scale - 1) * length / 2);
-        this._own = this._vertical ? [x, y - half, w, h + 2 * half] : [x - half, y, w + 2 * half, h];
+        let [x1, y1, x2, y2] = this._vertical ? [x, y - half, x + w, y + h + half] : [x - half, y, x + w + half, y + h];
+        if (this._reach) {
+            const {rect: r, side} = this._reach;
+            if (this._vertical) {
+                y1 = Math.min(y1, r.y1);
+                y2 = Math.max(y2, r.y2);
+                if (side.pivot[0] === 0)
+                    x2 = Math.max(x2, r.x2);
+                else
+                    x1 = Math.min(x1, r.x1);
+            } else {
+                x1 = Math.min(x1, r.x1);
+                x2 = Math.max(x2, r.x2);
+                if (side.pivot[1] === 0)
+                    y2 = Math.max(y2, r.y2);
+                else
+                    y1 = Math.min(y1, r.y1);
+            }
+        }
+        this._own = [x1, y1, x2 - x1, y2 - y1];
         this._box.set_clip(...this._own);
     }
 }

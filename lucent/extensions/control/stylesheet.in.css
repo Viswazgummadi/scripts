@@ -11,8 +11,8 @@
  */
 
 /* ---- the boards ---------------------------------------------------------------------------------- */
-/* The glass draws its own edge; the shadow's solid base is pulled in where the glass covers it. */
-.lc-shadow { margin: 12px; }
+/* The glass draws its own edge, and its shadow only outside itself (GlassShadow in liquid.js). */
+.lc-shadow { -shadow-inset: 12px; }
 .lc-ring { -ring-width: 3px; }
 
 /* ---- Quick Settings: the menu itself has no surface, the blocks do -------------------------------- */
@@ -144,7 +144,7 @@
 }
 
 /* @sides */
-.lc-@side .lc-shadow { background-color: @{rgb:backdrop}; box-shadow: 0 6px 20px 0 @{rgba:shadow,0.24}; }
+.lc-@side .lc-shadow { -shadow-color: @{rgba:shadow,0.24}; -shadow-y: 6px; -shadow-blur: 20px; }
 .lc-@side .lc-ring { color: @{rgba:fill,0.9}; }
 
 /* header */

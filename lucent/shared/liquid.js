@@ -237,8 +237,46 @@ function cornerShape(w, h, r) {
     return shape;
 }
 
+// What the glass and its shadow share: a shader that knows the rounded shape. The actor may reach
+// `pad` past the shape on every side (the shadow's does).
+const ShapeEffect = GObject.registerClass({GTypeName: tn('ShapeEffect')},
+class ShapeEffect extends Clutter.ShaderEffect {
+    // The size of the texture is only known when it is painted: correct the mapping then (once per
+    // change, so this does not keep asking for frames).
+    vfunc_paint_target(node, paintContext) {
+        const f = textureFrame(this, this.get_actor());
+        if (f) {
+            const scale = this._scale ?? 1, pad = this._pad ?? 0;
+            const key = `${f.x},${f.y},${f.w},${f.h}`;
+            if (key !== this._texKey) {
+                this._texKey = key;
+                this.set_uniform_float('texorigin', 2, [(f.x - pad) * scale, (f.y - pad) * scale]);
+                this.set_uniform_float('texsize', 2, [f.w * scale, f.h * scale]);
+            }
+        }
+        super.vfunc_paint_target(node, paintContext);
+    }
+
+    setShape(width, height, radius, scale, pad = 0) {
+        // the offscreen texture is in device pixels: work there so the edge stays one pixel wide
+        this.set_uniform_float('size', 2, [Math.max(1, width * scale), Math.max(1, height * scale)]);
+        this._scale = scale;
+        this._pad = pad;
+        this._texKey = null;
+        this.set_uniform_float('texorigin', 2, [-pad * scale, -pad * scale]);
+        this.set_uniform_float('texsize', 2, [Math.max(1, (width + 2 * pad) * scale), Math.max(1, (height + 2 * pad) * scale)]);
+        const shape = cornerShape(width * scale, height * scale, radius * scale);
+        for (let k = 0; k < PACKS; k++) {
+            const at = (list, j) => list.slice(j, j + 4).concat([0, 0, 0, 0]).slice(0, 4);
+            this.set_uniform_float(`cp${k}`, 4, at(shape.points, 4 * k));
+            this.set_uniform_float(`cn${k}`, 4, at(shape.normals, 4 * k));
+        }
+        this.set_uniform_float('corner', 2, shape.corner);
+    }
+});
+
 const GlassMask = GObject.registerClass({GTypeName: tn('GlassMask')},
-class GlassMask extends Clutter.ShaderEffect {
+class GlassMask extends ShapeEffect {
     _init() {
         super._init({name: 'sl-glass-mask'});
         this._size = [1, 1];
@@ -250,36 +288,8 @@ class GlassMask extends Clutter.ShaderEffect {
         return s;
     }
 
-    // The size of the texture is only known when it is painted: correct the mapping then (once per
-    // change, so this does not keep asking for frames).
-    vfunc_paint_target(node, paintContext) {
-        const f = textureFrame(this, this.get_actor());
-        if (f) {
-            const scale = this._scale ?? 1;
-            const key = `${f.x},${f.y},${f.w},${f.h}`;
-            if (key !== this._texKey) {
-                this._texKey = key;
-                this.set_uniform_float('texorigin', 2, [f.x * scale, f.y * scale]);
-                this.set_uniform_float('texsize', 2, [f.w * scale, f.h * scale]);
-            }
-        }
-        super.vfunc_paint_target(node, paintContext);
-    }
-
     setParams({width, height, radius, tint, sat, scale, liquid = null}) {
-        // the offscreen texture is in device pixels: work there so the edge stays one pixel wide
-        this.set_uniform_float('size', 2, [Math.max(1, width * scale), Math.max(1, height * scale)]);
-        this._scale = scale;
-        this._texKey = null;
-        this.set_uniform_float('texorigin', 2, [0, 0]);
-        this.set_uniform_float('texsize', 2, [Math.max(1, width * scale), Math.max(1, height * scale)]);
-        const shape = cornerShape(width * scale, height * scale, radius * scale);
-        for (let k = 0; k < PACKS; k++) {
-            const at = (list, j) => list.slice(j, j + 4).concat([0, 0, 0, 0]).slice(0, 4);
-            this.set_uniform_float(`cp${k}`, 4, at(shape.points, 4 * k));
-            this.set_uniform_float(`cn${k}`, 4, at(shape.normals, 4 * k));
-        }
-        this.set_uniform_float('corner', 2, shape.corner);
+        this.setShape(width, height, radius, scale);
         this.set_uniform_float('tint', 4, tint);
         this.set_uniform_float('sat', 1, [sat]);
         this.set_uniform_float('scale', 1, [scale]);
@@ -289,6 +299,152 @@ class GlassMask extends Clutter.ShaderEffect {
         this.set_uniform_float('rim', 1, [liquid?.rim ?? 0]);
         this.set_uniform_float('glow', 1, [liquid?.glow ?? 0]);
         this.queue_repaint();
+    }
+});
+
+// ---- the shadow --------------------------------------------------------------------------------------
+// A soft drop shadow with nothing under the glass. St draws a box-shadow only behind a solid
+// background, and a solid base under translucent glass shows as soon as the panel fades: opacity
+// goes to every layer on its own, so the base came through as a dark box on the way out. Here the
+// shadow is computed (the exact blur of a rounded box: Gaussian across, summed down) and cut away
+// where the glass is, so the two fade together at any opacity.
+//
+// The stylesheet says how it looks: -shadow-color, -shadow-y, -shadow-blur (as in box-shadow) and
+// -shadow-inset (how far inside the glass's box the casting shape sits).
+const SHADOW_DECL = `${DECL}
+uniform vec4 color;
+uniform float sigma;
+uniform float drop;
+uniform float inset;
+uniform float round_;
+float erf_(float x) {
+    float a = abs(x);
+    float t = 1.0 + (0.278393 + (0.230389 + 0.078108 * a * a) * a) * a;
+    t *= t;
+    return sign(x) * (1.0 - 1.0 / (t * t));
+}
+// how much of the box's row at height y lies under the Gaussian around x
+float row(float x, float y, vec2 b, float r) {
+    float cut = max(abs(y) - (b.y - r), 0.0);
+    float w = b.x - r + sqrt(max(r * r - cut * cut, 0.0));
+    float k = 0.70710678 / sigma;
+    return 0.5 * (erf_((x + w) * k) - erf_((x - w) * k));
+}
+`;
+
+const SHADOW_CODE = `
+vec2 half_ = size * 0.5;
+vec2 p = texorigin + cogl_tex_coord_in[0].xy * texsize - half_;
+vec2 n;
+float d = shape(p, half_ - vec2(0.75 * scale), n);
+float outside = smoothstep(-0.7 * scale, 0.7 * scale, d); // what the glass leaves uncovered
+float a = 0.0;
+if (outside > 0.0) {
+    vec2 b = max(half_ - vec2(inset), vec2(1.0));
+    float r = min(round_, min(b.x, b.y));
+    float y = p.y - drop;
+    float lo = max(-b.y, y - 3.0 * sigma), hi = min(b.y, y + 3.0 * sigma);
+    if (hi > lo) {
+        float step_ = (hi - lo) / 12.0;
+        float t = lo + step_ * 0.5;
+        for (int i = 0; i < 12; i++) {
+            float g = (t - y) / sigma;
+            a += exp(-0.5 * g * g) * row(p.x, t, b, r) * step_;
+            t += step_;
+        }
+        a *= 0.39894228 / sigma;
+    }
+}
+a *= outside * color.a * cogl_color_in.a;
+cogl_color_out = vec4(color.rgb * a, a);
+`;
+
+const ShadowEffect = GObject.registerClass({GTypeName: tn('ShadowEffect')},
+class ShadowEffect extends ShapeEffect {
+    vfunc_get_static_snippet() {
+        const s = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, SHADOW_DECL, null);
+        s.set_replace(SHADOW_CODE);
+        return s;
+    }
+
+    setParams({width, height, radius, pad, color, y, blur, inset, scale}) {
+        this.setShape(width, height, radius, scale, pad);
+        this.set_uniform_float('color', 4, color);
+        this.set_uniform_float('sigma', 1, [Math.max(0.5, blur / 2) * scale]);
+        this.set_uniform_float('drop', 1, [y * scale]);
+        this.set_uniform_float('inset', 1, [inset * scale]);
+        this.set_uniform_float('round_', 1, [radius * scale]);
+        this.queue_repaint();
+    }
+});
+
+export const GlassShadow = GObject.registerClass({GTypeName: tn('GlassShadow')},
+class GlassShadow extends St.Widget {
+    _init({style_class, radius}) {
+        // set before super._init: styling can reach vfunc_style_changed from there
+        this._radius = radius;
+        this._look = null;
+        super._init({style_class, x_expand: true, y_expand: true, reactive: false});
+        // the effect needs something painted to work on; its colour is never seen
+        this._sheet = new St.Widget({style: 'background-color: black;', reactive: false});
+        this._fx = new ShadowEffect();
+        this._sheet.add_effect(this._fx);
+        this.add_child(this._sheet);
+        this.connect('notify::allocation', () => this._sync());
+    }
+
+    get radius() {
+        return this._radius;
+    }
+
+    set radius(radius) {
+        if (radius === this._radius)
+            return;
+        this._radius = radius;
+        this._sync();
+    }
+
+    vfunc_get_preferred_width(_forHeight) {
+        return [0, 0];
+    }
+
+    vfunc_get_preferred_height(_forWidth) {
+        return [0, 0];
+    }
+
+    vfunc_style_changed() {
+        super.vfunc_style_changed();
+        const node = this.get_theme_node();
+        const [ok, c] = node.lookup_color('-shadow-color', false);
+        this._look = {
+            color: ok ? [c.red / 255, c.green / 255, c.blue / 255, c.alpha / 255] : [0, 0, 0, 0],
+            y: node.lookup_length('-shadow-y', false)[1] || 0,
+            blur: node.lookup_length('-shadow-blur', false)[1] || 0,
+            inset: node.lookup_length('-shadow-inset', false)[1] || 0,
+        };
+        this.queue_relayout();
+        this._sync();
+    }
+
+    // room for the whole blur on every side
+    get _pad() {
+        const l = this._look;
+        return l ? Math.ceil(1.5 * l.blur + Math.abs(l.y)) : 0;
+    }
+
+    vfunc_allocate(box) {
+        this.set_allocation(box);
+        const pad = this._pad;
+        this._sheet?.allocate(new Clutter.ActorBox({x1: -pad, y1: -pad, x2: box.get_width() + pad, y2: box.get_height() + pad}));
+        this._sync();
+    }
+
+    _sync() {
+        if (!this._fx || !this._look)
+            return;
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const [width, height] = allocatedSize(this);
+        this._fx.setParams({width, height, radius: Math.min(this._radius, height / 2), pad: this._pad, scale, ...this._look});
     }
 });
 
