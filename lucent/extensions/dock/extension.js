@@ -615,7 +615,9 @@ class Stretch {
                     y1 = Math.min(y1, r.y1);
             }
         }
-        this._own = [x1, y1, x2 - x1, y2 - y1];
+        // as the actor keeps them, in single precision: _dockClipped() must know them again, or this
+        // would take its own clip for Dash to Dock's and widen it over and over (at 125 %, the shell hung)
+        this._own = [x1, y1, x2 - x1, y2 - y1].map(Math.fround);
         this._box.set_clip(...this._own);
     }
 }
