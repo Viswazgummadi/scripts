@@ -2,9 +2,14 @@
 // Lucent Dock: magnification for Dash to Dock.
 //
 // How it works. Each dock Dash to Dock puts on screen is an actor named "dashtodockContainer".
-// While the pointer is over one, its icons are drawn by live clones in a layer just above the
-// dock, scaled around the edge the dock sits on and spread apart along it; the real icons stay
-// exactly where they are but become transparent. So:
+// While the pointer is over one, its icons are drawn by live clones in a layer inside the dock's
+// own dash, on top of its glass, scaled around the edge the dock sits on and spread apart along it;
+// the real icons stay exactly where they are but become transparent. So:
+//   - the dock is one object: the grown icons and the glass are children of the same box, so when
+//     Dash to Dock slides, clips or fades that box they cannot come apart, not even for a frame;
+//   - everything magnified (icons, glass, separators, labels) is drawn by one function, _render(),
+//     from two numbers: where the pointer is and how strong the swell is (0 to 1). Only the
+//     strength is animated, so all of it grows and settles in step;
 //   - nothing in the dock's layout is changed: clicks, hover labels, drag and drop and hiding all
 //     work on the real icons as before; only its background is stretched (a transform) to hold
 //     the wider row, and a glass that follows the background, like Blur my Shell's, goes with it;
@@ -17,8 +22,8 @@
 // it is taken as the size on a 2560 x 1440 one and follows the monitor the dock is on (fit.js).
 // The setting itself is never written.
 //
-// When the pointer leaves, the clones ease back to the icons' own size and place, and the real
-// icons are shown again.
+// When the pointer leaves, the strength eases back to 0, which puts the clones exactly on the icons,
+// and the real icons are shown again.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -35,6 +40,7 @@ const DOCK_SCHEMA = 'org.gnome.shell.extensions.dash-to-dock'; // Ubuntu Dock's 
 // against the edge showed it again at once: the dock blinked. Over a dark window the dock's glass
 // is hard to see, so where the dock ends is easy to overshoot.
 const REACH_MARGIN = 16;
+const GROW_TIME = 160; // ms for the icons to swell when the pointer arrives
 
 // For each side the dock can sit on: the axis icons run along, and the pivot (the edge they grow from).
 const SIDES = {
@@ -47,7 +53,7 @@ const SIDES = {
 export default class LucentDockExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
-        this._docks = new Map(); // dock -> {controller, target, layer, stretch, reach: {dash, holder, catcher}, clones: Map(icon -> {clone, destroyId}), labels: Moved, separators: Moved}
+        this._docks = new Map(); // dock -> see _attach()
         Main.uiGroup.connectObject(
             'child-added', (group, actor) => this._attach(actor),
             'child-removed', (group, actor) => this._detach(actor), this);
@@ -79,9 +85,26 @@ export default class LucentDockExtension extends Extension {
         if (!target)
             return;
         const controller = new Clutter.MotionController();
-        const entry = {controller, target, sizing: Sizing.of(dock), layer: null, stretch: null, reach: null, clones: new Map(), labels: new Moved(), separators: new Moved()};
-        controller.connect('motion', () => this._update(dock, entry));
-        controller.connect('leave', () => this._settle(entry));
+        const entry = {
+            controller, target,
+            sizing: Sizing.of(dock),
+            layer: null, // holds the clones, inside the dash
+            stretch: null,
+            reach: null, // {dash, holder, catcher}
+            clones: new Map(), // icon -> {clone, destroyId}
+            labels: new Moved(),
+            separators: new Moved(),
+            hovered: false,
+            pointer: 0, // along the dock, on the stage
+            lag: 0, // how far behind the pointer a new hover starts, gone once fully grown
+            strength: 0, // of the swell, 0 to 1
+            ramp: null, // the timeline moving it
+            clearIdle: 0,
+        };
+        // 'enter' too: the dock can slide in under a pointer that is not moving
+        controller.connect('enter', () => this._hover(dock, entry));
+        controller.connect('motion', () => this._hover(dock, entry));
+        controller.connect('leave', () => this._leave(dock, entry));
         target.add_action(controller);
         dock.connectObject('destroy', () => this._detach(dock), this);
         this._docks.set(dock, entry);
@@ -99,18 +122,101 @@ export default class LucentDockExtension extends Extension {
         this._clear(entry);
     }
 
-    _update(dock, entry) {
-        const magnification = this._settings.get_double('magnification');
-        const icons = dockIcons(dock);
-        if (!icons.length)
-            return;
-        const side = SIDES[Object.keys(SIDES).find(s => dock.has_style_class_name(s)) ?? 'bottom'];
-
-        this._cancelSettle(entry); // a new hover takes over from a settle in progress
-        if (!entry.layer) {
-            entry.layer = new Clutter.Actor({reactive: false});
-            Main.uiGroup.insert_child_above(entry.layer, dock);
+    _hover(dock, entry) {
+        const [px, py] = global.get_pointer();
+        const pointer = dockSide(dock).vertical ? py : px;
+        if (!entry.hovered) {
+            // Coming back while the last hover still settles: glide from there, do not jump.
+            entry.hovered = true;
+            entry.lag = entry.strength > 0 ? entry.pointer - pointer : 0;
+            this._ramp(dock, entry, 1, GROW_TIME);
         }
+        entry.pointer = pointer;
+        this._render(dock, entry);
+    }
+
+    // The pointer left: back to the icons' own size and place, then hand over to them. The dock may
+    // start to slide away meanwhile; the clones are inside it and go along.
+    _leave(dock, entry) {
+        if (!entry.hovered)
+            return;
+        entry.hovered = false;
+        this._dropReach(entry); // the dock may go now: what kept it out past its box goes first
+        this._ramp(dock, entry, 0, this._settings.get_int('settle-time'));
+    }
+
+    // Move the strength to `to`; `ms` is for the whole way, a part of it takes a part of that.
+    _ramp(dock, entry, to, ms) {
+        this._stopRamp(entry);
+        const from = entry.strength;
+        const lag = entry.lag;
+        const duration = Math.round(ms * Math.abs(to - from));
+        const st = St.Settings.get();
+        if (duration < 1 || !st.enable_animations || st.reducedMotion === St.ReducedMotion.REDUCE) {
+            entry.strength = to;
+            entry.lag = 0;
+            this._rampDone(dock, entry);
+            return;
+        }
+        const ramp = new Clutter.Timeline({actor: dock, duration, progress_mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        entry.ramp = ramp;
+        ramp.connect('new-frame', () => {
+            if (entry.ramp !== ramp)
+                return;
+            const t = ramp.get_progress();
+            entry.strength = from + (to - from) * t;
+            if (to > 0)
+                entry.lag = lag * (1 - t);
+            this._render(dock, entry);
+        });
+        ramp.connect('completed', () => {
+            if (entry.ramp !== ramp)
+                return;
+            entry.ramp = null;
+            entry.strength = to;
+            entry.lag = 0;
+            this._rampDone(dock, entry);
+        });
+        ramp.start();
+    }
+
+    _rampDone(dock, entry) {
+        this._render(dock, entry);
+        if (entry.strength > 0)
+            return;
+        // Hand over from the main loop, never from inside an animation's callback: clearing destroys
+        // actors, and doing that while Clutter is in the middle of its own work can abort the shell.
+        entry.clearIdle = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            entry.clearIdle = 0;
+            this._clear(entry);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _stopRamp(entry) {
+        const ramp = entry.ramp;
+        entry.ramp = null;
+        ramp?.stop();
+        if (entry.clearIdle) {
+            GLib.source_remove(entry.clearIdle);
+            entry.clearIdle = 0;
+        }
+    }
+
+    // Draw the magnified dock as it is now: the only place that does.
+    _render(dock, entry) {
+        const icons = dockIcons(dock);
+        const dash = dockBackground(dock)?.get_parent();
+        if (!icons.length || !dash)
+            return;
+        const side = dockSide(dock);
+        const magnification = 1 + (this._settings.get_double('magnification') - 1) * entry.strength;
+        const layer = this._layer(entry, dash);
+        // Where the layer is on the stage. Icons are placed relative to it: both slide together, so
+        // the difference is right at any point of a slide.
+        const [ox, oy] = layer.get_transformed_position();
+        if (!Number.isFinite(ox) || !Number.isFinite(oy))
+            return;
         // Clones for icons that appeared, none for icons that went.
         const live = new Set(icons.map(i => i.icon));
         for (const icon of [...entry.clones.keys()]) {
@@ -124,16 +230,21 @@ export default class LucentDockExtension extends Extension {
             const [w, h] = icon.get_transformed_size();
             return {x, y, w, h};
         });
-        const [px, py] = global.get_pointer();
         const along = b => (side.vertical ? b.y + b.h / 2 : b.x + b.w / 2);
         const length = b => (side.vertical ? b.h : b.w);
-        const result = layout(boxes.map(along), boxes.map(length), side.vertical ? py : px,
+        const result = layout(boxes.map(along), boxes.map(length), entry.pointer + entry.lag,
             magnification, this._settings.get_double('reach'));
         const grown = result.reduce((sum, r, i) => sum + (r.scale - 1) * length(boxes[i]), 0);
         this._stretch(dock, entry, side, grown);
         this._moveSeparators(dock, entry, side, boxes.map(along), boxes.map(length), result);
         this._reach(entry, side, boxes, result);
 
+        const steady = (actor, props) => { // only what changed: setting a position asks for a new layout
+            for (const [key, value] of Object.entries(props)) {
+                if (Math.abs(actor[key] - value) > 0.01)
+                    actor[key] = value;
+            }
+        };
         icons.forEach(({icon, container}, i) => {
             let clone = entry.clones.get(icon)?.clone;
             if (!clone) {
@@ -144,8 +255,7 @@ export default class LucentDockExtension extends Extension {
                 entry.clones.set(icon, {clone, destroyId});
             }
             const b = boxes[i];
-            clone.remove_all_transitions();
-            clone.set({x: b.x, y: b.y, width: b.w, height: b.h});
+            steady(clone, {x: b.x - ox, y: b.y - oy, width: b.w, height: b.h});
             clone.set_pivot_point(...side.pivot);
             clone.scale_x = clone.scale_y = result[i].scale;
             clone.translation_x = side.vertical ? 0 : result[i].shift;
@@ -183,7 +293,8 @@ export default class LucentDockExtension extends Extension {
         for (const separator of dockSeparators(dock)) {
             const [x, y] = separator.get_transformed_position();
             const [w, h] = separator.get_transformed_size();
-            const at = side.vertical ? y + h / 2 : x + w / 2;
+            // where it is laid out, without the move already made
+            const at = side.vertical ? y + h / 2 - separator.translation_y : x + w / 2 - separator.translation_x;
             const i = centers.findLastIndex(c => c < at);
             if (i < 0 || i + 1 >= centers.length)
                 continue;
@@ -192,8 +303,6 @@ export default class LucentDockExtension extends Extension {
             const was = (centers[i] + sizes[i] / 2 + centers[i + 1] - sizes[i + 1] / 2) / 2;
             const move = (before + after) / 2 - was;
             entry.separators.track(separator);
-            separator.remove_transition('translation-x');
-            separator.remove_transition('translation-y');
             separator.set({translation_x: side.vertical ? 0 : move, translation_y: side.vertical ? move : 0});
         }
     }
@@ -230,7 +339,7 @@ export default class LucentDockExtension extends Extension {
         const m = REACH_MARGIN;
         const rect = {x1: Math.floor(x1) - m, y1: Math.floor(y1) - m, x2: Math.ceil(x2) + m, y2: Math.ceil(y2) + m};
 
-        if (entry.reach?.dash !== dash) {
+        if (entry.hovered && entry.reach?.dash !== dash) {
             this._dropReach(entry);
             const holder = new Clutter.Actor({name: 'lucent-dock-reach', width: 0, height: 0});
             const catcher = new Clutter.Actor({reactive: true});
@@ -240,20 +349,20 @@ export default class LucentDockExtension extends Extension {
             // the dock may rebuild its dash at any time
             holder.connect('destroy', () => {
                 reach.gone = true;
-                if (entry.reach === reach) {
+                if (entry.reach === reach)
                     entry.reach = null;
-                    entry.stretch?.reach(null, side);
-                }
             });
             entry.reach = reach;
         }
+        entry.stretch.reach(rect, side); // room to paint the grown icons, until they are back
+        if (!entry.hovered)
+            return;
         const {holder, catcher} = entry.reach;
         // Where the holder is: laid out at the dash's content corner (before its first layout,
         // that is where it will be).
         const [ox, oy] = holder.has_allocation() ? holder.get_transformed_position() : dash.get_transformed_position();
         catcher.set_position(rect.x1 - ox, rect.y1 - oy);
         catcher.set_size(rect.x2 - rect.x1, rect.y2 - rect.y1);
-        entry.stretch.reach(rect, side);
     }
 
     _dropReach(entry) {
@@ -261,49 +370,40 @@ export default class LucentDockExtension extends Extension {
         if (!reach)
             return;
         entry.reach = null;
-        entry.stretch?.reach(null);
         if (!reach.gone)
             reach.holder.destroy();
     }
 
-    // The pointer left: grow the clones back to the icons' own size and place, then hand over.
-    _settle(entry) {
-        // the dock may go now: what kept it out past its box goes first
-        this._dropReach(entry);
-        entry.labels.reset();
-        const ms = this._settings.get_int('settle-time');
-        const clones = [...entry.clones.values()].map(c => c.clone);
-        const st = St.Settings.get();
-        if (!clones.length || !ms || !st.enable_animations || st.reducedMotion === St.ReducedMotion.REDUCE) {
-            this._clear(entry);
-            return;
-        }
-        entry.stretch?.ease(ms);
-        entry.separators.ease(ms);
-        for (const clone of clones) {
-            clone.ease({
-                scale_x: 1, scale_y: 1, translation_x: 0, translation_y: 0,
-                duration: ms,
-                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            });
-        }
-        // Hand over once the clones are back, from a timer of its own: never from a transition's
-        // stopped callback, which also runs when a clone is destroyed (the dock rebuilding or going
-        // away), in the middle of Clutter destroying things; clearing from there destroyed the layer
-        // a second time inside its own destruction, and Clutter aborted the whole shell.
-        this._cancelSettle(entry);
-        entry.settleTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms + 30, () => {
-            entry.settleTimer = 0;
-            this._clear(entry);
-            return GLib.SOURCE_REMOVE;
+    // The clones' layer: last in the dash (a BinLayout, whose children overlap), so above the glass and
+    // the icons, and of no size, so the dash keeps its own.
+    _layer(entry, dash) {
+        if (entry.layer?.get_parent() === dash)
+            return entry.layer;
+        this._dropLayer(entry);
+        const layer = new Clutter.Actor({name: 'lucent-dock-icons', reactive: false, width: 0, height: 0});
+        dash.add_child(layer);
+        layer.get_allocation_box(); // lay it out now: its place is needed in this frame
+        // the dock may rebuild its dash at any time; the clones are destroyed with the layer
+        layer.connect('destroy', () => {
+            if (entry.layer !== layer)
+                return;
+            entry.layer = null;
+            for (const [icon, {destroyId}] of entry.clones) {
+                icon.disconnect(destroyId);
+                icon.opacity = 255;
+            }
+            entry.clones.clear();
         });
+        entry.layer = layer;
+        return layer;
     }
 
-    _cancelSettle(entry) {
-        if (entry.settleTimer) {
-            GLib.source_remove(entry.settleTimer);
-            entry.settleTimer = 0;
-        }
+    _dropLayer(entry) {
+        for (const icon of [...entry.clones.keys()])
+            this._drop(entry, icon, true);
+        const layer = entry.layer;
+        entry.layer = null;
+        layer?.destroy();
     }
 
     // Forget one icon's clone. `alive` is false when the icon itself is being destroyed.
@@ -324,19 +424,16 @@ export default class LucentDockExtension extends Extension {
         if (entry.clearing)
             return;
         entry.clearing = true;
-        this._cancelSettle(entry);
+        this._stopRamp(entry);
+        entry.hovered = false;
+        entry.strength = entry.lag = 0;
         this._dropReach(entry);
-        const icons = [...entry.clones.keys()];
-        const layer = entry.layer;
-        entry.layer = null;
         const stretch = entry.stretch;
         entry.stretch = null;
-        for (const icon of icons)
-            this._drop(entry, icon, true);
+        this._dropLayer(entry);
         entry.labels.reset();
         stretch?.release();
         entry.separators.reset();
-        layer?.destroy();
         entry.clearing = false;
     }
 }
@@ -405,18 +502,10 @@ class Moved {
             this._actors.set(actor, actor.connect('destroy', () => this._actors.delete(actor)));
     }
 
-    // Back to no translation over `ms` milliseconds; they stay tracked until reset().
-    ease(ms) {
-        for (const actor of this._actors.keys())
-            actor.ease({translation_x: 0, translation_y: 0, duration: ms, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-    }
-
     // Back to no translation now, and forget them.
     reset() {
         for (const [actor, id] of this._actors) {
             actor.disconnect(id);
-            actor.remove_transition('translation-x');
-            actor.remove_transition('translation-y');
             actor.set({translation_x: 0, translation_y: 0});
         }
         this._actors.clear();
@@ -457,8 +546,6 @@ class Stretch {
         if (length <= 0)
             return;
         const scale = (length + grown) / length;
-        this.background.remove_transition('scale-x');
-        this.background.remove_transition('scale-y');
         this.background.set_scale(this._vertical ? 1 : scale, this._vertical ? scale : 1);
     }
 
@@ -476,19 +563,12 @@ class Stretch {
         this._clip();
     }
 
-    // Back to its own size over `ms` milliseconds.
-    ease(ms) {
-        this.background.ease({scale_x: 1, scale_y: 1, duration: ms, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-    }
-
     release() {
         if (!this.background)
             return;
         const background = this.background;
         this.background = null;
         background.disconnectObject(this);
-        background.remove_transition('scale-x');
-        background.remove_transition('scale-y');
         background.set_scale(1, 1);
         if (this._box) {
             this._box.disconnectObject(this);
@@ -538,6 +618,11 @@ class Stretch {
         this._own = [x1, y1, x2 - x1, y2 - y1];
         this._box.set_clip(...this._own);
     }
+}
+
+// The side of the screen the dock is on: one of SIDES.
+function dockSide(dock) {
+    return SIDES[Object.keys(SIDES).find(s => dock.has_style_class_name(s)) ?? 'bottom'];
 }
 
 /**
