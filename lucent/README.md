@@ -25,7 +25,7 @@ Each one does a single job, has a preferences window, and can be used on its own
 ## Install
 
 ```sh
-git clone git@github.com:Viswazgummadi/goldengate.git ~/goldengate
+git clone https://github.com/Viswazgummadi/scripts.git ~/goldengate
 cd ~/goldengate/lucent
 ./install.sh            # all of them; or: ./install.sh launcher glass
 ```

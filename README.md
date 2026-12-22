@@ -4,7 +4,7 @@ Everything custom on my machines, in one repo: the terminal, the GNOME desktop, 
 (Lucent). `./install` reproduces all of it on any machine (new or existing), and `./uninstall` reverses it.
 
 ```sh
-git clone git@github.com:Viswazgummadi/goldengate.git ~/goldengate     # private: add this machine's ssh key to GitHub first
+git clone https://github.com/Viswazgummadi/scripts.git ~/goldengate
 cd ~/goldengate
 ./install            # everything; or: ./install terminal   /   ./install desktop
 ```
