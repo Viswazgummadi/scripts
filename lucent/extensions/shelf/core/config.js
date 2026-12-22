@@ -81,8 +81,9 @@ export class Config {
         this._load(true);
         try {
             this._monitor = Gio.File.new_for_path(DIR).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
-            this._monitor.connect('changed', (m, f) => {
-                if (f.get_basename() !== 'config.json')
+            this._monitor.connect('changed', (m, f, other) => {
+                // `other` is the new name when a program saves by writing a new file and renaming it
+                if (f.get_basename() !== 'config.json' && other?.get_basename() !== 'config.json')
                     return;
                 if (this._timer)
                     GLib.source_remove(this._timer);

@@ -28,6 +28,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const SUFFIX = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8);
 const tn = name => `LucentLiquid_${name}_${SUFFIX}`;
 
+// The brightest dark glass may get (0-1), so white text on it keeps a contrast of about 4.5:1.
+export const DARK_CEILING = 0.46;
+
 // All lengths are in device pixels. The liquid terms (band, refraction, dispersion, rim, glow) are
 // zero for plain rounding and frosted glass.
 const POINTS = 33;
@@ -50,6 +53,7 @@ uniform float refraction;
 uniform float dispersion;
 uniform float rim;
 uniform float glow;
+uniform float ceiling_;
 // The shape: a box whose corners are one curve, built in JavaScript (cornerCurve) as POINTS
 // points from where it leaves the top edge to where it meets the side (or, for a capsule, the tip
 // at the middle of the end), with the outward normal at each. corner = how far the curve reaches
@@ -123,6 +127,16 @@ if (dispersion > 0.0) {
 float l = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
 rgb = clamp(mix(vec3(l), rgb, sat), 0.0, 1.0);
 rgb = mix(rgb, tint.rgb, tint.a);
+
+// Light text must stay readable over a white window: glass brighter than the ceiling is eased down
+// to it, hue kept. Below three quarters of the ceiling nothing changes at all, so over a dark or
+// colourful desktop the glass is as clear as ever, and there is no switch that could flicker.
+if (ceiling_ < 1.0) {
+    float lum = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+    float knee = 0.75 * ceiling_;
+    if (lum > knee)
+        rgb *= (knee + (ceiling_ - knee) * (1.0 - exp((knee - lum) / (ceiling_ - knee)))) / lum;
+}
 
 // light from above: a crisp specular line on the rim, brightest where it faces up, a fainter
 // bounce along the bottom, and a soft glow inside the band
@@ -288,7 +302,7 @@ class GlassMask extends ShapeEffect {
         return s;
     }
 
-    setParams({width, height, radius, tint, sat, scale, liquid = null}) {
+    setParams({width, height, radius, tint, sat, scale, liquid = null, ceiling = 1}) {
         this.setShape(width, height, radius, scale);
         this.set_uniform_float('tint', 4, tint);
         this.set_uniform_float('sat', 1, [sat]);
@@ -298,6 +312,7 @@ class GlassMask extends ShapeEffect {
         this.set_uniform_float('dispersion', 1, [liquid?.dispersion ?? 0]);
         this.set_uniform_float('rim', 1, [liquid?.rim ?? 0]);
         this.set_uniform_float('glow', 1, [liquid?.glow ?? 0]);
+        this.set_uniform_float('ceiling_', 1, [Math.max(0.05, ceiling)]);
         this.queue_repaint();
     }
 });
@@ -598,7 +613,7 @@ class Glass extends St.Widget {
         this._clone = null;
         this._mask = null;
         this._blur = null;
-        this._params = {radius: 28, tint: [0.11, 0.11, 0.12, 0.5], sat: 1.7, blur: 64, liquid: null};
+        this._params = {radius: 28, tint: [0.11, 0.11, 0.12, 0.5], sat: 1.7, blur: 64, liquid: null, ceiling: 1};
         this._origin = [0, 0];
         this.connect('notify::allocation', () => this._sync());
     }
@@ -649,8 +664,8 @@ class Glass extends St.Widget {
         this._inner = this._clone = this._blur = null;
     }
 
-    configure({radius, tint, sat, blur, liquid = null}) {
-        Object.assign(this._params, {radius, tint, sat, blur, liquid});
+    configure({radius, tint, sat, blur, liquid = null, ceiling = 1}) {
+        Object.assign(this._params, {radius, tint, sat, blur, liquid, ceiling});
         if (this._blur)
             this._blur.radius = blur;
         this._sync();
@@ -672,6 +687,6 @@ class Glass extends St.Widget {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const [w, h] = allocatedSize(this);
         this._mask.setParams({width: w, height: h, radius: Math.min(this._params.radius, h / 2), tint: this._params.tint,
-            sat: this._params.sat, scale, liquid: this._params.liquid});
+            sat: this._params.sat, scale, liquid: this._params.liquid, ceiling: this._params.ceiling});
     }
 });

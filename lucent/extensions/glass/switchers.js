@@ -7,7 +7,7 @@
 // faded with the popup, and removed with it. The list's own flat background is turned off.
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {Glass, GlassShadow, monitorScale, onPixel} from './liquid.js';
+import {DARK_CEILING, Glass, GlassShadow, monitorScale, onPixel} from './liquid.js';
 
 // widest an app switcher item gets for a long name, px
 const MAX_ITEM = 128;
@@ -63,6 +63,7 @@ export class SwitcherGlass {
             tint: dark ? [0.11, 0.11, 0.12, 0.36] : [0.97, 0.97, 0.98, 0.56],
             sat: 1.8,
             blur: 18,
+            ceiling: dark ? DARK_CEILING : 1,
             liquid: dark ? LIQUID : LIQUID_LIGHT,
         });
 

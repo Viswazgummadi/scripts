@@ -17,7 +17,7 @@ import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {Glass, GlassShadow, edgeFade, onPixel, roundCorners} from './glass.js';
+import {DARK_CEILING, Glass, GlassShadow, edgeFade, onPixel, roundCorners} from './glass.js';
 import {ResultList} from './list.js';
 import {Preview} from './preview.js';
 import {completion} from '../core/fuzzy.js';
@@ -200,6 +200,7 @@ export class LauncherPanel {
             radius: RADIUS,
             tint: dark ? [0.11, 0.11, 0.12, tintA] : [0.97, 0.97, 0.98, Math.min(1, tintA + 0.2)],
             sat: liquid ? g.liquidSaturation ?? 1.8 : g.saturation ?? 1.7,
+            ceiling: dark ? g.ceiling ?? DARK_CEILING : 1,
             // liquid glass is clearer: less blur, and the edge does the work
             blur: liquid ? g.liquidBlur ?? 18 : g.blur ?? 64,
             // the edge is always drawn by the shader, on the same shape as the glass; frosted and

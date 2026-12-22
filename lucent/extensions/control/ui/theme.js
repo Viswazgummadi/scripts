@@ -4,6 +4,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
+import {DARK_CEILING} from '../liquid.js';
 
 export const EASE = Clutter.AnimationMode.EASE_OUT_QUAD;
 export const EASE_IN = Clutter.AnimationMode.EASE_IN_QUAD;
@@ -45,6 +46,7 @@ export function glassParams(config, dark, radius) {
         tint: dark ? [0.11, 0.11, 0.12, tintA] : [0.97, 0.97, 0.98, clamp(tintA + 0.2)],
         sat: liquid ? g.saturation ?? 1.8 : 1.6,
         blur: liquid ? g.blur ?? 18 : g.frostedBlur ?? 48,
+        ceiling: dark ? g.ceiling ?? DARK_CEILING : 1,
         liquid: liquid
             ? {band: 22, refraction: 20, dispersion: 0.3, rim: dark ? 0.6 : 0.88, glow: dark ? 0.06 : 0.08}
             : {band: 0, refraction: 0, dispersion: 0, rim: highContrast ? 0.9 : dark ? 0.35 : 0.7, glow: 0},

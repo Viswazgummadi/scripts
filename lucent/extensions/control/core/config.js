@@ -13,7 +13,7 @@ export const DEFAULTS = {
         'banners: pop-up notifications get the same glass. hideMedia: the clock menu leaves out the media player (Lucent Shelf has one).',
         'swipe: drag a pop-up notification sideways to put it away; it stays in the clock menu. dots: an app with notifications gets a dot on its dock icon instead of a number.',
         'theme: "auto" follows the system dark/light style; or "dark" / "light".',
-        'glass.style: "liquid" (clear, with a bright rim) or "frosted". tint 0..1, blur in px, saturation >= 1. Left out: Lucent Shelf\'s glass, so the menus and the sidebar look the same.',
+        'glass.style: "liquid" (clear, with a bright rim) or "frosted". tint 0..1, blur in px, saturation >= 1, ceiling 0..1: the brightest dark glass may get over a bright window (lower: darker, text easier to read; 1: no limit). Left out: Lucent Shelf\'s glass, so the menus and the sidebar look the same.',
     ],
     hold: 500,
     gestures: true,
@@ -55,8 +55,9 @@ export class Config {
         this._load();
         try {
             this._monitor = Gio.File.new_for_path(DIR).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
-            this._monitor.connect('changed', (m, f) => {
-                if (f.get_basename() !== 'config.json')
+            this._monitor.connect('changed', (m, f, other) => {
+                // `other` is the new name when a program saves by writing a new file and renaming it
+                if (f.get_basename() !== 'config.json' && other?.get_basename() !== 'config.json')
                     return;
                 if (this._timer)
                     GLib.source_remove(this._timer);

@@ -10,7 +10,7 @@ export const DEFAULTS = {
         'shortcut: a GTK accelerator, e.g. "<Super>space" or "<Control>space".',
         'theme: "auto" follows the system dark/light style; or "dark" / "light".',
         'width / top: panel width in px and its distance from the top as a fraction of the screen.',
-        'glass: blur radius, tint opacity (0..1) and colour saturation boost behind the panel.',
+        'glass: blur radius, tint opacity (0..1) and colour saturation boost behind the panel; ceiling 0..1: the brightest dark glass may get over a bright window (default 0.46; 1: no limit).',
         'searchEngine: %s is replaced by the query. webShortcuts: "yt lofi" searches YouTube, etc.',
         'webSuggestions: send what you type to DuckDuckGo for suggestions (off = nothing typed leaves the machine',
         '  except when you pick a web search, a definition lookup or a currency rate refresh).',
@@ -76,8 +76,9 @@ export class Config {
         this._load(true);
         try {
             this._monitor = Gio.File.new_for_path(DIR).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
-            this._monitor.connect('changed', (m, f) => {
-                if (f.get_basename() !== 'config.json')
+            this._monitor.connect('changed', (m, f, other) => {
+                // `other` is the new name when a program saves by writing a new file and renaming it
+                if (f.get_basename() !== 'config.json' && other?.get_basename() !== 'config.json')
                     return;
                 if (this._timer)
                     GLib.source_remove(this._timer);
