@@ -1,0 +1,33 @@
+%YAML 1.2
+---
+name: pov (micro)
+scope: source.micro-pov
+file_extensions: []
+contexts:
+  main:
+  - match: /\*
+    push: region0
+  - match: //.*
+    scope: comment.line.pov
+  - match: \b(union|group|subgroup)\b
+    scope: constant.other.pov
+  - match: (\{|\}|\(|\)|\;|\]|\[|`|\\|\$|<|>|!|=|&|\|)
+    scope: keyword.operator.pov
+  - match: \b(fog|object|camera)\b
+    scope: entity.name.function.pov
+  - match: \b(light_source|background)\b
+    scope: entity.name.function.pov
+  - match: ^\b(texture)\b
+    scope: entity.name.function.pov
+  - match: \b(fog_type|fog_offset|fog_alt|rgb|distance|transform)\b
+    scope: keyword.control.pov
+  - match: \b(orthographic|location|up|right|direction|clipped_by)\b
+    scope: keyword.control.pov
+  - match: \b(sphere|cylinder|translate|matrix|rotate|scale)\b
+    scope: keyword.control.pov
+  - match: ^[[:space:]]*#[[:space:]]*(declare)
+    scope: keyword.other.pov
+  region0:
+  - meta_scope: comment.line.pov
+  - match: \*/
+    pop: true

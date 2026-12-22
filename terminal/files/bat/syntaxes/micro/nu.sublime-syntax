@@ -1,0 +1,197 @@
+%YAML 1.2
+---
+name: nu (micro)
+scope: source.micro-nu
+file_extensions: []
+contexts:
+  main:
+  - match: '#'
+    push: region0
+  - match: /\*
+    push: region1
+  - match: '"'
+    push: region2
+  - match: ''''
+    push: region3
+  - match: ([0-9]+(\.\.))?
+    scope: constant.numeric.nu
+  - match: ((\.\.)[0-9]+)?
+    scope: constant.numeric.nu
+  - match: ([0-9]+(\.\.)[0-9]+)?
+    scope: constant.numeric.nu
+  - match: \b([0-9]+[-][0-9]+[-][0-9]+([T][0-9]+[:][0-9]+[:][0-9]+)?([\+][0-9]+[:][0-9]+)?)\b
+    scope: constant.numeric.nu
+  - match: \b[-+]?([0-9]+(sec|min|hr|day|wk))?\b
+    scope: constant.numeric.nu
+  - match: \b[-+]?([0-9]+[num]?[s])?\b
+    scope: constant.numeric.nu
+  - match: \b[-+]?([0-9]+[BbMmGgTtPp][i]?[Bb]?)?\b
+    scope: constant.numeric.nu
+  - match: \b[-+]?(0(x|b|o)\[[0-9a-fA-F ]+\])
+    scope: constant.numeric.nu
+  - match: \b[-+]?([1-9][0-9])*\b
+    scope: constant.numeric.nu
+  - match: \b(false|true)\b
+    scope: constant.other.nu
+  - match: \b(when|where|which|window|with-column|with-env|wrap)\b
+    scope: keyword.control.nu
+  - match: \b(use|value-counts|var|version|view-source|watch)\b
+    scope: keyword.control.nu
+  - match: \b(upsert|url host|url path|url query|url scheme|url)\b
+    scope: keyword.control.nu
+  - match: \b(transpose|tutor|unalias|uniq|unique|update|update cells)\b
+    scope: keyword.control.nu
+  - match: \b(to-lowercase|to-nu|to-parquet|to-uppercase|touch|to)\b
+    scope: keyword.control.nu
+  - match: \b(to url|to xml|to yaml|to-csv|to-df|to-dummies|to-lazy)\b
+    scope: keyword.control.nu
+  - match: \b(to html|to json|to md|to nuon|to text|to toml|to tsv)\b
+    scope: keyword.control.nu
+  - match: \b(take until|take while|take|term size|to csv)\b
+    scope: keyword.control.nu
+  - match: \b(str-lengths|str-slice|strftime|str|sum|sys|table)\b
+    scope: keyword.control.nu
+  - match: \b(str to-datetime|str to-decimal|str to-int|str trim|str upcase)\b
+    scope: keyword.control.nu
+  - match: \b(str snake-case|str starts-with|str substring|str title-case)\b
+    scope: keyword.control.nu
+  - match: \b(str replace|str reverse|str rpad|str screaming-snake-case)\b
+    scope: keyword.control.nu
+  - match: \b(str index-of|str kebab-case|str length|str lpad|str pascal-case)\b
+    scope: keyword.control.nu
+  - match: \b(str collect|str contains|str downcase|str ends-with|str find-replace)\b
+    scope: keyword.control.nu
+  - match: \b(split-by|split|std|std|str camel-case|str capitalize)\b
+    scope: keyword.control.nu
+  - match: \b(sort-by|source|split chars|split column|split row)\b
+    scope: keyword.control.nu
+  - match: \b(size|skip until|skip while|skip|sleep|slice|sort)\b
+    scope: keyword.control.nu
+  - match: \b(seq date|set|set-with-idx|shape|shells|shift|shuffle)\b
+    scope: keyword.control.nu
+  - match: \b(run-external|sample|save|select|select|seq|seq char)\b
+    scope: keyword.control.nu
+  - match: \b(roll left|roll right|roll up|rolling|roll|rotate)\b
+    scope: keyword.control.nu
+  - match: \b(replace|replace-all|reverse|reverse|rm|roll down)\b
+    scope: keyword.control.nu
+  - match: \b(random uuid|random|range|reduce|register|reject|rename)\b
+    scope: keyword.control.nu
+  - match: \b(random chars|random decimal|random dice|random integer)\b
+    scope: keyword.control.nu
+  - match: \b(quantile|query json|query web|query xml|query|random bool)\b
+    scope: keyword.control.nu
+  - match: \b(path type|path|pivot|post|prepend|print|ps|quantile)\b
+    scope: keyword.control.nu
+  - match: \b(path expand|path join|path parse|path relative-to|path split)\b
+    scope: keyword.control.nu
+  - match: \b(par-each|parse|path basename|path dirname|path exists)\b
+    scope: keyword.control.nu
+  - match: \b(overlay add|overlay list|overlay new|overlay remove|p)\b
+    scope: keyword.control.nu
+  - match: \b(nth|nu-highlight|open|open-df|otherwise|overlay)\b
+    scope: keyword.control.nu
+  - match: \b(min|mkdir|module|move|mv|n|n-unique|n-unique)\b
+    scope: keyword.control.nu
+  - match: \b(mean|median|melt|merge|metadata)\b
+    scope: keyword.control.nu
+  - match: \b(math sqrt|math stddev|math sum|math variance|math|max)\b
+    scope: keyword.control.nu
+  - match: \b(math median|math min|math mode|math product|math round)\b
+    scope: keyword.control.nu
+  - match: \b(math avg|math ceil|math eval|math floor|math max)\b
+    scope: keyword.control.nu
+  - match: \b(lines|list|lit|load-env|ls|ls-df|match|math abs)\b
+    scope: keyword.control.nu
+  - match: \b(keybindings|kill|last|length|let-env|let)\b
+    scope: keyword.control.nu
+  - match: \b(keep while|keybindings default|keybindings listen|keybindings list)\b
+    scope: keyword.control.nu
+  - match: \b(is-null|is-unique|join|keep|keep until)\b
+    scope: keyword.control.nu
+  - match: \b(is-admin|is-duplicated|is-in|is-not-null)\b
+    scope: keyword.control.nu
+  - match: \b(into duration|into filesize|into int|into string|into)\b
+    scope: keyword.control.nu
+  - match: \b(inc|input|insert|into binary|into bool|into datetime|into decimal)\b
+    scope: keyword.control.nu
+  - match: \b(headers|help|hide|histogram|history|if|ignore)\b
+    scope: keyword.control.nu
+  - match: \b(group|gstat|g|hash base64|hash md5|hash sha256|hash)\b
+    scope: keyword.control.nu
+  - match: \b(get-weekday|get-year|get|glob|grid|group-by)\b
+    scope: keyword.control.nu
+  - match: \b(get-month|get-nanosecond|get-ordinal|get-second|get-week)\b
+    scope: keyword.control.nu
+  - match: \b(from yaml|from yml|from|get-day|get-hour|get-minute)\b
+    scope: keyword.control.nu
+  - match: \b(from toml|from tsv|from url|from vcf|from xlsx|from xml)\b
+    scope: keyword.control.nu
+  - match: \b(from ics|from ini|from json|from nuon|from ods|from ssv)\b
+    scope: keyword.control.nu
+  - match: \b(fmt|format filesize|format|for|from csv|from eml)\b
+    scope: keyword.control.nu
+  - match: \b(fill-null|filter-with|find|first|flatten)\b
+    scope: keyword.control.nu
+  - match: \b(export extern|export|expr-not|extern|fetch|fill-na)\b
+    scope: keyword.control.nu
+  - match: \b(export alias|export def|export def-env|export env)\b
+    scope: keyword.control.nu
+  - match: \b(enter|env|error make|every|exec|exit|explode)\b
+    scope: keyword.control.nu
+  - match: \b(drop-nulls|dtypes|du|each while|each|echo|empty?)\b
+    scope: keyword.control.nu
+  - match: \b(df-not|do|drop|drop|drop column|drop nth|drop-duplicates)\b
+    scope: keyword.control.nu
+  - match: \b(def-env|default|def|describe|describe|detect columns)\b
+    scope: keyword.control.nu
+  - match: \b(db select|db testing|db where|db|debug|decode)\b
+    scope: keyword.control.nu
+  - match: \b(db open|db or|db order-by|db over|db query|db schema)\b
+    scope: keyword.control.nu
+  - match: \b(db describe|db fn|db from|db group-by|db join|db limit)\b
+    scope: keyword.control.nu
+  - match: \b(date to-timezone|date|db and|db as|db col|db collect)\b
+    scope: keyword.control.nu
+  - match: \b(date list-timezone|date now|date to-record|date to-table)\b
+    scope: keyword.control.nu
+  - match: \b(count|count-null|cp|cumulative|date format|date humanize)\b
+    scope: keyword.control.nu
+  - match: \b(concatenate|config|config env|config nu|contains)\b
+    scope: keyword.control.nu
+  - match: \b(char|clear|col|collect|columns|compact|complete)\b
+    scope: keyword.control.nu
+  - match: \b(as-datetime|as|benchmark|build-string|cache|cal|cd)\b
+    scope: keyword.control.nu
+  - match: \b(arg-min|arg-sort|arg-true|arg-unique|as-date)\b
+    scope: keyword.control.nu
+  - match: \b(ansi strip|ansi|any?|append|append|arg-max)\b
+    scope: keyword.control.nu
+  - match: \b(agg-groups|agg|alias|all-false|all-true|all?|ansi gradient)\b
+    scope: keyword.control.nu
+  - match: '[-+/*=<>!~%?:\&|]'
+    scope: keyword.operator.nu
+  region0:
+  - meta_scope: comment.line.nu
+  - match: $
+    pop: true
+  region1:
+  - meta_scope: comment.line.nu
+  - match: \*/
+    pop: true
+  - match: (FIXME|TODO|NOTE):?
+    scope: constant.language.nu
+  region2:
+  - meta_scope: string.quoted.nu
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.nu
+  - match: \\.
+  region3:
+  - meta_scope: string.quoted.nu
+  - match: ''''
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.nu
+  - match: \\.

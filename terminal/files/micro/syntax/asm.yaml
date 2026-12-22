@@ -1,26 +1,114 @@
-# Assembly, GNU as style for RISC-V (replaces micro's x86-only asm syntax). Any mnemonic is coloured,
+# Assembly for every LLVM target, GNU as style (replaces micro's x86-only asm syntax). Any mnemonic is coloured,
 # so custom instructions (xcdactc) are too.
 filetype: asm
 
 detect:
-    filename: "\\.(S|s|asm)$"
+    filename: '\.([sS]|asm|ASM)(\.([a-z0-9]+\.)?(expected|expected2|in|template|tmpl))?$'
 
 rules:
-    - statement: "^[[:space:]]*[a-z][a-z0-9_.]*\\b"
-    - identifier: "\\b(zero|ra|sp|gp|tp|fp|t[0-6]|s[0-9]|s1[01]|a[0-7]|x([0-9]|[12][0-9]|3[01])|f([0-9]|[12][0-9]|3[01])|ft([0-9]|1[01])|fs([0-9]|1[01])|fa[0-7])\\b"
-    - constant.number: "\\b(0x[0-9A-Fa-f]+|0b[01]+|-?[0-9]+)\\b"
-    - type.keyword: "(^|[[:space:]])\\.[a-zA-Z_][a-zA-Z0-9_]*\\b"
-    - special: "%(hi|lo|pcrel_hi|pcrel_lo|got_pcrel_hi|tprel_hi|tprel_lo|tprel_add|tls_ie_pcrel_hi|tls_gd_pcrel_hi)\\b"
-    - special: "^[[:space:]]*[.$a-zA-Z0-9_]+:"
-    - preproc: "^[[:space:]]*#[[:space:]]*(define|undef|include|if|ifdef|ifndef|elif|else|endif|error|warning|pragma)\\b"
+    - statement: '^[[:space:]]*(\{\w+\}[[:space:]]*)?[a-zA-Z][\w.]*'
+    - statement: '^[[:space:]]*(lock|rep|repn?[ez]|notrack|data16|bnd)[[:space:]]+[a-z]\w*'
+    - statement: '^[^[:space:]:"]+:[[:space:]]+[a-zA-Z][\w.]*'
+    # registers: RISC-V, AArch64/ARM, AMDGPU, x86 (Intel syntax), PowerPC, SystemZ, Hexagon ...
+    - identifier: '\b(zero|ra|sp|gp|tp|fp|lr|pc|ip|sb|sl|wsp|xzr|wzr|nzcv|[cs]psr(_\w+)?|fpscr|apsr(_\w+)?|vcc(_lo|_hi)?|exec(_lo|_hi)?|scc|flat_scratch(_lo|_hi)?|xnack_mask|src_\w+|vl|vtype|frm|fflags|fcsr|vxrm|ctr|xer)\b'
+    - identifier: '\b([abcdfhkmpqrstvwxyz]|f[ats]|cr|za|zt|pn|wr|vs|ttmp|acc|vcr|[xyz]mm|tmm|bnd|st|dr)[0-9]{1,3}(:[0-9]+|\.[0-9]*[bhsdqtm])?\b'
+    - identifier: '\b(v|s|a|ttmp)\[[0-9]+(:[0-9]+)?\]'
+    - identifier: '\b([re]?(ax|bx|cx|dx|si|di|bp|sp|ip)|[abcd][lh]|(si|di|bp|sp)l|r[0-9]+[dwb]|[c-gs]s)\b'
+    - identifier: '%[a-z][a-z0-9]*(\([0-9]\))?|\$[a-z][a-z0-9]*\b|\{?%k[0-7]\}?'
+    - constant.number: '[#$]?[-+]?\b(0[xX][0-9A-Fa-f]+(\.[0-9A-Fa-f]*)?([pP][-+]?[0-9]+)?|0[bB][01]+|[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?|[0-9][0-9A-Fa-f]*h)\b'
+    - special: '%(hi|lo|pcrel_hi|pcrel_lo|got_pcrel_hi|tprel_hi|tprel_lo|tprel_add|tls_ie_pcrel_hi|tls_gd_pcrel_hi|tlsdesc_\w+|higher|highest|got|got_\w+|call16|gp_rel|hi20|lo12|abs_\w+|pc_\w+|ie_\w+|ld_\w+|le_\w+|gd_\w+)\('
+    - special: ':[a-z][a-z0-9_]*:'
+    - special: '@[a-zA-Z_]\w*'
+    - type.keyword: '(^|[[:space:];])\.[a-zA-Z_][\w.]*'
+    - identifier.var: '\\[\w@]+(\(\))?'
+    - special: '\.L[\w$.]+'
+    - special: '^[[:space:]]*[.$@?a-zA-Z0-9_]+:'
+    - preproc: '^[[:space:]]*#[[:space:]]*(define|undef|include|if|ifdef|ifndef|elif|else|endif|error|warning|pragma)\b'
+    - special:
+        start: '^(#|//|;|@)?--- '
+        end: '$'
+        rules: []
     - constant.string:
-        start: "\""
-        end: "\""
-        skip: "\\\\."
-        rules: []
-    - comment: "(^|[[:space:]])#([[:space:]]|$|APP|NO_APP).*$"
-    - comment: "//.*$"
+        start: '"'
+        end: '("|$)'
+        skip: '\\.'
+        rules:
+            - constant.specialChar: '\\([0-7]{1,3}|x[0-9A-Fa-f]+|.)'
+    # comment characters differ by target: // everywhere, # (x86, RISC-V ...), @ (ARM), ; (AMDGPU, Darwin, MASM), ! (SPARC), * (z/OS)
     - comment:
-        start: "/\\*"
-        end: "\\*/"
-        rules: []
+        start: '//'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '/\*'
+        end: '\*/'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '^[[:space:]]*#(#|[[:space:]]|$|[-A-Z=])|[[:space:]]##?([[:space:]]|$)'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '^[[:space:]]*@([^a-z]|$)|[[:space:]]@([[:space:]]|$)'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '^[[:space:]]*;|[[:space:]];([[:space:]]|$)'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '^[[:space:]]*!|[[:space:]]![[:space:]]'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '^\*'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

@@ -1,0 +1,29 @@
+%YAML 1.2
+---
+name: mc (micro)
+scope: source.micro-mc
+file_extensions: []
+contexts:
+  main:
+  - match: '#'
+    push: region0
+  - match: dnl
+    push: region1
+  - match: '`'
+    push: region2
+  - match: ^(DAEMON_OPTIONS|MAILER)
+    scope: keyword.control.mc
+  - match: ^(divert|VERSIONID|OSTYPE|DOMAIN|FEATURE|define)
+    scope: keyword.control.mc
+  region0:
+  - meta_scope: comment.line.mc
+  - match: $
+    pop: true
+  region1:
+  - meta_scope: comment.line.mc
+  - match: $
+    pop: true
+  region2:
+  - meta_scope: string.quoted.mc
+  - match: ''''
+    pop: true

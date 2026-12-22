@@ -1,0 +1,71 @@
+%YAML 1.2
+---
+name: cake (micro)
+scope: source.micro-cake
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ''''
+    push: region1
+  - match: //
+    push: region2
+  - match: /\*
+    push: region3
+  - match: ^[[:space:]]*#(addin|break|l(oad)?|module|r(eference)?|tool)
+    scope: keyword.other.cake
+  - match: \b([0-9._]+|0x[A-Fa-f0-9_]+|0b[0-1_]+)[FL]?\b
+    scope: constant.numeric.cake
+  - match: '[\-+/*=<>?:!~%\&|]'
+    scope: keyword.operator.cake
+  - match: \b(true|false)\b
+    scope: constant.language.cake
+  - match: \b(break|continue)\b
+    scope: constant.other.cake
+  - match: \b(from|where|select|group|info|orderby|join|let|in|on|equals|by|ascending|descending)\b
+    scope: keyword.control.cake
+  - match: \b(abstract|add|and|args|async|await|class|const|delegate|enum|event|explicit|extern|file|get|global|implicit|in|init|internal|interface|nameof|namespace|not|notnull|operator|or|out|override|params|partial|private|protected|public|readonly|record|ref|remove|required|scoped|sealed|set|sizeof|stackalloc|static|struct|typeof|unsafe|using|value|virtual|volatile|yield)\b
+    scope: keyword.control.cake
+  - match: \b(alias|as|case|catch|checked|default|do|dynamic|else|finally|fixed|for|foreach|goto|if|is|lock|new|null|return|switch|throw|try|unchecked|when|while|with)\b
+    scope: keyword.control.cake
+  - match: \b(bool|byte|sbyte|char|decimal|double|float|IntPtr|int|uint|long|ulong|managed|unmanaged|nint|nuint|object|short|ushort|string|base|this|var|void)\b
+    scope: support.function.cake
+  - match: ([A-Za-z0-9_]*[[:space:]]*[()])
+    scope: entity.name.function.cake
+  - match: ^[[:space:]]*#[[:space:]]*(define|elif|else|endif|endregion|error|if|line|nullable|pragma|region|undef|warning)
+    scope: keyword.other.cake
+  - match: '@[A-Za-z]+'
+    scope: variable.other.member.cake
+  - match: class +[A-Za-z0-9]+ *((:) +[A-Za-z0-9.]+)?
+    scope: entity.name.type.cake
+  region0:
+  - meta_scope: string.quoted.cake
+  - match: '"'
+    pop: true
+  - match: \\u[A-Fa-f0-9]{4}
+    scope: constant.character.escape.cake
+  - match: \\([btnfr]|'|\"|\\)
+    scope: constant.character.escape.cake
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.cake
+  - match: ''''
+    pop: true
+  - match: \\u[A-Fa-f0-9]{4}
+    scope: constant.character.escape.cake
+  - match: \\([btnfr]|'|\"|\\)
+    scope: constant.character.escape.cake
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.cake
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.cake
+  region3:
+  - meta_scope: comment.line.cake
+  - match: \*/
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.cake

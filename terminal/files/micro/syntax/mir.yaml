@@ -1,0 +1,81 @@
+# LLVM Machine IR (.mir): YAML with LLVM IR and machine instructions inside. Keywords come from LLVM 24 (main, 511c9b6d60fb).
+filetype: mir
+
+detect:
+    filename: '\.mir(\.([a-z0-9]+\.)?(expected|expected2|in|template|tmpl))?$'
+
+rules:
+    # --- |  : LLVM IR
+    - default:
+        start: '^---[[:space:]]*\|.*$'
+        end: '^(\.\.\.|---)'
+        rules:
+            - special: '\b(disable_sanitizer_instrumentation|coro_only_destroy_when_complete|inaccessiblemem_or_argmemonly|sanitize_numerical_stability|sanitize_realtime_blocking|speculative_load_hardening|sanitize_address_dyninit|dereferenceable_or_null|no_sanitize_hwaddress|nocreateundeforpoison|null_pointer_is_valid|dso_local_equivalent|sanitize_alloc_token|sanitize_concurrency|fn_ret_thunk_extern|inaccessiblememonly|likely_module_local|no_sanitize_address|nosanitize_coverage|nodivergencesource|sanitize_hwaddress|nosanitize_bounds|presplitcoroutine|sanitize_realtime|hybrid_patchable|sanitize_address|address_is_null|coro_elide_safe|dereferenceable|inaccessiblemem|noimplicitfloat|read_provenance|sanitize_memory|sanitize_memtag|sanitize_thread|shadowcallstack|dead_on_return|dead_on_unwind|denormal_fpenv|alwaysuniform|optforfuzzing|returns_twice|sanitize_type|DISPLAY_NAME|alwaysinline|blockaddress|mustprogress|positivezero|preallocated|preservesign|speculatable|vscale_range|elementtype|elementwise|fmaximumnum|fminimumnum|initializes|noduplicate|nonlazybind|skipprofile|target_mem0|target_mem1|allocalign|argmemonly|convergent|inlinehint|nocallback|nocf_check|provenance|swiftasync|swifterror|target_mem|willreturn|allockind|allocsize|jumptable|monotonic|nobuiltin|nocapture|nofpclass|nofreeobj|nooutline|noprofile|norecurse|noredzone|readwrite|safestack|sspstrong|swiftself|syncscope|udec_wrap|uinc_wrap|unordered|usub_cond|writeonly|allocptr|captures|contract|disjoint|errnomem|fmaximum|fminimum|inalloca|inbounds|noinline|noreturn|nounwind|optdebug|readnone|readonly|returned|samesign|strictfp|usub_sat|volatile|writable|acq_rel|acquire|address|builtin|dynamic|flatten|inrange|minsize|noalias|nomerge|nonnull|noundef|optnone|optsize|ptrauth|reassoc|release|seq_cst|signext|uwtable|zeroext|argmem|atomic|immarg|memory|no_cfi|nofree|nosync|sspreq|async|byref|byval|exact|inreg|naked|nnorm|noext|noipa|nzero|pnorm|pzero|range|splat|write|arcp|cold|fast|ieee|nest|ninf|nnan|nneg|norm|nsub|nusw|pinf|psub|qnan|read|snan|sret|sync|umin|xchg|zero|afn|all|hot|inf|nan|nsw|nsz|nuw|oeq|oge|sge|ssp|br|eq)\b'
+            - type.keyword: '\b(aarch64_sme_preservemost_from_x0|aarch64_sme_preservemost_from_x1|aarch64_sme_preservemost_from_x2|cheriot_compartmentcalleecc|cheriot_compartmentcallcc|amdgpu_cs_chain_preserve|wasm_emscripten_invokecc|aarch64_sve_vector_pcs|externally_initialized|amdgpu_gfx_whole_wave|cheriot_librarycallcc|available_externally|aarch64_vector_pcs|local_unnamed_addr|x86_vectorcallcc|amdgpu_cs_chain|arm_aapcs_vfpcc|cfguard_checkcc|dso_preemptable|preserve_mostcc|preserve_nonecc|riscv_vector_cc|source_filename|uselistorder_bb|cxx_fast_tlscc|intel_ocl_bicc|preserve_allcc|x86_fastcallcc|x86_thiscallcc|amdgpu_kernel|avr_builtincc|msp430_intrcc|nodeduplicate|x86_64_sysvcc|x86_regcallcc|x86_stdcallcc|avr_signalcc|inteldialect|linkonce_odr|localdynamic|riscv_vls_cc|thread_local|unnamed_addr|uselistorder|arm_aapcscc|extern_weak|initialexec|personality|pisa_kernel|spir_kernel|swifttailcc|alignstack|amdgpu_gfx|arm_apcscc|attributes|avr_intrcc|code_model|datalayout|exactmatch|m68k_rtdcc|ptx_device|ptx_kernel|sideeffect|x86_intrcc|addrspace|amdgpu_cs|amdgpu_es|amdgpu_gs|amdgpu_hs|amdgpu_ls|amdgpu_ps|amdgpu_vs|appending|dllexport|dllimport|dso_local|localexec|partition|prefalign|protected|spir_func|anyregcc|constant|distinct|external|hhvm_ccc|internal|linkonce|prologue|samesize|weak_odr|declare|default|graalcc|largest|private|section|swiftcc|win64cc|coldcc|comdat|common|define|fastcc|global|hhvmcc|hidden|module|prefix|tailcc|target|triple|alias|align|ghccc|ifunc|type|weak|any|asm|ccc|cc|gc)\b'
+            - type.keyword: '\bcc[ \t]*[0-9]+\b'
+            - statement: '\b(extractelement|addrspacecast|getelementptr|insertelement|shufflevector|extractvalue|catchswitch|insertvalue|unreachable|bitextract|cleanuppad|cleanupret|indirectbr|landingpad|atomicrmw|bitinsert|ptrtoaddr|catchpad|catchret|inttoptr|musttail|ptrtoint|bitcast|cleanup|cmpxchg|fptrunc|alloca|callbr|caller|filter|fptosi|fptoui|freeze|invoke|notail|resume|select|sitofp|switch|uitofp|unwind|va_arg|within|catch|fence|fpext|store|trunc|ashr|call|fadd|fcmp|fdiv|fmul|fneg|frem|from|fsub|icmp|load|lshr|sdiv|sext|srem|tail|udiv|urem|zext|STR|add|and|mul|phi|ret|shl|sub|xor|or|to)\b'
+            - type: '\b(ppc_fp128|metadata|x86_fp80|x86_amx|bfloat|double|opaque|vscale|float|fp128|label|token|half|void|ptr)\b'
+            - type: '\b[ib][0-9]+\b'
+            - type.keyword: '\bx\b'
+            - constant.bool: '\b(zeroinitializer|poison|false|undef|none|null|true)\b'
+            - constant: '\b(DW_[A-Za-z]+_\w+|DI(SP)?Flag\w+|(Full|LineTables|No)Debug(Only)?|DebugDirectivesOnly|CSK_\w+)\b'
+            - type: '\b[a-zA-Z]\w*:'
+            - constant.number: '[-+]?\b[0-9]+(\.[0-9]*)?([eE][-+]?[0-9]+)?\b'
+            - constant.number: '[-+]?\b[usf]?0x[KLMHR]?[0-9A-Fa-f]+(\.[0-9A-Fa-f]*)?([pP][-+]?[0-9]+)?\b'
+            - constant.number: '[-+](inf|qnan|s?nan)\b'
+            - identifier.var: '%[-a-zA-Z$._0-9]+'
+            - identifier: '@[-a-zA-Z$._0-9]+'
+            - identifier.class: '\$[-a-zA-Z$._0-9]+'
+            - preproc: '![-a-zA-Z$._0-9\\]+|#[0-9]+'
+            - type: '!(DI|Generic)[A-Za-z]+'
+            - statement: '#dbg_\w+'
+            - special: '^[[:space:]]*[-a-zA-Z$._0-9]+:'
+            - preproc: '^\^[0-9]+'
+            - constant.string: '(\bc)?"[^"]*"'
+            - identifier.var: '%"[^"]*"'
+            - identifier: '@"[^"]*"'
+            - comment: '(^|[[:space:]]);.*|^[[:space:]]*#.*'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[[:space:]]*[;#][[:space:]]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[[:space:]]*[;#][[:space:]]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    # body: | : machine instructions
+    - default:
+        start: '^body:[[:space:]]*\|.*$'
+        end: '^(\.\.\.|---|[a-zA-Z])'
+        rules:
+            - special: '\b(inlineasm-br-indirect-target|negate_ra_sign_state_with_pc|machine-block-address-taken|llvm_vector_register_mask|max-bytes-for-alignment|ir-block-address-taken|cleanup-funclet-entry|label-must-be-emitted|llvm_vector_registers|negate_ra_sign_state|deactivation-symbol|llvm_def_aspace_cfa|debug-instr-number|llvm_register_pair|llvm_vector_offset|adjust_cfa_offset|heap-alloc-marker|llvm_set_ra_state|post-instr-symbol|def_cfa_register|pre-instr-symbol|call-frame-size|dereferenceable|ehfunclet-entry|unknown-address|debug-location|def_cfa_offset|remember_state|constant-pool|dbg-instr-ref|early-clobber|ehcont-target|ehscope-entry|frame-destroy|restore_state|unpredictable|blockaddress|implicit-def|noconvergent|non-temporal|target-flags|target-index|unknown-size|frame-setup|landing-pad|shufflemask|window_save|bbsections|call-entry|jump-table|nofpexcept|pcsections|rel_offset|same_value|successors|addrspace|basealign|debug-use|floatpred|intrinsic|invariant|renamable|undefined|cfi-type|contract|disjoint|distinct|implicit|inbounds|internal|lanemask|lr-split|register|samesign|tied-def|volatile|def_cfa|intpred|liveins|liveout|nonnull|reassoc|restore|custom|escape|killed|offset|align|bb_id|exact|stack|undef|arcp|dead|mmra|ninf|nnan|nneg|nusw|afn|def|got|nsw|nsz|nuw)\b'
+            - type: '\b(ppc_fp128|x86_fp80|bfloat|double|float|fp128|half)\b'
+            - type: '\b([spib][0-9]+|_)\b|\bx\b'
+            - statement: '\b[A-Zt][A-Za-z0-9]*[A-Z0-9_][A-Za-z0-9_]*\b'
+            - type: ':[a-z_]\w*(\(<?[^()]*>?\))?'
+            - special: '\b(load|store|liveins|successors|from|into|on|unordered|monotonic|acquire|release|acq_rel|seq_cst|syncscope)\b'
+            - constant.number: '[-+]?\b(0x[0-9A-Fa-fKLMHR]+|[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?)\b'
+            - constant.bool: '\b(true|false|undef|null)\b'
+            - identifier.var: '%[-a-zA-Z$._0-9]+'
+            - identifier.macro: '\$[a-zA-Z_][\w.]*'
+            - identifier: '[@&][-a-zA-Z$._0-9]+'
+            - preproc: '![-a-zA-Z._0-9]+'
+            - special: '^[[:space:]]*bb\.[0-9]+[^:]*:|%bb\.[0-9]+[\w.]*'
+            - constant.string: '"([^"\\]|\\.)*"'
+            - comment: '/\*.*?\*/'
+            - comment: '(^|[[:space:]]);.*|^[[:space:]]*#.*'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[[:space:]]*[;#][[:space:]]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[[:space:]]*[;#][[:space:]]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '(^|[[:space:]])#'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    # everything else is YAML
+    - include: "yaml"

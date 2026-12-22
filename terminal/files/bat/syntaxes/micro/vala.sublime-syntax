@@ -1,0 +1,41 @@
+%YAML 1.2
+---
+name: vala (micro)
+scope: source.micro-vala
+file_extensions: []
+contexts:
+  main:
+  - match: /\*
+    push: region0
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: TODO:?
+    scope: constant.language.vala
+  - match: (^|[[:space:]])//.*
+    scope: comment.line.vala
+  - match: '"(\\.|[^"])*"|''(\\.|[^''])*'''
+    scope: string.quoted.vala
+  - match: '[\-+/*=<>?:!~%\&|]|->'
+    scope: keyword.operator.vala
+  - match: \b([0-9]+)\b
+    scope: constant.numeric.vala
+  - match: \b(true|false)\b
+    scope: constant.language.vala
+  - match: \b(goto|break|continue)\b
+    scope: constant.other.vala
+  - match: \b(class|override|private|public|signal|this|weak)\b
+    scope: keyword.control.vala
+  - match: \b(operator|new|delete|return|null)\b
+    scope: keyword.control.vala
+  - match: \b(inline|typedef|struct|enum|union|extern|static|const)\b
+    scope: keyword.control.vala
+  - match: \b(for|if|while|do|else|case|default|switch|try|throw|catch)\b
+    scope: keyword.control.vala
+  - match: '[A-Za-z_][A-Za-z0-9_]*[[:space:]]*[()]'
+    scope: entity.name.type.vala
+  - match: \b(float|double|bool|u?char|u?int(8|16|32|64)?|u?short|u?long|void|s?size_t|unichar)\b
+    scope: support.function.vala
+  region0:
+  - meta_scope: comment.line.vala
+  - match: \*/
+    pop: true

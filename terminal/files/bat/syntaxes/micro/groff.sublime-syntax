@@ -1,0 +1,43 @@
+%YAML 1.2
+---
+name: groff (micro)
+scope: source.micro-groff
+file_extensions: []
+contexts:
+  main:
+  - match: (\\|\\\\)n\[
+    push: region0
+  - match: (\\|\\\\)\*\[
+    push: region1
+  - match: \\\[
+    push: region2
+  - match: \\\\\$[1-9]
+    scope: entity.name.type.groff
+  - match: \\\(..
+    scope: constant.character.escape.groff
+  - match: (\\|\\\\)\*(.|\(..)
+    scope: string.quoted.groff
+  - match: ^\.\\".*$
+    scope: comment.line.groff
+  - match: ^\.[[:space:]]*[^\[[:space:]]]*
+    scope: support.function.groff
+  - match: (\\|\\\\)n(.|\(..)
+    scope: constant.other.groff
+  - match: \\f.|\\f\(..|\\s(\+|\-)?[0-9]
+    scope: constant.character.escape.groff
+  - match: \\.
+    scope: constant.character.escape.groff
+  - match: ^\.(ds|nr) [^\[[:space:]]]*
+    scope: keyword.control.groff
+  region0:
+  - meta_scope: constant.other.groff
+  - match: ']'
+    pop: true
+  region1:
+  - meta_scope: string.quoted.groff
+  - match: ']'
+    pop: true
+  region2:
+  - meta_scope: constant.character.escape.groff
+  - match: ']'
+    pop: true

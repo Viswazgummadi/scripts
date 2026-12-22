@@ -1,0 +1,25 @@
+%YAML 1.2
+---
+name: peg (micro)
+scope: source.micro-peg
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: TODO:?
+    scope: constant.language.peg
+  - match: (^|[[:space:]])\-\-.*$
+    scope: comment.line.peg
+  - match: '"(\\.|[^"])*"|''(\\.|[^''])*'''
+    scope: string.quoted.peg
+  - match: \[[^\]]*\]
+    scope: constant.other.peg
+  - match: '%[A-Za-z][A-Za-z0-9_]*'
+    scope: variable.other.member.peg
+  - match: '[-+*?^/!\&]|->|<-|=>'
+    scope: keyword.operator.peg
+  - match: \^[+-]?[0-9]+
+    scope: constant.numeric.peg
+  - match: ^[[:space:]]*[A-Za-z][A-Za-z0-9_]*[[:space:]]*<-
+    scope: entity.name.function.peg

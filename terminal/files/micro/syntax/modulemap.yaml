@@ -1,0 +1,41 @@
+# Clang module maps (module.modulemap, and the older module.map)
+filetype: modulemap
+
+detect:
+    filename: '(\.modulemap|(^|/)module\w*\.map)(\.([a-z0-9]+\.)?(expected|expected2|in|template|tmpl))?$'
+    header: '^[[:space:]]*(explicit |framework )*module [\w.]+ .*\{'
+
+rules:
+    - identifier.class: '\b(module|framework)[[:space:]]+[\w.*]+'
+    - statement: '\b(module|framework|explicit|extern|export|export_as|use|requires|link|config_macros|conflict|umbrella)\b'
+    - type.keyword: '\b(header|textual|private|exclude|size|mtime)\b'
+    - preproc: '\[[a-z_]+\]'
+    - constant.number: '\b[0-9]+\b'
+    - symbol.operator: '[!*,]'
+    - constant.string:
+        start: '"'
+        end: '("|$)'
+        skip: '\\.'
+        rules: []
+    - comment:
+        start: '//'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '/\*'
+        end: '\*/'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

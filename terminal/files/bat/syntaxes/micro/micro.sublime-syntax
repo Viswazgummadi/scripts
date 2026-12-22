@@ -1,0 +1,54 @@
+%YAML 1.2
+---
+name: micro (micro)
+scope: source.micro-micro
+file_extensions: []
+contexts:
+  main:
+  - match: '#'
+    push: region0
+  - match: '"'
+    push: region1
+  - match: '#[0-9 A-F a-f]+'
+    scope: constant.numeric.micro
+  - match: \b0x[0-9 a-f A-F]+\b
+    scope: constant.numeric.micro
+  - match: \b(|h|A|0x)+[0-9]+(|h|A)+\b
+    scope: constant.numeric.micro
+  - match: \b(type(\.keyword)?)\b
+    scope: entity.name.function.micro
+  - match: \b(preproc(\.shebang)?)\b
+    scope: entity.name.function.micro
+  - match: \b(constant(\.(bool(\.(true|false){1})?|number|specialChar|string(\.url)?){1})?)\b
+    scope: entity.name.function.micro
+  - match: \b(identifier(\.(class|macro|var))?)\b
+    scope: entity.name.function.micro
+  - match: \b(symbol(\.(brackets|operator|tag))?)\b
+    scope: entity.name.function.micro
+  - match: \b(comment(\.bright)?)\b
+    scope: entity.name.function.micro
+  - match: \b(gutter\-(info|error|warning){1})\b
+    scope: entity.name.function.micro
+  - match: \b((current\-)?line\-number)\b
+    scope: entity.name.function.micro
+  - match: \b(special(Char)?)\b
+    scope: entity.name.function.micro
+  - match: \b(default|number|statement|underlined|error|todo|statusline|indent-char|cursor\-line|color\-column|ignore|divider|tabbar)\b
+    scope: entity.name.function.micro
+  - match: \b(start=|end=)\b
+    scope: keyword.control.micro
+  - match: \b(syntax|color(-link)?)\b
+    scope: keyword.control.micro
+  region0:
+  - meta_scope: comment.line.micro
+  - match: $
+    pop: true
+  - match: (FIXME|TODO|NOTE):?
+    scope: constant.language.micro
+  region1:
+  - meta_scope: string.quoted.micro
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.micro
+  - match: \\.

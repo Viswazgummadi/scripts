@@ -1,0 +1,61 @@
+%YAML 1.2
+---
+name: pony (micro)
+scope: source.micro-pony
+file_extensions: []
+contexts:
+  main:
+  - match: '"""[^"]*'
+    push: region0
+  - match: /\*
+    push: region1
+  - match: TODO:?
+    scope: constant.language.pony
+  - match: (^|[[:space:]])//.*
+    scope: comment.line.pony
+  - match: '"(\\.|[^"])*"'
+    scope: string.quoted.pony
+  - match: \b((0b[0-1_]*)|(0o[0-7_]*)|(0x[0-9a-fA-F_]*)|([0-9_]+(\.[0-9_]+)?((e|E)(\\+|-)?[0-9_]+)?))\b
+    scope: constant.numeric.pony
+  - match: \b(true|false)\b
+    scope: constant.language.pony
+  - match: \b(this)\b
+    scope: constant.other.pony
+  - match: \b(_*[A-Z][_a-zA-Z0-9\']*)\b
+    scope: support.function.pony
+  - match: \b(is|isnt|not|and|or|xor)\b
+    scope: keyword.control.pony
+  - match: (==|!=|<=|>=|<|>)
+    scope: keyword.operator.pony
+  - match: (\-|\+|\*|/|\!|%|<<|>>)
+    scope: keyword.operator.pony
+  - match: (\||\&|\,|\^)
+    scope: keyword.control.pony
+  - match: (\?|=>)
+    scope: keyword.control.pony
+  - match: \b(while|do|repeat|until|for|in)\b
+    scope: keyword.control.pony
+  - match: \b(if|then|elseif|else|end|match|where|try|with|as|recover|object|lambda|as|digestof|ifdef)\b
+    scope: keyword.control.pony
+  - match: \b(break|continue|return|error)\b
+    scope: keyword.control.pony
+  - match: \b(iso|trn|ref|val|box|tag|consume)\b
+    scope: keyword.control.pony
+  - match: \b(new|be|fun)\b
+    scope: keyword.control.pony
+  - match: \b(var|let|embed)\b
+    scope: keyword.control.pony
+  - match: \b(use)\b
+    scope: keyword.control.pony
+  - match: \b(compiler_intrinsic)\b
+    scope: keyword.control.pony
+  - match: \b(type|interface|trait|primitive|class|struct|actor)\b
+    scope: keyword.control.pony
+  region0:
+  - meta_scope: comment.line.pony
+  - match: '"""'
+    pop: true
+  region1:
+  - meta_scope: comment.line.pony
+  - match: \*/
+    pop: true

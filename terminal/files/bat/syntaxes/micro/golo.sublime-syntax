@@ -1,0 +1,113 @@
+%YAML 1.2
+---
+name: golo (micro)
+scope: source.micro-golo
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ''''
+    push: region1
+  - match: '#'
+    push: region2
+  - match: '----'
+    push: region3
+  - match: \b([0-9]+|0x[0-9a-fA-F]*)\b|'.'
+    scope: constant.numeric.golo
+  - match: '[\-+/*=<>!~%\&|^]|:='
+    scope: keyword.operator.golo
+  - match: \b(null|undefined)\b
+    scope: constant.other.golo
+  - match: \b(true|false)\b
+    scope: constant.language.golo
+  - match: \b(and|in|is|not|or|isnt|orIfNull)\b
+    scope: constant.other.golo
+  - match: \b(for|while|foreach|in)\b
+    scope: keyword.control.golo
+  - match: '[(){}]|\[|\]'
+    scope: punctuation.section.golo
+  - match: \b(super|this|let|var|local)\b
+    scope: entity.name.function.golo
+  - match: \b(try|catch|finally|throw)\b
+    scope: markup.deleted.golo
+  - match: \b(with|break|continue|return)\b
+    scope: constant.other.golo
+  - match: \b(if|else|then|when|case|match|otherwise)\b
+    scope: keyword.control.golo
+  - match: \b(toUpperCase|equals|startsWith)\b
+    scope: entity.name.type.golo
+  - match: \b(add|addTo|succ|pred|mul|neg|sub|rsub|div|rdiv|mod|rmod|pow|rpow|str|lt|gt|eq|ne|ge|le|`and|`or|`not|xor|even|odd|contains|isEmpty|`is|`isnt|`oftype|`orIfNull|fst|snd|getitem|setitem|getter|id|const|False|True|Null|curry|uncurry|unary|spreader|varargs|swapArgs|swapCurry|swapCouple|swap|invokeWith|pipe|compose|io|andThen|until|recur|cond)\b
+    scope: entity.name.type.golo
+  - match: \b(newWithSameType|destruct|append|add|addIfAbsent|prepend|insert|last|unmodifiableView|find|filter|map|join|reverse|reversed|order|ordered|removeAt|include|exclude|remove|delete|has|contains|getOrElse|toArray)\b
+    scope: entity.name.type.golo
+  - match: \b(head|tail|isEmpty|reduce|each|count|exists)\b
+    scope: entity.name.type.golo
+  - match: \b(format|toInt|toInteger|toDouble|toFloat|toLong)\b
+    scope: entity.name.type.golo
+  - match: \b(times|upTo|downTo)\b
+    scope: entity.name.type.golo
+  - match: \b(newInstance|define|getKey|getValue|properties|fallback)\b
+    scope: entity.name.type.golo
+  - match: \b(stringify|parse|toJSON|toDynamicObject|updateFromJSON)\b
+    scope: entity.name.type.golo
+  - match: \b(JSON)\b
+    scope: entity.name.type.golo
+  - match: \b(module)\b
+    scope: entity.name.type.golo
+  - match: \b(import)\b
+    scope: entity.name.type.golo
+  - match: \b(asLazyList|foldl|foldr|take|takeWhile|drop|dropWhile|subList)\b
+    scope: entity.name.type.golo
+  - match: \b(emptyList|cons|lazyList|fromIter|generator|repeat|iterate)\b
+    scope: entity.name.type.golo
+  - match: \b(likelySupported|reset|bold|underscore|blink|reverse_video|concealed|fg_black|fg_red|fg_green|fg_yellow|fg_blue|fg_magenta|fg_cyan|fg_white|bg_black|bg_red|bg_green|bg_yellow|bg_blue|bg_magenta|bg_cyan|bg_white|cursor_position|cursor_save_position|cursor_restore_position|cursor_up|cursor_down|cursor_forward|cursor_backward|erase_display|erase_line)\b
+    scope: entity.name.type.golo
+  - match: \b(println|print|raise|readln|readPassword|secureReadPassword|requireNotNull|require|newTypedArray|range|reversedRange|mapEntry|asInterfaceInstance|asFunctionalInterface|isClosure|fileToText|textToFile|fileExists|currentDir|sleep|uuid|isArray|arrayTypeOf|charValue|intValue|longValue|doubleValue|floatValue|removeByIndex|box)\b
+    scope: entity.name.type.golo
+  - match: \b(initialize|initializeWithinThread|start|future|fallbackTo|onSet|onFail|cancel|enqueue)\b
+    scope: entity.name.type.golo
+  - match: \b(promise|setFuture|failedFuture|all|any)\b
+    scope: entity.name.type.golo
+  - match: \b(result|option|trying|raising|nullify|catching)\b
+    scope: entity.name.type.golo
+  - match: \b(isEmpty|isNone|isPresent|isSome|iterator|flattened|toList|flatMap|`and|orElseGet|`or|toResult|apply|either)\b
+    scope: entity.name.type.golo
+  - match: \b(interfaces|implements|extends|overrides|maker|newInstance)\b
+    scope: entity.name.type.golo
+  - match: \b(augment|pimp)\b
+    scope: entity.name.type.golo
+  - match: \b(Ok|Error|Empty|None|Some|Option|Result|Result.ok|Result.fail|Result.error|Result.empty|Optional.empty|Optional.of)\b
+    scope: support.function.golo
+  - match: \b(list|set|array|vector|tuple|map)\b
+    scope: support.function.golo
+  - match: \b(struct|DynamicObject|union|AdapterFabric|Adapter|DynamicVariable|Observable)\b
+    scope: support.function.golo
+  - match: \b(function|fun|)\b
+    scope: support.function.golo
+  region0:
+  - meta_scope: string.quoted.golo
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.golo
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.golo
+  - match: ''''
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.golo
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.golo
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.golo
+  region3:
+  - meta_scope: comment.line.golo
+  - match: '----'
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.golo

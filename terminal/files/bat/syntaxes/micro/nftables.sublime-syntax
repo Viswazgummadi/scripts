@@ -1,0 +1,45 @@
+%YAML 1.2
+---
+name: nftables (micro)
+scope: source.micro-nftables
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: '#'
+    push: region1
+  - match: '    + +| +  +'
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]])#([^{].*)?$
+    scope: comment.line.nftables
+  - match: '[$@][a-zA-Z_.][a-zA-Z0-9_/.-]*'
+    scope: variable.other.member.nftables
+  - match: \b(0x[0-9a-fA-F]+)\b
+    scope: constant.numeric.nftables
+  - match: \b([0-9]+)\b
+    scope: constant.numeric.nftables
+  - match: '[<>.\&|^!=:;,@]|\b(and|ge|gt|le|lt|or|xor)\b'
+    scope: keyword.operator.nftables
+  - match: \b(add|define|flush|include|delete)\b
+    scope: keyword.other.nftables
+  - match: \b(accept|drop|goto|jump|log|masquerade|reject|limit|queue)\b
+    scope: keyword.control.nftables
+  - match: \b(ct|iif|iifname|meta|oif|oifname|th|dport|sport|saddr|daddr|l4proto)\b
+    scope: entity.name.function.nftables
+  - match: \b(element(s)?|hook|policy|priority|type|state)\b
+    scope: constant.other.nftables
+  - match: \b(ether|inet|i(cm)?p(x|(v?(4|6))?)|tcp|udp|8021q)\b
+    scope: support.function.nftables
+  - match: \b(chain|counter|map|rule|ruleset|set|table)\b
+    scope: support.function.nftables
+  region0:
+  - meta_scope: string.quoted.nftables
+  - match: '"'
+    pop: true
+  region1:
+  - meta_scope: comment.line.nftables
+  - match: $
+    pop: true
+  - match: (TODO|FIXME):?
+    scope: constant.language.nftables

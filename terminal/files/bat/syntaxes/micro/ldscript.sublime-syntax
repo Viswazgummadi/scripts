@@ -1,0 +1,90 @@
+%YAML 1.2
+---
+name: ldscript (micro)
+scope: source.micro-ldscript
+file_extensions: []
+first_line_match: ^(SECTIONS|PHDRS|MEMORY|OUTPUT_FORMAT|ENTRY)\b
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.ldscript
+      2: keyword.other.ldscript
+    push: region1
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.ldscript
+      2: keyword.other.ldscript
+    push: region1
+  - match: /\*
+    push: region1
+  - match: ((?:^[[:space:]]*(#[[:space:]]|//)))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.ldscript
+      3: keyword.other.ldscript
+    push: region2
+  - match: ((?:^[[:space:]]*(#[[:space:]]|//)))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.ldscript
+      3: keyword.other.ldscript
+    push: region2
+  - match: ^[[:space:]]*(#[[:space:]]|//)
+    push: region2
+  - match: ^[[:space:]]*#[[:space:]]*(define|undef|include|if|ifdef|ifndef|elif|else|endif)\b
+    scope: keyword.other.ldscript
+  - match: '[-+*/=<>\&|^~?:;,!]'
+    scope: keyword.operator.ldscript
+  - match: /DISCARD/
+    scope: keyword.other.ldscript
+  - match: \b(0[xX][0-9A-Fa-f]+|[0-9]+)[KkMm]?\b
+    scope: constant.numeric.ldscript
+  - match: ^[[:space:]]*(local|global|extern)\b
+    scope: keyword.control.ldscript
+  - match: \b(OVERWRITE_SECTIONS|NOCROSSREFS_TO|OUTPUT_FORMAT|REGION_ALIAS|NOCROSSREFS|OUTPUT_ARCH|SEARCH_DIR|SECTIONS|INCLUDE|OVERLAY|VERSION|ASSERT|BEFORE|EXTERN|INSERT|MEMORY|OUTPUT|TARGET|AFTER|ENTRY|GROUP|INPUT|PHDRS)\b
+    scope: keyword.control.ldscript
+  - match: \b(DATA_SEGMENT_RELRO_END|SORT_BY_INIT_PRIORITY|INPUT_SECTION_FLAGS|DATA_SEGMENT_ALIGN|SORT_BY_ALIGNMENT|DATA_SEGMENT_END|COMMONPAGESIZE|PROVIDE_HIDDEN|SIZEOF_HEADERS|SEGMENT_START|CONSTRUCTORS|EXCLUDE_FILE|SORT_BY_NAME|MAXPAGESIZE|ONLY_IF_RO|ONLY_IF_RW|AS_NEEDED|SORT_NONE|ABSOLUTE|CONSTANT|LOADADDR|LOG2CEIL|READONLY|SUBALIGN|ALIGNOF|DEFINED|FILEHDR|PROVIDE|SHT_\w+|HIDDEN|LENGTH|NOLOAD|ORIGIN|PT_\w+|SIZEOF|ALIGN|BLOCK|CLASS|DSECT|FLAGS|SHORT|SQUAD|ADDR|BYTE|COPY|FILL|INFO|KEEP|LONG|QUAD|SORT|TYPE|MAX|MIN|AT)\b
+    scope: constant.other.ldscript
+  - match: (^|[[:space:](*])\.[a-zA-Z_][\w.*]*
+    scope: support.function.ldscript
+  region0:
+  - meta_scope: string.quoted.ldscript
+  - match: ("|$)
+    pop: true
+  region1:
+  - meta_scope: comment.line.ldscript
+  - match: \*/
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.ldscript
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.ldscript
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.ldscript
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.ldscript
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.ldscript
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.ldscript
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.ldscript
+  region2:
+  - meta_scope: comment.line.ldscript
+  - match: $
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.ldscript
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.ldscript
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.ldscript
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.ldscript
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.ldscript
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.ldscript
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.ldscript

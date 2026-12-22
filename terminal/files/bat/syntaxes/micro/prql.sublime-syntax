@@ -1,0 +1,103 @@
+%YAML 1.2
+---
+name: prql (micro)
+scope: source.micro-prql
+file_extensions: []
+contexts:
+  main:
+  - match: '[frs]?"""'
+    push: region0
+  - match: '[frs]?'''''''
+    push: region1
+  - match: '[frs]?"'
+    push: region2
+  - match: '[frs]?'''
+    push: region3
+  - match: '#'
+    push: region4
+  - match: '@\{([a-z]+(=[a-z0-9]+,?)?)*\}'
+    scope: keyword.other.prql
+  - match: \b[0-9]+(years|months|weeks|days|hours|minutes|seconds|milliseconds|microseconds)\b
+    scope: constant.other.prql
+  - match: \b0x(_?[0-9a-fA-F])+\b
+    scope: constant.numeric.prql
+  - match: \b0o(_?[0-7])+\b
+    scope: constant.numeric.prql
+  - match: \b0b(_?[01])+\b
+    scope: constant.numeric.prql
+  - match: \b[0-9](_?[0-9])*(\.([0-9](_?[0-9])*)?)?(e[0-9](_?[0-9])*)?\b
+    scope: constant.numeric.prql
+  - match: '[{}()\[\]]'
+    scope: punctuation.section.prql
+  - match: ([~^.:;,+*|=!\%@?]|<|>|/|-|&)
+    scope: keyword.operator.prql
+  - match: \b(aggregate|derive|filter|from|group|join|select|sort|take|window)\b
+    scope: keyword.control.prql
+  - match: \b(math|text|date|prql)\b
+    scope: entity.name.type.prql
+  - match: \b(read_parquet|read_csv)\b
+    scope: entity.name.function.prql
+  - match: \b(to_text)\b
+    scope: entity.name.function.prql
+  - match: \b(lower|upper|ltrim|rtrim|trim|length|extract|replace|starts_with|contains|ends_with)\b
+    scope: entity.name.function.prql
+  - match: \b(as|in|from_text)\b
+    scope: entity.name.function.prql
+  - match: \b(tuple_every|tuple_map|tuple_zip|_eq|_is_null)\b
+    scope: entity.name.function.prql
+  - match: \b(lag|lead|first|last|rank|rank_dense|row_number)\b
+    scope: entity.name.function.prql
+  - match: \b(min|max|sum|average|stddev|all|any|concat_array|count)\b
+    scope: entity.name.function.prql
+  - match: \b(abs|floor|ceil|pi|exp|ln|log10|log|sqrt|degrees|radians|cos|acos|sin|asin|tan|atan|pow|round)\b
+    scope: entity.name.function.prql
+  - match: \b(true|false|null|this|that)\b
+    scope: constant.language.prql
+  - match: \b(enum)\b
+    scope: storage.modifier.prql
+  - match: \b(u?int(8|16|32|64)?|float(32|64)|bool|text|date|time|timestamp)\b
+    scope: support.function.prql
+  - match: \b(let|module|into|case|type|func)\b
+    scope: keyword.control.prql
+  region0:
+  - meta_scope: string.quoted.prql
+  - match: '"""'
+    pop: true
+  - match: \\([0-7]{3}|x[A-Fa-f0-9]{2}|u\{[0-9A-Fa-f]{1,6}\})
+    scope: constant.character.escape.prql
+  - match: \\[bfnrt'"\\]
+    scope: constant.character.escape.prql
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.prql
+  - match: ''''''''
+    pop: true
+  - match: \\([0-7]{3}|x[A-Fa-f0-9]{2}|u\{[0-9A-Fa-f]{1,6}\})
+    scope: constant.character.escape.prql
+  - match: \\[bfnrt'"\\]
+    scope: constant.character.escape.prql
+  - match: \\.
+  region2:
+  - meta_scope: string.quoted.prql
+  - match: '"'
+    pop: true
+  - match: \\([0-7]{3}|x[A-Fa-f0-9]{2}|u\{[0-9A-Fa-f]{1,6}\})
+    scope: constant.character.escape.prql
+  - match: \\[bfnrt'"\\]
+    scope: constant.character.escape.prql
+  - match: \\.
+  region3:
+  - meta_scope: string.quoted.prql
+  - match: ''''
+    pop: true
+  - match: \\([0-7]{3}|x[A-Fa-f0-9]{2}|u\{[0-9A-Fa-f]{1,6}\})
+    scope: constant.character.escape.prql
+  - match: \\[bfnrt'"\\]
+    scope: constant.character.escape.prql
+  - match: \\.
+  region4:
+  - meta_scope: comment.line.prql
+  - match: $
+    pop: true
+  - match: (TODO|FIXME|NOTE):?
+    scope: constant.language.prql

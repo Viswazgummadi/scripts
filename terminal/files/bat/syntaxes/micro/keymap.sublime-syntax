@@ -1,0 +1,39 @@
+%YAML 1.2
+---
+name: keymap (micro)
+scope: source.micro-keymap
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ''''
+    push: region1
+  - match: ^!
+    push: region2
+  - match: '='
+    scope: constant.other.keymap
+  - match: \b[0-9]+\b
+    scope: constant.numeric.keymap
+  - match: \b(control|alt|shift)\b
+    scope: keyword.control.keymap
+  - match: \b(add|clear|compose|keycode|keymaps|keysym|remove|string)\b
+    scope: keyword.control.keymap
+  region0:
+  - meta_scope: string.quoted.keymap
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.keymap
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.keymap
+  - match: ''''
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.keymap
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.keymap
+  - match: $
+    pop: true

@@ -1,0 +1,68 @@
+%YAML 1.2
+---
+name: lit (micro)
+scope: source.micro-lit
+file_extensions: []
+first_line_match: '^[[:space:]]*(#+|;+|//+|!|@|/\*|REM|::|<!--)?[[:space:]]*(RUN|REQUIRES|UNSUPPORTED|XFAIL|DEFINE|ALLOW_RETRIES|NOTE|[A-Z0-9_]*CHECK[-A-Z0-9_]*):'
+contexts:
+  main:
+  - match: ^(#|//|;|!|@)?[[:space:]]?---+([[:space:]]|$)
+    push: region0
+  - match: ((?:^[[:space:]]*(#|;|//|!|@|/\*|\*/|REM\b|::)))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.lit
+      3: keyword.other.lit
+    push: region1
+  - match: ((?:^[[:space:]]*(#|;|//|!|@|/\*|\*/|REM\b|::)))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.lit
+      3: keyword.other.lit
+    push: region1
+  - match: ^[[:space:]]*(#|;|//|!|@|/\*|\*/|REM\b|::)
+    push: region1
+  - match: \|&?|&&|[0-9]?>&?[0-9]?
+    scope: constant.other.lit
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.lit
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.lit
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.lit
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.lit
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.lit
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.lit
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.lit
+  - match: '"[^"]*"'
+    scope: string.quoted.lit
+  - match: \b(0x[0-9A-Fa-f]+|[0-9]+(\.[0-9]+)?)\b
+    scope: constant.numeric.lit
+  - match: ^[[:space:]]*(- )?[A-Za-z_][\w.-]*:([[:space:]]|$)
+    scope: support.function.lit
+  region0:
+  - meta_scope: constant.other.lit
+  - match: $
+    pop: true
+  - match: '![A-Za-z][\w-]*'
+    scope: support.function.lit
+  region1:
+  - meta_scope: comment.line.lit
+  - match: $
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.lit
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.lit
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.lit
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.lit
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.lit
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.lit
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.lit

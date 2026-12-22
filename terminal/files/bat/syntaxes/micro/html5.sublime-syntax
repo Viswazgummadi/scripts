@@ -1,0 +1,38 @@
+%YAML 1.2
+---
+name: html5 (micro)
+scope: source.micro-html5
+file_extensions: []
+contexts:
+  main:
+  - match: '>'
+    push: region0
+  - match: <!DOCTYPE.+?>
+    scope: keyword.other.html5
+  - match: <!--.+?-->
+    scope: comment.line.html5
+  - match: "(ftp(s)?|http(s)?|git|chrome)://[^ \t]+"
+    scope: string.quoted.html5
+  - match: <|>
+    scope: entity.name.tag.html5
+  - match: (?i)#[0-9a-fA-F]{6,6}
+    scope: constant.numeric.html5
+  - match: '"[^"]*"'
+    scope: string.quoted.html5
+  - match: (alt|bgcolor|height|href|id|label|longdesc|name|on(click|focus|load|mouseover)|size|span|src|style|target|type|value|width)=
+    scope: entity.name.function.html5
+  - match: '[:=]'
+    scope: keyword.operator.html5
+  - match: '&[^;\[[:space:]]]*;'
+    scope: constant.other.html5
+  - match: (?i)<[/]?(script|style)( .*)*?>
+    scope: keyword.other.html5
+  - match: (?i)<[/]?(body|div|html|head(er)?|footer|title|table|t(body|d|h(ead)?|r|foot))( .*)*?>
+    scope: entity.name.tag.html5
+  - match: (?i)<[/]?(a|a(bbr|ddress|rea|rticle|side|udio)|b|b(ase|d(i|o)|lockquote|r|utton)|ca(nvas|ption)|center|cite|co(de|l|lgroup)|d(ata|atalist|d|el|etails|fn|ialog|l|t)|em|embed|fieldset|fig(caption|ure)|form|iframe|h[1-6]|hr|i|img|in(put|s)|kbd|keygen|label|legend|li|link|ma(in|p|rk)|menu|menuitem|met(a|er)|nav|noscript|o(bject|l|pt(group|ion)|utput)|p|param|picture|pre|progress|q|r(p|t|uby)|s|samp|se(ction|lect)|small|source|span|strong|su(b|p|mmary)|textarea|time|track|u|ul|var|video|wbr)( .*)*?>
+    scope: entity.name.tag.html5
+  - match: <[^!].*?>
+    scope: markup.deleted.html5
+  region0:
+  - match: <
+    pop: true

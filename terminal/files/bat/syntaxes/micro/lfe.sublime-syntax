@@ -1,0 +1,27 @@
+%YAML 1.2
+---
+name: lfe (micro)
+scope: source.micro-lfe
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]]);.*
+    scope: comment.line.lfe
+  - match: \\.?
+    scope: constant.character.escape.lfe
+  - match: '[''|`][A-Za-z][A-Za-z0-9_\-]+'
+    scope: constant.other.lfe
+  - match: \"(\\.|[^"])*\"
+    scope: string.quoted.lfe
+  - match: \b[0-9]+\b
+    scope: constant.numeric.lfe
+  - match: \(([\-+*/<>]|<=|>=)|'
+    scope: keyword.operator.lfe
+  - match: '\ [A-Za-z][A-Za-z0-9_-]+\ '
+    scope: constant.other.lfe
+  - match: defun|define-syntax|define|defmacro|defmodule|export
+    scope: support.function.lfe
+  - match: \(|\)
+    scope: punctuation.section.lfe

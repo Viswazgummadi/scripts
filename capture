@@ -70,6 +70,13 @@ take "$HOME/.zshrc" "$T/zshrc"
 take "$HOME/.zshrc.local" "$T/zshrc.local"   # my per-machine settings (the repo is private)
 take "$HOME/.config/starship.toml" "$T/starship.toml"
 take "$HOME/.config/bat/config" "$T/bat-config"
+# bat: the languages micro knows, and the script that makes them from micro's (its block in bat-config names them)
+if [ -d "$HOME/.config/bat/syntaxes/micro" ]; then
+  rm -rf "$T/bat"; mkdir -p "$T/bat/syntaxes/micro"
+  take "$HOME/.config/bat/micro-to-bat.py" "$T/bat/micro-to-bat.py"
+  cp "$HOME"/.config/bat/syntaxes/micro/*.sublime-syntax "$T/bat/syntaxes/micro/"
+  ok "~/.config/bat/syntaxes/micro ($(ls "$T/bat/syntaxes/micro" | wc -l) languages)"
+fi
 take "$HOME/.config/glow/glow.yml" "$T/glow.yml"
 take "$HOME/.nanorc" "$T/nano/nanorc"
 take "$HOME/.config/nano/llvm.nanorc" "$T/nano/llvm.nanorc"

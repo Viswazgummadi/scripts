@@ -1,0 +1,81 @@
+%YAML 1.2
+---
+name: c (micro)
+scope: source.micro-c
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ''''
+    push: region1
+  - match: //
+    push: region2
+  - match: /\*
+    push: region3
+  - match: (\b(true|false|NULL|nullptr|TRUE|FALSE)\b)
+    scope: constant.language.c
+  - match: (\b0[Xx]([0-9A-Za-z]*[.][0-9A-Za-z]+|[0-9A-Za-z]+[.][0-9A-Za-z]*)[Pp][+-]?[0-9]+[FfLl]?\b)
+    scope: constant.numeric.c
+  - match: (\b(([0-9]*[.][0-9]+|[0-9]+[.][0-9]*)([Ee][+-]?[0-9]+)?|[0-9]+[Ee][+-]?[0-9]+)[FfLl]?\b)
+    scope: constant.numeric.c
+  - match: (\b([1-9][0-9]*|0[0-7]*|0[Xx][0-9A-Fa-f]+|0[Bb][01]+)([Uu][Ll]?[Ll]?|[Ll][Ll]?[Uu]?)?\b)
+    scope: constant.numeric.c
+  - match: '[(){}]|\[|\]'
+    scope: punctuation.section.c
+  - match: '[-+*/%=<>.:;,~\&|^!?]|\b(offsetof|sizeof)\b'
+    scope: keyword.operator.c
+  - match: __(aligned|asm|builtin|extension|hidden|inline|packed|restrict|section|typeof|weak)__
+    scope: keyword.control.c
+  - match: __attribute__[[:space:]]*\(\([^)]*\)\)
+    scope: keyword.control.c
+  - match: ^[[:space:]]*_Pragma\b
+    scope: keyword.other.c
+  - match: ^[[:space:]]*#[[:space:]]*(define|embed|pragma|include|(un|ifn?)def|endif|el(if|ifdef|ifndef|se)|if|line|warning|error|__has_include|__has_embed|__has_c_attribute)
+    scope: keyword.other.c
+  - match: \b(asm|fortran)\b
+    scope: keyword.control.c
+  - match: \b(goto|continue|break|return)\b
+    scope: keyword.control.c
+  - match: \b(for|if|while|do|else|case|default|switch|_Generic|_Static_assert|static_assert)\b
+    scope: keyword.control.c
+  - match: \b(auto|volatile|register|restrict|_Alignas|alignas|_Alignof|alignof|static|const|constexpr|extern|_Thread_local|thread_local)\b
+    scope: keyword.control.c
+  - match: \b[a-z_][0-9a-z_]+(_t|_T)\b
+    scope: support.function.c
+  - match: \b(_Float16|__fp16|_Float32|_Float32x|_Float64|_Float64x|__float80|_Float128|_Float128x|__float128|__ibm128|__int128|_Fract|_Sat|_Accum)\b
+    scope: support.function.c
+  - match: \b((s?size)|((u_?)?int(8|16|32|64|ptr))|char(8|16|32)|wchar)_t\b
+    scope: support.function.c
+  - match: \b(_Atomic|_BitInt|float|double|_Decimal32|_Decimal64|_Decimal128|_Complex|complex|_Imaginary|imaginary|_Bool|bool|char|int|short|long|enum|void|struct|union|typedef|typeof|typeof_unqual|(un)?signed|inline|_Noreturn)\b
+    scope: support.function.c
+  - match: \b[A-Z_][0-9A-Z_]+\b
+    scope: entity.name.function.c
+  region0:
+  - meta_scope: string.quoted.c
+  - match: '"'
+    pop: true
+  - match: \\(["'abfnrtv\\]|[0-3]?[0-7]{1,2}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})
+    scope: constant.character.escape.c
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.c
+  - match: ''''
+    pop: true
+  - match: \\(["'abfnrtv\\]|[0-3]?[0-7]{1,2}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})
+    scope: constant.character.escape.c
+  - match: '[[:graph:]]{2,}'''
+    scope: markup.deleted.c
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.c
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.c
+  region3:
+  - meta_scope: comment.line.c
+  - match: \*/
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.c

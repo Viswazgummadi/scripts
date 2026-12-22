@@ -1,0 +1,23 @@
+%YAML 1.2
+---
+name: ledger (micro)
+scope: source.micro-ledger
+file_extensions: []
+contexts:
+  main:
+  - match: ^[[:space:]]*;.*
+    scope: comment.line.ledger
+  - match: '[*!]'
+    scope: keyword.operator.ledger
+  - match: ^[[:space:]]+(![[:space:]]+)?\(?[A-Za-z_\-]+(:[A-Za-z_\-]+)*\)?
+    scope: entity.name.function.ledger
+  - match: ^[[:space:]]+(![[:space:]]+)?\(?[A-Za-z ]+(:[A-Za-z ]+)*\)?
+    scope: entity.name.function.ledger
+  - match: ^= .*
+    scope: variable.other.member.ledger
+  - match: ^~ .*
+    scope: keyword.control.ledger
+  - match: ^[0-9]{4}(/|-)[0-9]{2}(/|-)[0-9]{2}
+    scope: constant.other.ledger
+  - match: ^([0-9]{4}(/|-)[0-9]{2}(/|-)[0-9]{2}|[=~]) .*
+    scope: constant.other.ledger

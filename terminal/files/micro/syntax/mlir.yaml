@@ -1,0 +1,51 @@
+# MLIR (.mlir) and the dialect dumps written in it: Flang FIR/HLFIR (.fir), ClangIR (.cir). Any dialect.op is coloured.
+# Keywords come from LLVM 24 (main, 511c9b6d60fb).
+filetype: mlir
+
+detect:
+    filename: '\.(mlir|fir|hlfir|cir)(\.([a-z0-9]+\.)?(expected|expected2|in|template|tmpl))?$'
+
+rules:
+    - special: '\b(dense_resource|affine_map|affine_set|attributes|iter_args|distinct|fastmath|floordiv|overflow|ceildiv|private|strided|nested|offset|public|sparse|symbol|array|dense|else|mxi8|outs|size|step|then|type|unit|ins|loc|max|min|mod|do|in|to)\b'
+    - statement: '\b(func|return|yield|call|module|constant|for|if|while)\b'
+    - statement: '\b[a-zA-Z_][\w$]*(\.[a-zA-Z_][\w$]*)+\b'
+    - type: '\b(f8E4M3B11FNUZ|f8E4M3FNUZ|f8E5M2FNUZ|f8E5M3FNU|f8E8M0FNU|f4E2M1FN|f6E2M3FN|f6E3M2FN|f8E4M3FN|complex|f8E3M4|f8E4M3|f8E5M2|memref|tensor|vector|index|token|tuple|bf16|f128|none|tf32|f16|f32|f64|f80)\b'
+    - type: '\b([su]?i[0-9]+|f[0-9]+(E[0-9]+M[0-9]+\w*)?)\b'
+    - type: '[0-9?*\]]x(bf16|tf32|f[0-9][0-9a-zA-Z]*|[su]?i[0-9]+|index|vector|memref|tensor|complex|none)\b'
+    - type: '[0-9?*\]]x![a-zA-Z_][\w$.]*'
+    - constant.number: '[-+]?\b[0-9]+(\.[0-9]*)?([eE][-+]?[0-9]+)?\b'
+    - constant.number: '(\b[0-9]+|\?|\*|\[[0-9]+\])x(([0-9]+|\?|\*|\[[0-9]+\])x)*'
+    - constant.number: '\b0x[0-9A-Fa-f]+\b'
+    - constant.bool: '\b(true|false|unit)\b'
+    - identifier.var: '%[a-zA-Z0-9_$.-]*[a-zA-Z0-9_$.](#[0-9]+)?'
+    - identifier: '@[a-zA-Z0-9_$.-]*[a-zA-Z0-9_$.]'
+    - special: '\^[a-zA-Z0-9_$.-]+'
+    - type: '![a-zA-Z_][\w$.]*'
+    - preproc: '#[a-zA-Z_][\w$.]*'
+    - preproc: '\{-#|#-\}'
+    - identifier:
+        start: '@"'
+        end: '"'
+        skip: '\\.'
+        rules: []
+    - constant.string:
+        start: '"'
+        end: '("|$)'
+        skip: '\\.'
+        rules:
+            - constant.specialChar: '\\([0-9A-Fa-f]{2}|.)'
+    - special:
+        start: '^//[[:space:]]*-----'
+        end: '$'
+        rules: []
+    - comment:
+        start: '//'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

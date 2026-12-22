@@ -1,0 +1,22 @@
+%YAML 1.2
+---
+name: kickstart (micro)
+scope: source.micro-kickstart
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]])#([^{].*)?$
+    scope: comment.line.kickstart
+  - match: ^-[a-zA-Z0-9*-]+
+  - match: ^-@[a-zA-Z0-9*-]+
+  - match: ^@[A-Za-z][A-Za-z-]*
+  - match: \$(releasever|basearch)\>
+    scope: keyword.control.kickstart
+  - match: --(name|mirrorlist|baseurl|utc)(=|\>)
+    scope: constant.other.kickstart
+  - match: ^[[:space:]]*(install|cdrom|text|graphical|volgroup|logvol|reboot|timezone|lang|keyboard|authconfig|firstboot|rootpw|user|firewall|selinux|repo|part|partition|clearpart|bootloader)
+    scope: keyword.control.kickstart
+  - match: '%[a-z]+'
+    scope: constant.other.kickstart

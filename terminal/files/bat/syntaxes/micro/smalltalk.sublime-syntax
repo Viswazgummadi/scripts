@@ -1,0 +1,76 @@
+%YAML 1.2
+---
+name: smalltalk (micro)
+scope: source.micro-smalltalk
+file_extensions: []
+contexts:
+  main:
+  - match: ''''
+    push: region0
+  - match: '"'
+    push: region1
+  - match: '`'
+    push: region3
+  - match: <<-?'?EOT'?
+    push: region5
+  - match: ^#!.+?( |$)
+    scope: keyword.other.smalltalk
+  - match: ([(){}]|\[|\])
+    scope: punctuation.section.smalltalk
+  - match: '[-+/*=<>!~%\&|^]|\b:'
+    scope: keyword.operator.smalltalk
+  - match: '%[x]\{[^}]*\}|%[x]\([^)]*\)|%[x]<[^>]*>|%[x]\[[^\]]*\]|%[x]\$[^$]*\$|%[x]\^[^^]*\^|%[x]![^!]*!'
+    scope: string.quoted.smalltalk
+  - match: '%[qw]\{[^}]*\}|%[qw]\([^)]*\)|%[qw]<[^>]*>|%[qw]\[[^\]]*\]|%[qw]\$[^$]*\$|%[qw]\^[^^]*\^|%[qw]![^!]*!'
+    scope: string.quoted.smalltalk
+  - match: '%[QW]?\{[^}]*\}|%[QW]?\([^)]*\)|%[QW]?<[^>]*>|%[QW]?\[[^\]]*\]|%[QW]?\$[^$]*\$|%[QW]?\^[^^]*\^|%[QW]?![^!]*!'
+    scope: string.quoted.smalltalk
+  - match: /([^/]|(\\/))*/[iomx]*|%r\{([^}]|(\\}))*\}[iomx]*
+    scope: constant.other.smalltalk
+  - match: \b(__FILE__|__LINE__)\b
+    scope: constant.other.smalltalk
+  - match: "(i?)([ \t]|^):[0-9A-Z_]+\\b"
+    scope: constant.other.smalltalk
+  - match: (?i)\b[0-9][0-9_]*(['.'][0-9_]+)?(e[\-]?[0-9_]+)?\b
+    scope: constant.numeric.smalltalk
+  - match: (?i)\b0b[01][01_]*\b
+    scope: constant.numeric.smalltalk
+  - match: (?i)\b0x[0-9a-fA-F][0-9a-f_]*\b
+    scope: constant.numeric.smalltalk
+  - match: (\$|@|@@)?\b[A-Z]+[0-9A-Z_a-z]*
+    scope: constant.other.smalltalk
+  - match: \b(self|nil|true|false|ifTrue|ifFalse|whileTrue|whileFalse)\b
+    scope: keyword.control.smalltalk
+  region0:
+  - meta_scope: string.quoted.smalltalk
+  - match: ''''
+    pop: true
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.smalltalk
+  - match: '"'
+    pop: true
+  - match: '#\{'
+    push: region2
+  - match: \\.
+  region2:
+  - meta_scope: punctuation.section.smalltalk
+  - match: \}
+    pop: true
+  - match: .*
+  region3:
+  - meta_scope: string.quoted.smalltalk
+  - match: '`'
+    pop: true
+  - match: '#\{'
+    push: region4
+  - match: \\.
+  region4:
+  - meta_scope: punctuation.section.smalltalk
+  - match: \}
+    pop: true
+  - match: .*
+  region5:
+  - meta_scope: constant.other.smalltalk
+  - match: (?=^EOT)
+    pop: true

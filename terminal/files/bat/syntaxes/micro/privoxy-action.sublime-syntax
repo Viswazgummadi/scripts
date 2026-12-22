@@ -1,0 +1,21 @@
+%YAML 1.2
+---
+name: privoxy-action (micro)
+scope: source.micro-privoxy-action
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]])#([^{].*)?$
+    scope: comment.line.privoxy-action
+  - match: \\.?
+    scope: constant.character.escape.privoxy-action
+  - match: \+(add-header|change-x-forwarded-for|client-header-filter|client-header-tagger|content-type-overwrite|crunch-client-header|crunch-if-none-match|crunch-incoming-cookies|crunch-outgoing-cookies|crunch-server-header|deanimate-gifs|downgrade-http-version|fast-redirects|filter|force-text-mode|forward-override|handle-as-empty-document|handle-as-image|hide-accept-language|hide-content-disposition|hide-from-header|hide-if-modified-since|hide-referrer|hide-user-agent|limit-connect|overwrite-last-modified|prevent-compression|redirect|server-header-filter|server-header-tagger|session-cookies-only|set-image-blocker)
+    scope: constant.language.privoxy-action
+  - match: -(add-header|change-x-forwarded-for|client-header-filter|client-header-tagger|content-type-overwrite|crunch-client-header|crunch-if-none-match|crunch-incoming-cookies|crunch-outgoing-cookies|crunch-server-header|deanimate-gifs|downgrade-http-version|fast-redirects|filter|force-text-mode|forward-override|handle-as-empty-document|handle-as-image|hide-accept-language|hide-content-disposition|hide-from-header|hide-if-modified-since|hide-referrer|hide-user-agent|limit-connect|overwrite-last-modified|prevent-compression|redirect|server-header-filter|server-header-tagger|session-cookies-only|set-image-blocker)
+    scope: constant.language.privoxy-action
+  - match: '[{[:space:]]\+block([[:space:]{}]|$)'
+    scope: constant.language.privoxy-action
+  - match: '[{[:space:]]\-block([[:space:]{}]|$)'
+    scope: constant.language.privoxy-action

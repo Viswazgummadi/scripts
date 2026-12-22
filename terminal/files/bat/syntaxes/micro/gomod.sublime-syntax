@@ -1,0 +1,31 @@
+%YAML 1.2
+---
+name: gomod (micro)
+scope: source.micro-gomod
+file_extensions: []
+contexts:
+  main:
+  - match: //
+    push: region0
+  - match: (^|[ \t])+v([0-9]+\.?){3}
+    scope: constant.numeric.gomod
+  - match: (^|[ \t])+v([0-9]+\.?){3}.*
+    scope: string.quoted.gomod
+  - match: (^|[ \t])+([0-9]+\.?)+
+    scope: support.function.gomod
+  - match: (\(|\))
+    scope: support.function.gomod
+  - match: =>
+    scope: keyword.operator.gomod
+  - match: (^|[ \t])+\b(toolchain|require|exclude|replace|retract)\b
+    scope: keyword.other.gomod
+  - match: (^|[ \t])+\b(module|go)\b
+    scope: constant.other.gomod
+  - match: (^|[ \t])+\b([a-zA-Z0-9-]+\.?)+(/[a-zA-Z0-9-_\.]+)*\b
+    scope: support.function.gomod
+  region0:
+  - meta_scope: comment.line.gomod
+  - match: $
+    pop: true
+  - match: (indirect):?
+    scope: constant.language.gomod

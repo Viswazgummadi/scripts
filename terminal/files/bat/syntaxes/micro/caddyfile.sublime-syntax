@@ -1,0 +1,32 @@
+%YAML 1.2
+---
+name: caddyfile (micro)
+scope: source.micro-caddyfile
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: '#'
+    push: region1
+  - match: \{(\w+|\$\w+|%\w+%)\}
+    scope: keyword.other.caddyfile
+  - match: ^\s*}$
+    scope: constant.character.escape.caddyfile
+  - match: \s{$
+    scope: constant.character.escape.caddyfile
+  - match: ^([\w.:/-]+,? ?)+[,{]$
+    scope: support.function.caddyfile
+  - match: ^\s*\S+(\s|$)
+    scope: entity.name.function.caddyfile
+  region0:
+  - meta_scope: string.quoted.caddyfile
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.caddyfile
+  - match: \\.
+  region1:
+  - meta_scope: comment.line.caddyfile
+  - match: $
+    pop: true

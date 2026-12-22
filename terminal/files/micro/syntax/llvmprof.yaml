@@ -1,0 +1,23 @@
+# Text profiles read by llvm-profdata, llvm-profgen and BOLT
+filetype: llvmprof
+
+detect:
+    filename: '\.(proftext|prof|afdotext|fdata|perfscript|aggperfscript|gmap|memprofyaml)$'
+
+rules:
+    - identifier: '^[[:space:]]*[^#[:space:]][^[:space:]]*'
+    - constant.number: '(^|[[:space:]:,@])(0x[0-9A-Fa-f]+|[0-9]+(\.[0-9]+)?)'
+    - constant.number: ':[0-9]+(:[0-9]+)?'
+    - preproc: '^:\w+'
+    - special: '![A-Za-z]+:|\[[^\]]*\]'
+    - comment:
+        start: '^[[:space:]]*#'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

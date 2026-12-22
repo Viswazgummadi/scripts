@@ -1,0 +1,66 @@
+%YAML 1.2
+---
+name: meson (micro)
+scope: source.micro-meson
+file_extensions: []
+contexts:
+  main:
+  - match: '#'
+    push: region0
+  - match: ''''''''
+    push: region1
+  - match: ''''
+    push: region2
+  - match: \b(true|false)\b
+    scope: constant.language.meson
+  - match: \b(structured_sources|subdir|subdir_done|subproject|summary|target_machine|test|unset_variable|vcs_tag|warning)\b
+    scope: entity.name.function.meson
+  - match: \b(message|option|project|range|run_command|run_target|set_variable|shared_library|shared_module|static_library)\b
+    scope: entity.name.function.meson
+  - match: \b(install_headers|install_man|install_subdir|install_symlink|is_disabler|is_variable|jar|join_paths|library|meson)\b
+    scope: entity.name.function.meson
+  - match: \b(find_program|generator|get_option|get_variable|host_machine|import|include_directories|install_data|install_emptydir)\b
+    scope: entity.name.function.meson
+  - match: \b(configure_file|custom_target|debug|declare_dependency|dependency|disabler|environment|error|executable|files)\b
+    scope: entity.name.function.meson
+  - match: \b(add_project_link_arguments|add_test_setup|alias_target|assert|benchmark|both_libraries|build_machine|build_target|configuration_data)\b
+    scope: entity.name.function.meson
+  - match: \b(add_global_arguments|add_global_link_arguments|add_languages|add_project_arguments|add_project_dependencies)\b
+    scope: entity.name.function.meson
+  - match: \b(0x[0-9a-fA-F]+)\b
+    scope: constant.numeric.meson
+  - match: \b(0o[0-7]+)\b
+    scope: constant.numeric.meson
+  - match: \b(0b[01]+)\b
+    scope: constant.numeric.meson
+  - match: \b(0|[1-9][0-9]*)\b
+    scope: constant.numeric.meson
+  - match: '[(){}\[\]]'
+    scope: punctuation.section.meson
+  - match: '[<>?:+*/-]|[+!<>=]?='
+    scope: keyword.operator.meson
+  - match: \b(and|not|or|in)\b
+    scope: keyword.control.meson
+  - match: \b(continue|break)\b
+    scope: keyword.control.meson
+  - match: \b(foreach|endforeach)\b
+    scope: keyword.control.meson
+  - match: \b(elif|else|if|endif)\b
+    scope: keyword.control.meson
+  region0:
+  - meta_scope: comment.line.meson
+  - match: $
+    pop: true
+  region1:
+  - meta_scope: string.quoted.meson
+  - match: ''''''''
+    pop: true
+  region2:
+  - meta_scope: string.quoted.meson
+  - match: ''''
+    pop: true
+  - match: \\([0-7]{1,3}|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|N\{[^\}]+\})
+    scope: constant.character.escape.meson
+  - match: \\[abfnrtv\\']
+    scope: constant.character.escape.meson
+  - match: \\.

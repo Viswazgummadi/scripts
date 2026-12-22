@@ -1,10 +1,32 @@
-# OpenCL C (.cl, libclc): C plus the OpenCL qualifiers and vector types
+# OpenCL C (.cl, libclc) and C++ for OpenCL (.clcpp): C plus the OpenCL qualifiers and vector types
 filetype: opencl
 
 detect:
-    filename: "\\.cl$"
+    filename: '\.([cC][lL]|clh|clc|clcpp|clinc)$'
 
 rules:
+    - type.keyword: '\b(__builtin_astype|addrspace_cast|_CLC_OVERLOAD|__attribute__|__read_write|__write_only|_CLC_INLINE|__read_only|_CLC_CONST|__constant|read_write|write_only|_CLC_DECL|__generic|__private|read_only|_CLC_DEF|__global|__kernel|constant|__local|generic|private|global|kernel|local|pipe)\b'
+    - type: '\b(half|uchar|ushort|uint|ulong|bool|size_t|ptrdiff_t|intptr_t|uintptr_t|image[123]d_t|image[12]d_array_t|image1d_buffer_t|image2d_(array_)?(depth|msaa)(_depth)?_t|sampler_t|event_t|queue_t|clk_event_t|reserve_id_t|ndrange_t|(char|uchar|short|ushort|int|uint|long|ulong|float|double|half)(2|3|4|8|16))\b'
+    - comment:
+        start: '//'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '/\*'
+        end: '\*/'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
     - include: "c"
-    - type.keyword: "\\b(__kernel|kernel|__global|global|__local|local|__constant|constant|__private|private|__generic|generic|__read_only|read_only|__write_only|write_only|__read_write|read_write|__attribute__|_CLC_OVERLOAD|_CLC_DEF|_CLC_DECL|_CLC_INLINE)\\b"
-    - type: "\\b(half|uchar|ushort|uint|ulong|bool|size_t|ptrdiff_t|intptr_t|uintptr_t|image[123]d_t|image[12]d_array_t|image1d_buffer_t|sampler_t|event_t|(char|uchar|short|ushort|int|uint|long|ulong|float|double|half)(2|3|4|8|16))\\b"

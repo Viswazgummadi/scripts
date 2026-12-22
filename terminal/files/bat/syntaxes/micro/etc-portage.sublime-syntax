@@ -1,0 +1,27 @@
+%YAML 1.2
+---
+name: etc-portage (micro)
+scope: source.micro-etc-portage
+file_extensions: []
+contexts:
+  main:
+  - match: '#'
+    push: region0
+  - match: ^[[:space:]]*(=|~|<|<=|=<|>|>=|=>)
+    scope: keyword.operator.etc-portage
+  - match: ^[[:space:]]*.*/
+    scope: keyword.control.etc-portage
+  - match: '[[:space:]][~-]?\*'
+    scope: entity.name.type.etc-portage
+  - match: '[~-]?\b(alpha|amd64|arm|hppa|ia64|mips|ppc|ppc64|s390|sh|sparc|x86|x86-fbsd)\b'
+    scope: entity.name.type.etc-portage
+  - match: -[[:digit:]].*([[:space:]]|$)
+    scope: constant.other.etc-portage
+  - match: '[[:space:]]+-[a-zA-Z0-9_-]+'
+    scope: constant.language.etc-portage
+  - match: '[[:space:]]+\+?[a-zA-Z0-9_-]+'
+    scope: constant.language.etc-portage
+  region0:
+  - meta_scope: comment.line.etc-portage
+  - match: $
+    pop: true

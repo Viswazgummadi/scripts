@@ -1,0 +1,91 @@
+%YAML 1.2
+---
+name: ptx (micro)
+scope: source.micro-ptx
+file_extensions: []
+contexts:
+  main:
+  - match: ^([ \t]*@!?%\w+)([ \t]+[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*)
+    captures:
+      1: keyword.other
+      2: keyword.control
+  - match: '"'
+    push: region0
+  - match: ((?://))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.ptx
+      2: keyword.other.ptx
+    push: region1
+  - match: ((?://))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.ptx
+      2: keyword.other.ptx
+    push: region1
+  - match: //
+    push: region1
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.ptx
+      2: keyword.other.ptx
+    push: region2
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.ptx
+      2: keyword.other.ptx
+    push: region2
+  - match: /\*
+    push: region2
+  - match: ^[[:space:]]*\$?[\w$]+:|\$L\w+
+    scope: constant.other.ptx
+  - match: ^[[:space:]]*@!?%\w+
+    scope: keyword.other.ptx
+  - match: '%[a-zA-Z_$][\w$]*(<[0-9]+>)?(\.[xyzw])?'
+    scope: variable.other.member.ptx
+  - match: '[-+]?\b(0[xX][0-9A-Fa-f]+U?|0[fFdD][0-9A-Fa-f]{8,16}|[0-9]+(\.[0-9]+)?U?)\b'
+    scope: constant.numeric.ptx
+  - match: \.([subf](8|16|32|64|128)|f16|bf16|f16x2|pred|v[234])\b
+    scope: support.function.ptx
+  - match: (^|[[:space:](,])\.[a-z][\w]*
+    scope: storage.modifier.ptx
+  - match: ^[[:space:]]*(@!?%?\w+[[:space:]]+)?[a-z][a-z0-9_]*(\.[a-z0-9_]+)*
+    scope: keyword.control.ptx
+  region0:
+  - meta_scope: string.quoted.ptx
+  - match: ("|$)
+    pop: true
+  region1:
+  - meta_scope: comment.line.ptx
+  - match: $
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.ptx
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.ptx
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.ptx
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.ptx
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.ptx
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.ptx
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.ptx
+  region2:
+  - meta_scope: comment.line.ptx
+  - match: \*/
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.ptx
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.ptx
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.ptx
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.ptx
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.ptx
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.ptx
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.ptx

@@ -1,0 +1,17 @@
+%YAML 1.2
+---
+name: privoxy-filter (micro)
+scope: source.micro-privoxy-filter
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]])#([^{].*)?$
+    scope: comment.line.privoxy-filter
+  - match: \\.?
+    scope: constant.character.escape.privoxy-filter
+  - match: '^(FILTER|CLIENT-HEADER-FILTER|CLIENT-HEADER-TAGGER|SERVER-HEADER-FILTER|SERVER-HEADER-TAGGER):'
+    scope: entity.name.function.privoxy-filter
+  - match: '^(FILTER|CLIENT-HEADER-FILTER|CLIENT-HEADER-TAGGER|SERVER-HEADER-FILTER|SERVER-HEADER-TAGGER): [a-z-]+'
+    scope: keyword.control.privoxy-filter

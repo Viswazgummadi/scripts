@@ -1,0 +1,51 @@
+%YAML 1.2
+---
+name: conf (micro)
+scope: source.micro-conf
+file_extensions: []
+contexts:
+  main:
+  - match: ((?:(^|[[:space:]])#|^%%|^//))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.conf
+      3: keyword.other.conf
+    push: region0
+  - match: ((?:(^|[[:space:]])#|^%%|^//))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.conf
+      3: keyword.other.conf
+    push: region0
+  - match: (^|[[:space:]])#|^%%|^//
+    push: region0
+  - match: '@[\w/.-]+'
+    scope: variable.other.member.conf
+  - match: '"([^"\\]|\\.)*"'
+    scope: string.quoted.conf
+  - match: (^|[[:space:]])--?[a-zA-Z][\w-]*
+    scope: constant.other.conf
+  - match: ^\[[^\]]+\]
+    scope: support.function.conf
+  - match: '[*?]|^!'
+    scope: constant.other.conf
+  - match: ^[[:space:]]*[\w.-]+[[:space:]]*[:=]
+    scope: entity.name.function.conf
+  - match: (^|[[:space:],=(])[-+]?(0x[0-9A-Fa-f]+|[0-9]+(\.[0-9]*)?([eE][-+]?[0-9]+)?)\b
+    scope: constant.numeric.conf
+  region0:
+  - meta_scope: comment.line.conf
+  - match: $
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.conf
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.conf
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.conf
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.conf
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.conf
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.conf
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.conf

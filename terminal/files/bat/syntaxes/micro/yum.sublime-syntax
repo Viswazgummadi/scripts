@@ -1,0 +1,17 @@
+%YAML 1.2
+---
+name: yum (micro)
+scope: source.micro-yum
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]])#([^{].*)?$
+    scope: comment.line.yum
+  - match: \$(releasever|arch|basearch|uuid|YUM[0-9])
+    scope: keyword.control.yum
+  - match: ^[[:space:]]*\[.*\]$
+    scope: constant.character.escape.yum
+  - match: ^[[:space:]]*[^=]*=
+    scope: entity.name.function.yum

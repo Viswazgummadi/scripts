@@ -1,0 +1,296 @@
+%YAML 1.2
+---
+name: ATS (micro)
+scope: source.micro-ats
+file_extensions: []
+contexts:
+  main:
+  - match: ((?:%{[#^$]?))(#!.*/(env +)?node( |$))
+    captures:
+      1: meta
+      2: comment.line.ATS
+    push: region0
+  - match: ((?:%{[#^$]?))([[:space:]]*_Pragma\b)
+    captures:
+      1: meta
+      2: keyword.other.ATS
+    push: region0
+  - match: ((?:%{[#^$]?))([[:space:]]*#[[:space:]]*(define|embed|pragma|include|(un|ifn?)def|endif|el(if|ifdef|ifndef|se)|if|line|warning|error|__has_include|__has_embed|__has_c_attribute))
+    captures:
+      1: meta
+      2: keyword.other.ATS
+    push: region0
+  - match: '%{[#^$]?'
+    push: region0
+  - match: ////
+    push: region10
+  - match: //
+    push: region11
+  - match: \(\*
+    push: region12
+  - match: /\*
+    push: region13
+  - match: \'[^']*\'
+    scope: string.quoted.ATS
+  - match: \"[^"]*\"
+    scope: string.quoted.ATS
+  - match: \b(true|false|null)\b
+    scope: constant.language.ATS
+  - match: ^[[:space:]]*#[[:space:]]*(codegen2|codegen3|elifdef|elifndef|prerr|print|require|then|staload|dynload)\b
+    scope: keyword.other.ATS
+  - match: ^[[:space:]]*#[[:space:]]*(define|pragma|include|(un|ifn?)def|endif|el(if|se)|if|warning|error|assert)\b
+    scope: keyword.other.ATS
+  - match: \b(f?print(ln)?!|prerr(ln)?!|tupz!)
+    scope: constant.other.ATS
+  - match: \b(fun(0|1)|(lin)?cloptr(0|1)?|cloref(0|1)?|clo(0|1)?|lin|prf)\b
+    scope: constant.other.ATS
+  - match: \!(wrt|exnref|exnwrt|exn|refwrt|ref|all|ntm|laz)\b
+    scope: constant.other.ATS
+  - match: (\$(tup(le)?_vt|tup(le)?_t|tup(le)?|tyrep|vararg|vcopyenv_vt|vcopyenv_v))\b
+    scope: constant.other.ATS
+  - match: (\$(rec(ord)?_t|rec(ord)?|showtype|solver_assert|solver_verify|tempenver))\b
+    scope: constant.other.ATS
+  - match: (\$(li?st_vt|li?st_t|li?st|myfilename|myfunction|mylocation|raise|rec(ord)?_vt))\b
+    scope: constant.other.ATS
+  - match: (\$(effmask|extern|extype_struct|extype|extkind|extval|extfcall|extmcall|ldelay|literal))\b
+    scope: constant.other.ATS
+  - match: (\$(arrpsz|arrptrsize|break|continue|d2ctype|delay|effmask_(ntm|exn|ref|wrt|all)))\b
+    scope: constant.other.ATS
+  - match: \$\w*\b
+    scope: entity.name.function.ATS
+  - match: \b(fix@|fold@|free@|lam@|llam@|addr@|view@|ref@|fn\*)
+    scope: entity.name.function.ATS
+  - match: \b(fix|(pr)?fu?n|fnx|castfn|praxi|extern|lam|llam|(pr)?implement|(pr)?implmnt)\b
+    scope: entity.name.function.ATS
+  - match: \b([0-9]+|0[xX][0-9A-Fa-f]+)[lLuU]*\b
+    scope: constant.numeric.ATS
+  - match: \b0[xX][0-9A-Fa-f]*(\.[0-9A-Fa-f]*)?[pP][+-]?[0-9]+[fFlL]?\b
+    scope: constant.numeric.ATS
+  - match: \b[0-9.]+([eE][+-]?[0-9]+)?[fFlL]?\b
+    scope: constant.numeric.ATS
+  - match: \b(case[+-]|(pr)?va(l|r)[+-]|for\*|while\*)
+    scope: keyword.control.ATS
+  - match: \b(abst[@0]ype|absviewt[@0]?ype|absvt[@0]ype|abstbox|abstflat|absvtbox|absvtflat|absimpl|absreimpl|abs)\b
+    scope: keyword.control.ATS
+  - match: \b(viewtypedef|(pr)?va(l|r)|when|where|while|with|withtype|withprop|withv(iew)?type|withview)\b
+    scope: keyword.control.ATS
+  - match: \b(propdef|rec|sortdef|stacst|stadef|staload|stavar|sta(tic)?|symelim|symintr|tkindef|then|try|viewdef|v?typedef)\b
+    scope: keyword.control.ATS
+  - match: \b(ifcase|import|for|in|infix(l|r)?|let|local|macrodef|macdef|not|of|op|or|orelse|overload|(pre|post|non)fix)\b
+    scope: keyword.control.ATS
+  - match: \b(classdec|dataprop|data(v|view)?type|dataview|datasort|do|dynload|else|end|exception|extype|extva(r|l)|s?if)\b
+    scope: keyword.control.ATS
+  - match: \b(abstype|abst|absprop|absviewt|absvt(ype)?|absview|and|andalso|as|(re)?assume|begin|(pr)?case|s?case)\b
+    scope: keyword.control.ATS
+  - match: \b(prop[+-]|t[@0]ype[+-]|type[+-]|viewt[@0]ype[+-]|viewtype[+-]|vt[@0]ype[+-]|vtype[+-]|view[+-])
+    scope: support.function.ATS
+  - match: \b(prop|t[@0]ype|type|viewt[@0]ype|viewtype|vt[@0]ype|vtype|view)\b
+    scope: support.function.ATS
+  - match: \b(lint|ulint|llint|ullint|nat|ptr|real|ref|size_t|ssize_t|sint|usint|string|tkind|viewt|v?t0p|vt|void)\b
+    scope: support.function.ATS
+  - match: \b(addr|age?z|bool|char|cls|schar|uchar|double|ldouble|eff|exn|float|int(ptr)?|lincloptr|uint)\b
+    scope: support.function.ATS
+  - match: \^
+    scope: keyword.operator.ATS
+  - match: '[.:;+`|~<>?=''\&]|/|%|-|,|!|\*|@|\#'
+    scope: keyword.operator.ATS
+  - match: \b[[:alnum:]]+[^0-9A-Za-z]
+  region0:
+  - match: '%}'
+    pop: true
+  - match: '"'
+    push: region1
+  - match: ''''
+    push: region2
+  - match: //
+    push: region3
+  - match: /\*
+    push: region4
+  - match: '"'
+    push: region5
+  - match: ''''
+    push: region6
+  - match: '`'
+    push: region7
+  - match: //
+    push: region8
+  - match: /\*
+    push: region9
+  - match: \b(true)\b
+    scope: constant.language.ATS
+  - match: \b(false)\b
+    scope: constant.language.ATS
+  - match: \b(true|false)\b
+    scope: constant.language.ATS
+  - match: \b(Arguments)\b
+    scope: entity.name.function.ATS
+  - match: \b(Intl|WebAssembly)\b
+    scope: entity.name.function.ATS
+  - match: \b(alert|decodeURI|decodeURIComponent|document|encodeURI|encodeURIComponent|escape|eval|isFinite|isNaN|parseFloat|parseInt|unescape|uneval|window)\b
+    scope: entity.name.function.ATS
+  - match: ^#!.*/(env +)?node( |$)
+    scope: comment.line.ATS
+  - match: \\[0-7][0-7]?[0-7]?|\\x[0-9a-fA-F]+|\\[bfnrt'"\?\\]
+    scope: constant.other.ATS
+  - match: \b(BigInt64Array|BigUint64Array|Float32Array|Float64Array|Int16Array)\b
+    scope: support.function.ATS
+  - match: \b(Number|Object|Promise|Proxy|Reflect|RegExp|Set|String|Symbol|WeakMap|WeakSet)\b
+    scope: support.function.ATS
+  - match: \b(Array|Boolean|Date|Enumerator|Error|Function|Generator|Map|Math)\b
+    scope: support.function.ATS
+  - match: \b(true|false)\b
+    scope: constant.other.ATS
+  - match: \b(null|undefined|NaN)\b
+    scope: constant.other.ATS
+  - match: \b(globalThis|Infinity|null|undefined|NaN)\b
+    scope: constant.other.ATS
+  - match: \b(enum|implements|interface|package|private|protected|public)\b
+    scope: markup.deleted.ATS
+  - match: \b(set|static|super|switch|this|throw|try|typeof|var|void|while|with|yield)\b
+    scope: keyword.control.ATS
+  - match: \b(get|if|import|from|in|of|instanceof|let|new|reject|resolve|return)\b
+    scope: keyword.control.ATS
+  - match: \b(delete|do|else|export|finally|for|function\*?|class|extends)\b
+    scope: keyword.control.ATS
+  - match: \b(async|await|break|case|catch|const|continue|debugger|default)\b
+    scope: keyword.control.ATS
+  - match: ([-+/*=<>!~%?:\&|]|[.]{3})
+    scope: keyword.operator.ATS
+  - match: '[(){}]|\[|\]'
+    scope: punctuation.section.ATS
+  - match: \b[-+]?([0-9]+[EePp][+-]?[0-9]+)[fFlL]?
+    scope: constant.numeric.ATS
+  - match: \b[-+]?([0-9]+\.[0-9]*|[0-9]*\.[0-9]+)([EePp][+-]?[0-9]+)?[fFlL]?
+    scope: constant.numeric.ATS
+  - match: \b[-+]?([1-9][0-9]*|0[0-7]*|0x[0-9a-fA-F]+)([uU][lL]?|[lL][uU]?)?\b
+    scope: constant.numeric.ATS
+  - match: (\b(true|false|NULL|nullptr|TRUE|FALSE)\b)
+    scope: constant.language.ATS
+  - match: (\b0[Xx]([0-9A-Za-z]*[.][0-9A-Za-z]+|[0-9A-Za-z]+[.][0-9A-Za-z]*)[Pp][+-]?[0-9]+[FfLl]?\b)
+    scope: constant.numeric.ATS
+  - match: (\b(([0-9]*[.][0-9]+|[0-9]+[.][0-9]*)([Ee][+-]?[0-9]+)?|[0-9]+[Ee][+-]?[0-9]+)[FfLl]?\b)
+    scope: constant.numeric.ATS
+  - match: (\b([1-9][0-9]*|0[0-7]*|0[Xx][0-9A-Fa-f]+|0[Bb][01]+)([Uu][Ll]?[Ll]?|[Ll][Ll]?[Uu]?)?\b)
+    scope: constant.numeric.ATS
+  - match: '[(){}]|\[|\]'
+    scope: punctuation.section.ATS
+  - match: '[-+*/%=<>.:;,~\&|^!?]|\b(offsetof|sizeof)\b'
+    scope: keyword.operator.ATS
+  - match: __(aligned|asm|builtin|extension|hidden|inline|packed|restrict|section|typeof|weak)__
+    scope: keyword.control.ATS
+  - match: __attribute__[[:space:]]*\(\([^)]*\)\)
+    scope: keyword.control.ATS
+  - match: ^[[:space:]]*_Pragma\b
+    scope: keyword.other.ATS
+  - match: ^[[:space:]]*#[[:space:]]*(define|embed|pragma|include|(un|ifn?)def|endif|el(if|ifdef|ifndef|se)|if|line|warning|error|__has_include|__has_embed|__has_c_attribute)
+    scope: keyword.other.ATS
+  - match: \b(asm|fortran)\b
+    scope: keyword.control.ATS
+  - match: \b(goto|continue|break|return)\b
+    scope: keyword.control.ATS
+  - match: \b(for|if|while|do|else|case|default|switch|_Generic|_Static_assert|static_assert)\b
+    scope: keyword.control.ATS
+  - match: \b(auto|volatile|register|restrict|_Alignas|alignas|_Alignof|alignof|static|const|constexpr|extern|_Thread_local|thread_local)\b
+    scope: keyword.control.ATS
+  - match: \b[a-z_][0-9a-z_]+(_t|_T)\b
+    scope: support.function.ATS
+  - match: \b(_Float16|__fp16|_Float32|_Float32x|_Float64|_Float64x|__float80|_Float128|_Float128x|__float128|__ibm128|__int128|_Fract|_Sat|_Accum)\b
+    scope: support.function.ATS
+  - match: \b((s?size)|((u_?)?int(8|16|32|64|ptr))|char(8|16|32)|wchar)_t\b
+    scope: support.function.ATS
+  - match: \b(_Atomic|_BitInt|float|double|_Decimal32|_Decimal64|_Decimal128|_Complex|complex|_Imaginary|imaginary|_Bool|bool|char|int|short|long|enum|void|struct|union|typedef|typeof|typeof_unqual|(un)?signed|inline|_Noreturn)\b
+    scope: support.function.ATS
+  - match: \b[A-Z_][0-9A-Z_]+\b
+    scope: entity.name.function.ATS
+  - match: \.
+  region1:
+  - meta_scope: string.quoted.ATS
+  - match: '"'
+    pop: true
+  - match: \\(["'abfnrtv\\]|[0-3]?[0-7]{1,2}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})
+    scope: constant.character.escape.ATS
+  - match: \\.
+  region2:
+  - meta_scope: string.quoted.ATS
+  - match: ''''
+    pop: true
+  - match: \\(["'abfnrtv\\]|[0-3]?[0-7]{1,2}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})
+    scope: constant.character.escape.ATS
+  - match: '[[:graph:]]{2,}'''
+    scope: markup.deleted.ATS
+  - match: \\.
+  region3:
+  - meta_scope: comment.line.ATS
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.ATS
+  region4:
+  - meta_scope: comment.line.ATS
+  - match: \*/
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.ATS
+  region5:
+  - meta_scope: string.quoted.ATS
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.ATS
+  - match: \\.
+  region6:
+  - meta_scope: string.quoted.ATS
+  - match: ''''
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.ATS
+  - match: \\.
+  region7:
+  - meta_scope: string.quoted.ATS
+  - match: '`'
+    pop: true
+  - match: \x24\{.*?\}
+    scope: entity.name.function.ATS
+  - match: \\.
+    scope: constant.character.escape.ATS
+  region8:
+  - meta_scope: comment.line.ATS
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME)
+    scope: constant.language.ATS
+  region9:
+  - meta_scope: comment.line.ATS
+  - match: \*/
+    pop: true
+  - match: (TODO|XXX|FIXME)
+    scope: constant.language.ATS
+  - match: \s\*\s.*
+    scope: entity.name.function.ATS
+  - match: \\.
+    scope: constant.character.escape.ATS
+  - match: \\.
+  region10:
+  - meta_scope: comment.line.ATS
+  - match: $a
+    pop: true
+  - match: (TODO|XXX|FIXME)
+    scope: constant.language.ATS
+  region11:
+  - meta_scope: comment.line.ATS
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME)
+    scope: constant.language.ATS
+  region12:
+  - meta_scope: comment.line.ATS
+  - match: \*\)
+    pop: true
+  - match: (TODO|XXX|FIXME)
+    scope: constant.language.ATS
+  region13:
+  - meta_scope: comment.line.ATS
+  - match: \*\/
+    pop: true
+  - match: (TODO|XXX|FIXME)
+    scope: constant.language.ATS

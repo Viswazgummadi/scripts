@@ -1,0 +1,17 @@
+%YAML 1.2
+---
+name: sed (micro)
+scope: source.micro-sed
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]])#([^{].*)?$
+    scope: comment.line.sed
+  - match: \\.
+    scope: constant.character.escape.sed
+  - match: \{[0-9]+,?[0-9]*\}
+    scope: constant.numeric.sed
+  - match: '[|^$.*+]'
+    scope: keyword.operator.sed

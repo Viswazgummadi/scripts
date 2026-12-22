@@ -1,0 +1,87 @@
+%YAML 1.2
+---
+name: modulemap (micro)
+scope: source.micro-modulemap
+file_extensions: []
+first_line_match: ^[[:space:]]*(explicit |framework )*module [\w.]+ .*\{
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ((?://))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.modulemap
+      2: keyword.other.modulemap
+    push: region1
+  - match: ((?://))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.modulemap
+      2: keyword.other.modulemap
+    push: region1
+  - match: //
+    push: region1
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.modulemap
+      2: keyword.other.modulemap
+    push: region2
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.modulemap
+      2: keyword.other.modulemap
+    push: region2
+  - match: /\*
+    push: region2
+  - match: '[!*,]'
+    scope: keyword.operator.modulemap
+  - match: \b[0-9]+\b
+    scope: constant.numeric.modulemap
+  - match: \[[a-z_]+\]
+    scope: keyword.other.modulemap
+  - match: \b(header|textual|private|exclude|size|mtime)\b
+    scope: storage.modifier.modulemap
+  - match: \b(module|framework|explicit|extern|export|export_as|use|requires|link|config_macros|conflict|umbrella)\b
+    scope: keyword.control.modulemap
+  - match: \b(module|framework)[[:space:]]+[\w.*]+
+    scope: entity.name.type.modulemap
+  region0:
+  - meta_scope: string.quoted.modulemap
+  - match: ("|$)
+    pop: true
+  - match: \\.
+  region1:
+  - meta_scope: comment.line.modulemap
+  - match: $
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.modulemap
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.modulemap
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.modulemap
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.modulemap
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.modulemap
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.modulemap
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.modulemap
+  region2:
+  - meta_scope: comment.line.modulemap
+  - match: \*/
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.modulemap
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.modulemap
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.modulemap
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.modulemap
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.modulemap
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.modulemap
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.modulemap

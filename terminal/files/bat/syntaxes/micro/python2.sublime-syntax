@@ -1,0 +1,65 @@
+%YAML 1.2
+---
+name: python2 (micro)
+scope: source.micro-python2
+file_extensions: []
+contexts:
+  main:
+  - match: '"""'
+    push: region0
+  - match: ''''''''
+    push: region1
+  - match: '"'
+    push: region2
+  - match: ''''
+    push: region3
+  - match: '#'
+    push: region4
+  - match: \b[0-9]+\b
+    scope: constant.numeric.python2
+  - match: ([(){}]|\[|\])
+    scope: punctuation.section.python2
+  - match: ([.:;,+*|=!\%@]|<|>|/|-|&)
+    scope: keyword.operator.python2
+  - match: ^\s*@[^(]*
+    scope: keyword.other.python2
+  - match: \b(and|as|assert|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|not|or|pass|print|raise|return|try|while|with|yield)\b
+    scope: keyword.control.python2
+  - match: def [a-zA-Z_0-9]+
+    scope: entity.name.function.python2
+  - match: \b(basestring|bool|buffer|bytearray|bytes|classmethod|complex|dict|enumerate|file|float|frozenset|int|list|long|map|memoryview|object|property|reversed|set|slice|staticmethod|str|super|tuple|type|unicode|xrange)\b
+    scope: support.function.python2
+  - match: \b(__abs__|__add__|__and__|__call__|__cmp__|__coerce__|__complex__|__concat__|__contains__|__del__|__delattr__|__delitem__|__dict__|__delslice__|__div__|__divmod__|__float__|__getattr__|__getitem__|__getslice__|__hash__|__hex__|__init__|__int__|__inv__|__invert__|__len__|__long__|__lshift__|__mod__|__mul__|__neg__|__nonzero__|__oct__|__or__|__pos__|__pow__|__radd__|__rand__|__rcmp__|__rdiv__|__rdivmod__|__repeat__|__repr__|__rlshift__|__rmod__|__rmul__|__ror__|__rpow__|__rrshift__|__rshift__|__rsub__|__rxor__|__setattr__|__setitem__|__setslice__|__str__|__sub__|__xor__)\b
+    scope: entity.name.function.python2
+  - match: \b(abs|apply|callable|chr|cmp|compile|delattr|dir|divmod|eval|exec|execfile|filter|format|getattr|globals|hasattr|hash|help|hex|id|input|intern|isinstance|issubclass|len|locals|max|min|next|oct|open|ord|pow|range|raw_input|reduce|reload|repr|round|setattr|unichr|vars|zip|__import__)\b
+    scope: entity.name.function.python2
+  - match: \b(__bases__|__builtin__|__class__|__debug__|__dict__|__doc__|__file__|__members__|__methods__|__name__|__self__)\b
+    scope: constant.other.python2
+  - match: \b(None|self|True|False)\b
+    scope: constant.other.python2
+  region0:
+  - meta_scope: string.quoted.python2
+  - match: '"""'
+    pop: true
+  region1:
+  - meta_scope: string.quoted.python2
+  - match: ''''''''
+    pop: true
+  region2:
+  - meta_scope: string.quoted.python2
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.python2
+  - match: \\.
+  region3:
+  - meta_scope: string.quoted.python2
+  - match: ''''
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.python2
+  - match: \\.
+  region4:
+  - meta_scope: comment.line.python2
+  - match: $
+    pop: true

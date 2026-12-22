@@ -1,0 +1,17 @@
+%YAML 1.2
+---
+name: po (micro)
+scope: source.micro-po
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]])#([^{].*)?$
+    scope: comment.line.po
+  - match: \\.?
+    scope: constant.other.po
+  - match: '"(\\.|[^"])*"|''(\\.|[^''])*'''
+    scope: string.quoted.po
+  - match: \b(msgid|msgstr)\b
+    scope: keyword.other.po

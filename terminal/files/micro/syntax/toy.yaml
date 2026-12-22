@@ -1,0 +1,23 @@
+# Toy, the language of the MLIR tutorial
+filetype: toy
+
+detect:
+    filename: '\.toy$'
+
+rules:
+    - identifier: '\b[a-zA-Z_]\w*[[:space:]]*\('
+    - statement: '\b(def|return|struct|var)\b'
+    - special: '\b(transpose|print)\b'
+    - constant.number: '\b[0-9]+(\.[0-9]+)?\b'
+    - symbol.operator: '[-+*=<>]'
+    - comment:
+        start: '#'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

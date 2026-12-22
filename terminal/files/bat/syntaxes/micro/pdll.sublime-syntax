@@ -1,0 +1,105 @@
+%YAML 1.2
+---
+name: pdll (micro)
+scope: source.micro-pdll
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: \[\{
+    push: region1
+  - match: ((?://))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.pdll
+      2: keyword.other.pdll
+    push: region2
+  - match: ((?://))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.pdll
+      2: keyword.other.pdll
+    push: region2
+  - match: //
+    push: region2
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.pdll
+      2: keyword.other.pdll
+    push: region3
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.pdll
+      2: keyword.other.pdll
+    push: region3
+  - match: /\*
+    push: region3
+  - match: ^[[:space:]]*#include\b
+    scope: keyword.other.pdll
+  - match: ->|=>|[=:;,]
+    scope: keyword.operator.pdll
+  - match: \b(benefit|recursion|_)\b
+    scope: constant.other.pdll
+  - match: \b[0-9]+\b
+    scope: constant.numeric.pdll
+  - match: \b[A-Za-z_]\w*[[:space:]]*\(
+    scope: entity.name.function.pdll
+  - match: <[a-zA-Z_][\w]*(\.\w+)+>
+    scope: entity.name.type.pdll
+  - match: \b(ValueRange|TypeRange|OpName|Value|Attr|Type|attr|type|Op|op)\b
+    scope: support.function.pdll
+  - match: \b(Constraint|Pattern|Rewrite|replace|rewrite|return|erase|with|let|not)\b
+    scope: keyword.control.pdll
+  region0:
+  - meta_scope: string.quoted.pdll
+  - match: ("|$)
+    pop: true
+  - match: \\.
+  region1:
+  - match: \}\]
+    pop: true
+  - match: //.*
+    scope: comment.line.pdll
+  - match: '"([^"\\]|\\.)*"'
+    scope: string.quoted.pdll
+  - match: \b[0-9]+\b
+    scope: constant.numeric.pdll
+  - match: \b(return|if|for|while|else)\b
+    scope: keyword.control.pdll
+  - match: \b(auto|bool|int|unsigned|void)\b
+    scope: support.function.pdll
+  region2:
+  - meta_scope: comment.line.pdll
+  - match: $
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.pdll
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.pdll
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.pdll
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.pdll
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.pdll
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.pdll
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.pdll
+  region3:
+  - meta_scope: comment.line.pdll
+  - match: \*/
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.pdll
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.pdll
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.pdll
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.pdll
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.pdll
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.pdll
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.pdll

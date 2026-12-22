@@ -1,0 +1,89 @@
+%YAML 1.2
+---
+name: ino (micro)
+scope: source.micro-ino
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ''''
+    push: region1
+  - match: //
+    push: region2
+  - match: /\*
+    push: region3
+  - match: (__attribute__[[:space:]]*\(\([^)]*\)\)|__(aligned|asm|builtin|hidden|inline|packed|restrict|section|typeof|weak)__)
+    scope: constant.other.ino
+  - match: ^[[:space:]]*#[[:space:]]*(define|include(_next)?|(un|ifn?)def|endif|el(if|se)|if|warning|error|pragma)
+    scope: keyword.control.ino
+  - match: \b(setup|loop)\b
+    scope: entity.name.function.ino
+  - match: \b(Serial|Serial1|Serial2|Serial3|begin|end|peek|read|print|println|available|flush)\b
+    scope: entity.name.function.ino
+  - match: \b(noTone|pulseIn|shiftIn|shiftOut|tone)\b
+    scope: entity.name.function.ino
+  - match: \b(interrupts|noInterrupts)\b
+    scope: entity.name.function.ino
+  - match: \b(pinMode|digitalWrite|digitalRead)\b
+    scope: entity.name.function.ino
+  - match: \b(delay|delayMicroseconds|millis|micros)\b
+    scope: entity.name.function.ino
+  - match: \b(attachInterrupt|detachInterrupt)\b
+    scope: entity.name.function.ino
+  - match: \b(analogReference|analogRead|analogWrite)\b
+    scope: entity.name.function.ino
+  - match: \b(bitRead|bitWrite|bitSet|bitClear|bit|highByte|lowByte)\b
+    scope: entity.name.function.ino
+  - match: \b(abs|acos|asin|atan|atan2|ceil|constrain|cos|degrees|exp|floor|log|map|max|min|radians|random|randomSeed|round|sin|sq|sqrt|tan)\b
+    scope: entity.name.function.ino
+  - match: \b(goto|continue|break|return)\b
+    scope: keyword.control.ino
+  - match: \b(case|class|default|do|double|else|false|for|if|new|null|private|protected|public|short|signed|static|String|switch|this|throw|try|true|unsigned|void|while)\b
+    scope: keyword.control.ino
+  - match: \b(boolean|byte|char|float|int|long|word)\b
+    scope: support.function.ino
+  - match: (?i)\b(DEFAULT|EXTERNAL|INTERNAL|INTERNAL1V1|INTERNAL2V56)\b
+    scope: constant.other.ino
+  - match: (?i)\b(CHANGE|FALLING|RISING)\b
+    scope: constant.other.ino
+  - match: (?i)\b(LSBFIRST|MSBFIRST)\b
+    scope: constant.other.ino
+  - match: (?i)\b(PI|HALF_PI|TWO_PI)\b
+    scope: constant.other.ino
+  - match: (?i)\b(DEC|BIN|HEX|OCT|BYTE)\b
+    scope: constant.other.ino
+  - match: (?i)\b(HIGH|LOW|INPUT|OUTPUT)\b
+    scope: constant.other.ino
+  - match: \b((s?size)|((u_?)?int(8|16|32|64|ptr)))_t\b
+    scope: support.function.ino
+  - match: \b[A-Z_][0-9A-Z_]+\b
+    scope: entity.name.function.ino
+  region0:
+  - meta_scope: string.quoted.ino
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.ino
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.ino
+  - match: ''''
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.ino
+  - match: ..+
+    scope: keyword.other.ino
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.ino
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.ino
+  region3:
+  - meta_scope: comment.line.ino
+  - match: \*/
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.ino

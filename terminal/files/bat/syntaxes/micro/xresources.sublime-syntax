@@ -1,0 +1,21 @@
+%YAML 1.2
+---
+name: xresources (micro)
+scope: source.micro-xresources
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]])!([^{].*)?$
+    scope: comment.line.xresources
+  - match: \b(true|false)\b
+    scope: constant.language.xresources
+  - match: '[*:=]'
+    scope: keyword.operator.xresources
+  - match: \b[0-9]+\b
+    scope: constant.numeric.xresources
+  - match: '\*[[:alnum:]]+\:'
+    scope: variable.other.member.xresources
+  - match: ^[[:alnum:]]+\*
+    scope: constant.other.xresources

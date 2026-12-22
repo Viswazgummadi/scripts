@@ -1,0 +1,83 @@
+%YAML 1.2
+---
+name: kvlang (micro)
+scope: source.micro-kvlang
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ''''
+    push: region1
+  - match: '#'
+    push: region2
+  - match: \b(False)\b
+    scope: constant.language.kvlang
+  - match: \b(True)\b
+    scope: constant.language.kvlang
+  - match: \b(None)\b
+    scope: constant.language.kvlang
+  - match: \b0x(_?[0-9a-f])+\b
+    scope: constant.numeric.kvlang
+  - match: \b0o(_?[0-7])+\b
+    scope: constant.numeric.kvlang
+  - match: \b0b(_?[01])+\b
+    scope: constant.numeric.kvlang
+  - match: \b[0-9](_?[0-9])*(\.([0-9](_?[0-9])*)?)?(e[0-9](_?[0-9])*)?\b
+    scope: constant.numeric.kvlang
+  - match: ([(){}]|\[|\])
+    scope: punctuation.section.kvlang
+  - match: ([~^.:;,+*|=!\%]|<|>|/|-|&)
+    scope: keyword.operator.kvlang
+  - match: \b(return|try|while|with|yield|match|case)\b
+    scope: keyword.control.kvlang
+  - match: \b(import|in|is|lambda|nonlocal|not|or|pass|raise)\b
+    scope: keyword.control.kvlang
+  - match: \b(del|elif|else|except|finally|for|from|global|if)\b
+    scope: keyword.control.kvlang
+  - match: \b(and|as|assert|async|await|break|class|continue|def)\b
+    scope: keyword.control.kvlang
+  - match: \b(vars|zip|exec|sum|complex)\b
+    scope: support.function.kvlang
+  - match: \b(setattr|slice|sorted|staticmethod|hasattr|super|tuple|str)\b
+    scope: support.function.kvlang
+  - match: \b(open|ord|pow|print|property|range|repr|reversed|round|set)\b
+    scope: support.function.kvlang
+  - match: \b(license|list|locals|map|max|memoryview|min|next|object)\b
+    scope: support.function.kvlang
+  - match: \b(hash|help|hex|id|input|int|isinstance|issubclass|iter|len)\b
+    scope: support.function.kvlang
+  - match: \b(float|format|frozenset|get_ipython|getattr|globals|type)\b
+    scope: support.function.kvlang
+  - match: \b(delattr|dict|dir|display|divmod|enumerate|eval|filter)\b
+    scope: support.function.kvlang
+  - match: \b(callable|chr|classmethod|compile|copyright|credits|oct)\b
+    scope: support.function.kvlang
+  - match: \b(abs|all|any|ascii|bin|bool|breakpoint|bytearray|bytes)\b
+    scope: support.function.kvlang
+  - match: '[a-zA-Z_0-9]+\('
+    scope: entity.name.function.kvlang
+  - match: \b(canvas)\b
+    scope: support.function.kvlang
+  - match: \b(AnchorLayout|BoxLayout|FloatLayout|RelativeLayout|GridLayout|PageLayout|StackLayout)\b
+    scope: support.function.kvlang
+  - match: \b[A-Z].+
+    scope: support.function.kvlang
+  - match: \b(self|app|root)\b
+    scope: entity.name.function.kvlang
+  - match: \b[a-z].+
+    scope: constant.other.kvlang
+  region0:
+  - meta_scope: string.quoted.kvlang
+  - match: ("|$)
+    pop: true
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.kvlang
+  - match: ('|$)
+    pop: true
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.kvlang
+  - match: $
+    pop: true

@@ -1,0 +1,47 @@
+%YAML 1.2
+---
+name: llvmprof (micro)
+scope: source.micro-llvmprof
+file_extensions: []
+contexts:
+  main:
+  - match: ((?:^[[:space:]]*#))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.llvmprof
+      2: keyword.other.llvmprof
+    push: region0
+  - match: ((?:^[[:space:]]*#))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.llvmprof
+      2: keyword.other.llvmprof
+    push: region0
+  - match: ^[[:space:]]*#
+    push: region0
+  - match: '![A-Za-z]+:|\[[^\]]*\]'
+    scope: constant.other.llvmprof
+  - match: ^:\w+
+    scope: keyword.other.llvmprof
+  - match: :[0-9]+(:[0-9]+)?
+    scope: constant.numeric.llvmprof
+  - match: (^|[[:space:]:,@])(0x[0-9A-Fa-f]+|[0-9]+(\.[0-9]+)?)
+    scope: constant.numeric.llvmprof
+  - match: ^[[:space:]]*[^#[:space:]][^[:space:]]*
+    scope: entity.name.function.llvmprof
+  region0:
+  - meta_scope: comment.line.llvmprof
+  - match: $
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.llvmprof
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.llvmprof
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.llvmprof
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.llvmprof
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.llvmprof
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.llvmprof
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.llvmprof

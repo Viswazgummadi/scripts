@@ -1,0 +1,136 @@
+%YAML 1.2
+---
+name: tablegen (micro)
+scope: source.micro-tablegen
+file_extensions: []
+contexts:
+  main:
+  - match: \b(class|multiclass|def|defm|deftype|defset|defvar)([ \t]+)([A-Za-z_0-9][\w.]*)
+    captures:
+      1: keyword.control
+      3: entity.name.type
+  - match: '"'
+    push: region0
+  - match: ((?:\[\{))([[:space:]]*(return|else|case|break|continue|namespace|template|static|const)\b|\breturn\b[^.]*;)
+    captures:
+      1: meta
+      2: keyword.control.tablegen
+    push: region1
+  - match: \[\{
+    push: region1
+  - match: ((?://))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.tablegen
+      2: keyword.other.tablegen
+    push: region2
+  - match: ((?://))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.tablegen
+      2: keyword.other.tablegen
+    push: region2
+  - match: //
+    push: region2
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.tablegen
+      2: keyword.other.tablegen
+    push: region3
+  - match: ((?:/\*))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.tablegen
+      2: keyword.other.tablegen
+    push: region3
+  - match: /\*
+    push: region3
+  - match: \b__(FILE|LINE)__\b
+    scope: keyword.other.tablegen
+  - match: ^[[:space:]]*#[[:space:]]*(ifdef|ifndef|else|endif|define)\b.*
+    scope: keyword.other.tablegen
+  - match: \?
+    scope: constant.other.tablegen
+  - match: '#'
+    scope: keyword.operator.tablegen
+  - match: \$\w+
+    scope: variable.other.member.tablegen
+  - match: '!(getdagopname|setdagopname|initialized|listflatten|getdagname|interleave|listconcat|listremove|setdagname|getdagarg|instances|listsplat|setdagarg|strconcat|getdagop|setdagop|foreach|tolower|toupper|exists|filter|logtwo|substr|switch|empty|foldl|match|range|subst|cast|cond|find|head|repr|size|sort|tail|add|and|con|dag|div|isa|mul|not|shl|sra|srl|sub|xor|eq|ge|gt|if|le|lt|ne|or)\b'
+    scope: constant.other.tablegen
+  - match: \b(class|multiclass|def|defm|deftype|defset|defvar)\b
+    scope: keyword.control.tablegen
+  - match: \b(class|multiclass|def|defm|deftype|defset|defvar)[[:space:]]+[A-Za-z_0-9][\w.]*
+    scope: entity.name.type.tablegen
+  - match: \b(true|false)\b
+    scope: constant.language.tablegen
+  - match: \b(string|bits|code|list|bit|dag|int)\b
+    scope: support.function.tablegen
+  - match: \b(multiclass|deftype|foreach|include|assert|defset|defvar|class|field|defm|dump|else|then|def|let|if|in)\b
+    scope: keyword.control.tablegen
+  - match: '[-+]?\b(0x[0-9A-Fa-f]+|0b[01]+|[0-9]+)\b'
+    scope: constant.numeric.tablegen
+  - match: \b[A-Z_][0-9A-Z_]+\b
+    scope: constant.other.tablegen
+  region0:
+  - meta_scope: string.quoted.tablegen
+  - match: ("|$)
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.tablegen
+  - match: \\.
+  region1:
+  - match: \}\]
+    pop: true
+  - match: (^|[[:space:]])//.*
+    scope: comment.line.tablegen
+  - match: '"([^"\\]|\\.)*"'
+    scope: string.quoted.tablegen
+  - match: '`[^`]+`'
+    scope: constant.other.tablegen
+  - match: \$\w+
+    scope: variable.other.member.tablegen
+  - match: \b(0x[0-9A-Fa-f]+|[0-9]+)\b
+    scope: constant.numeric.tablegen
+  - match: \b(true|false|nullptr)\b
+    scope: constant.language.tablegen
+  - match: \b(llvm|mlir|std|cir|fir|::\w+)(::\w+)+
+    scope: entity.name.type.tablegen
+  - match: ^[[:space:]]*(return|else|case|break|continue|namespace|template|static|const)\b|\breturn\b[^.]*;
+    scope: keyword.control.tablegen
+  - match: \b(if|for|while|switch)[[:space:]]*\(
+    scope: keyword.control.tablegen
+  - match: \b(bool|unsigned|int|float|double|void|auto|size_t|u?int(8|16|32|64)_t)\b
+    scope: support.function.tablegen
+  region2:
+  - meta_scope: comment.line.tablegen
+  - match: $
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.tablegen
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.tablegen
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.tablegen
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.tablegen
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.tablegen
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.tablegen
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.tablegen
+  region3:
+  - meta_scope: comment.line.tablegen
+  - match: \*/
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.tablegen
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.tablegen
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.tablegen
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.tablegen
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.tablegen
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.tablegen
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.tablegen

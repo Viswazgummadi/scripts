@@ -1,0 +1,31 @@
+# GN build files (llvm/utils/gn)
+filetype: gn
+
+detect:
+    filename: '(\.gni?|(^|/)\.gn)$'
+
+rules:
+    - identifier: '\b[a-z_]\w*[[:space:]]*\('
+    - statement: '\b(if|else|foreach|import|template|declare_args|set_defaults|config|toolchain|tool|pool)\b'
+    - type: '\b(executable|static_library|shared_library|source_set|component|group|action|action_foreach|copy|bundle_data|create_bundle|loadable_module|generated_file|unittest|tablegen|write_\w+)\b'
+    - special: '\b(assert|defined|exec_script|filter_\w+|forward_variables_from|get_label_info|get_path_info|get_target_outputs|getenv|print|process_file_template|read_file|rebase_path|split_list|string_\w+|write_file|invoker|target_\w+|current_\w+|host_\w+|root_\w+_dir)\b'
+    - constant.bool: '\b(true|false)\b'
+    - constant.number: '\b[0-9]+\b'
+    - symbol.operator: '[-+=!<>&|]+'
+    - constant.string:
+        start: '"'
+        end: '("|$)'
+        skip: '\\.'
+        rules:
+            - identifier.var: '\$\{?[\w.]+\}?'
+    - comment:
+        start: '#'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

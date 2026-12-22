@@ -165,6 +165,10 @@ deploy_configs() {
   deploy zshrc "$HOME/.zshrc"
   deploy starship.toml "$HOME/.config/starship.toml"
   deploy bat-config "$HOME/.config/bat/config"
+  if [ -d "$TSRC/bat" ]; then   # languages bat-config names; terminal_finish builds bat's cache from them
+    deploy bat/micro-to-bat.py "$HOME/.config/bat/micro-to-bat.py"
+    put "$TSRC/bat/syntaxes/micro" "$HOME/.config/bat/syntaxes/micro" && ok "$HOME/.config/bat/syntaxes/micro"
+  fi
   deploy glow.yml "$HOME/.config/glow/glow.yml"
   deploy nano/llvm.nanorc "$HOME/.config/nano/llvm.nanorc"
   deploy aria2.conf "$HOME/.config/aria2/aria2.conf"

@@ -1,0 +1,41 @@
+%YAML 1.2
+---
+name: forth (micro)
+scope: source.micro-forth
+file_extensions: []
+contexts:
+  main:
+  - match: \b([Ss.]" )
+    push: region0
+  - match: \(
+    push: region1
+  - match: \\
+    push: region2
+  - match: \b[0-9]+\b
+    scope: constant.numeric.forth
+  - match: \B[?.]\B
+    scope: constant.other.forth
+  - match: \b(?i:(variable|constant|cells))\b
+    scope: support.function.forth
+  - match: (^:|;$)
+    scope: keyword.control.forth
+  - match: \b(?i:(if|else|then|do|loop|case|endcase|of|endof|begin|while|repeat|until|again|unloop|leave|exit|done|next|\?do|\+do|\-do|\+loop|\-loop|\?leave))\b
+    scope: keyword.control.forth
+  - match: \b[A-Za-z_0-9-]*\b
+    scope: entity.name.function.forth
+  region0:
+  - meta_scope: string.quoted.forth
+  - match: '"'
+    pop: true
+  region1:
+  - meta_scope: comment.line.forth
+  - match: \)
+    pop: true
+  - match: (TODO|NOTE|XXX|FIXME):?
+    scope: constant.language.forth
+  region2:
+  - meta_scope: comment.line.forth
+  - match: $
+    pop: true
+  - match: (TODO|NOTE|XXX|FIXME):?
+    scope: constant.language.forth

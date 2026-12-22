@@ -1,0 +1,25 @@
+# Lists and small config files with # comments: sanitizer suppressions, symbol lists, .gitignore, matrix/tensor data ...
+filetype: conf
+
+detect:
+    filename: '(\.(supp|dict|syms|sym|exports|export|order|ord|rsp|args|extra|remap|mtx|tns|polylib|pip|omega|pwqp|wc|tc|ignorelist|exp|list|ignore|dat)$|(^|/)(\.(gitignore|gitattributes|dockerignore|bazelignore|vscodeignore|prettierignore|npmrc|mailmap|git-blame-ignore-revs|clang-format-ignore|coveragerc|editorconfig|bazelrc|ocamlformat|arclint|hipVersion)|CODEOWNERS|[\w-]*requirements[\w-]*\.txt)$)'
+
+rules:
+    - constant.number: '(^|[[:space:],=(])[-+]?(0x[0-9A-Fa-f]+|[0-9]+(\.[0-9]*)?([eE][-+]?[0-9]+)?)\b'
+    - identifier: '^[[:space:]]*[\w.-]+[[:space:]]*[:=]'
+    - special: '[*?]|^!'
+    - type: '^\[[^\]]+\]'
+    - special: '(^|[[:space:]])--?[a-zA-Z][\w-]*'
+    - constant.string: '"([^"\\]|\\.)*"'
+    - identifier.var: '@[\w/.-]+'
+    - comment:
+        start: '(^|[[:space:]])#|^%%|^//'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

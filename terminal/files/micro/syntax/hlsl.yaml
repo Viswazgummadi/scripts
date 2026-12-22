@@ -1,0 +1,36 @@
+# HLSL shaders (.hlsl): C++ plus the HLSL keywords, types and semantics. Keywords come from LLVM 24 (main, 511c9b6d60fb).
+filetype: hlsl
+
+detect:
+    filename: '\.(hlsl|hlsli|fx|fxh)$'
+
+rules:
+    - type.keyword: '\b(globallycoherent|nointerpolation|noperspective|column_major|groupshared|packoffset|row_major|centroid|register|cbuffer|precise|tbuffer|uniform|center|linear|sample|inout|snorm|unorm|out|in)\b'
+    - type: '\b(bool|half|float|double|int|uint|dword|min(16|10)float|min(16|12)u?int|u?int(16|32|64)_t|float(16|32|64)_t)([1-4](x[1-4])?)?\b'
+    - type: '\b(vector|matrix|string|(RW|Append|Consume|RasterizerOrdered)?(Structured|ByteAddress)?Buffer|(RW|RasterizerOrdered)?Texture(1D|2D|3D|Cube|2DMS)(Array)?|Sampler(Comparison)?State|SamplerState|RaytracingAccelerationStructure|ConstantBuffer|TextureBuffer|RayDesc|RayQuery)\b'
+    - type: '\b(__hlsl_resource_t|uint8_t4_packed|int8_t4_packed)\b'
+    - special: ':[[:space:]]*(SV_\w+|[A-Z]+[0-9]*)\b'
+    - preproc: '\[[[:space:]]*(numthreads|shader|unroll|loop|branch|flatten|fastopt|allow_uav_condition|WaveSize|RootSignature)\b'
+    - comment:
+        start: '//'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '/\*'
+        end: '\*/'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - include: "c++"

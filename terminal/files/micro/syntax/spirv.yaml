@@ -1,0 +1,29 @@
+# SPIR-V assembly text (.spvasm, .spvtxt)
+filetype: spirv
+
+detect:
+    filename: '\.(spvasm|spvtxt)$'
+
+rules:
+    - type.keyword: '\b(Shader|Kernel|Linkage|Addresses|Logical|Physical(32|64)|GLSL450|OpenCL|Vulkan|GLCompute|Fragment|Vertex|Function|Uniform|StorageBuffer|Input|Output|Workgroup|CrossWorkgroup|UniformConstant|PushConstant|Private|None|Export|Import|Block|Binding|DescriptorSet|Offset|ArrayStride|BuiltIn|LocalSize)\b'
+    - statement: '\bOp[A-Z]\w*\b'
+    - type: '\bOpType[A-Z]\w*\b'
+    - type.keyword: '\bOp(Capability|Extension|ExtInstImport|MemoryModel|EntryPoint|ExecutionMode(Id)?|Source|Name|MemberName|Decorate|MemberDecorate)\b'
+    - constant.number: '(^|[[:space:]])[-+]?(0x[0-9A-Fa-f.p+-]+|[0-9]+(\.[0-9]+)?)\b'
+    - identifier.var: '%\w+'
+    - constant.string:
+        start: '"'
+        end: '("|$)'
+        skip: '\\.'
+        rules: []
+    - comment:
+        start: ';'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

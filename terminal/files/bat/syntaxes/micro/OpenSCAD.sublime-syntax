@@ -1,0 +1,58 @@
+%YAML 1.2
+---
+name: OpenSCAD (micro)
+scope: source.micro-openscad
+file_extensions: []
+contexts:
+  main:
+  - match: ^ *(use|include) <
+    push: region0
+  - match: '"'
+    push: region1
+  - match: //
+    push: region2
+  - match: /\*
+    push: region3
+  - match: \b(undef)\b
+    scope: constant.other.OpenSCAD
+  - match: \b(true|false)\b
+    scope: constant.language.OpenSCAD
+  - match: \b[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?|PI|inf|nan\b
+    scope: constant.numeric.OpenSCAD
+  - match: \B\$[a-z]+\b
+    scope: constant.other.OpenSCAD
+  - match: '[#%!*]'
+    scope: constant.other.OpenSCAD
+  - match: '[{(<>)}]|\[|\]'
+    scope: punctuation.section.OpenSCAD
+  - match: '[-+*/%^<>!=]|[<=>!]=|&&|\|\|'
+    scope: keyword.operator.OpenSCAD
+  - match: '[,\.;:?]'
+    scope: keyword.operator.OpenSCAD
+  - match: \b(abs|acos|asin|assert|atan|atan2|ceil|child|children|chr|circle|color|concat|cos|cross|cube|cylinder|difference|dxf_cross|dxf_dim|each|echo|else|exp|floor|for|function|hull|if|import|import_dxf|intersection|intersection_for|is_bool|is_function|is_list|is_num|is_string|is_undef|len|let|linear_extrude|ln|log|lookup|max|min|minkowski|mirror|module|multmatrix|norm|offset|ord|parent_module|polygon|polyhedron|pow|projection|rands|render|resize|rotate|rotate_extrude|round|scale|search|sign|sin|sphere|sqrt|square|str|surface|tan|text|translate|union|version|version_num)\b
+    scope: keyword.control.OpenSCAD
+  - match: \b(function|module) +[a-z0-9_]+
+    scope: entity.name.function.OpenSCAD
+  region0:
+  - meta_scope: keyword.other.OpenSCAD
+  - match: '>;?'
+    pop: true
+  region1:
+  - meta_scope: string.quoted.OpenSCAD
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.OpenSCAD
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.OpenSCAD
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.OpenSCAD
+  region3:
+  - meta_scope: comment.line.OpenSCAD
+  - match: \*/
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.OpenSCAD

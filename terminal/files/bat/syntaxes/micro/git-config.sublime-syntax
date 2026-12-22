@@ -1,0 +1,21 @@
+%YAML 1.2
+---
+name: git-config (micro)
+scope: source.micro-git-config
+file_extensions: []
+contexts:
+  main:
+  - match: '#'
+    push: region0
+  - match: '"(\\.|[^"])*"|''(\\.|[^''])*'''
+    scope: constant.other.git-config
+  - match: ^[[:space:]]*\[.*\]$
+    scope: constant.other.git-config
+  - match: ^[[:space:]]*[^=]*=
+    scope: storage.modifier.git-config
+  - match: \<(true|false)\>
+    scope: constant.other.git-config
+  region0:
+  - meta_scope: comment.line.git-config
+  - match: $
+    pop: true

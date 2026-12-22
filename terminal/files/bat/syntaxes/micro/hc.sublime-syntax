@@ -1,0 +1,69 @@
+%YAML 1.2
+---
+name: hc (micro)
+scope: source.micro-hc
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ''''
+    push: region1
+  - match: //
+    push: region2
+  - match: /\*
+    push: region3
+  - match: 'FALSE'
+    scope: constant.numeric.hc
+  - match: 'TRUE'
+    scope: constant.numeric.hc
+  - match: 'NULL'
+    scope: constant.numeric.hc
+  - match: (\b0[Xx]([0-9A-Za-z]*[.][0-9A-Za-z]+|[0-9A-Za-z]+[.][0-9A-Za-z]*)[Pp][+-]?[0-9]+[FfLl]?\b)
+    scope: constant.numeric.hc
+  - match: (\b(([0-9]*[.][0-9]+|[0-9]+[.][0-9]*)([Ee][+-]?[0-9]+)?|[0-9]+[Ee][+-]?[0-9]+)[FfLl]?\b)
+    scope: constant.numeric.hc
+  - match: (\b([1-9][0-9]*|0[0-7]*|0[Xx][0-9A-Fa-f]+|0[Bb][01]+)([Uu]?[Ll][Ll]?|[Ll][Ll]?[Uu]?)?\b)
+    scope: constant.numeric.hc
+  - match: '[(){}]|\[|\]'
+    scope: punctuation.section.hc
+  - match: ([.:;,+*|=!\%]|<|>|/|-|&)
+    scope: keyword.operator.hc
+  - match: ^[[:space:]]*#[[:space:]]*(define|pragma|include|(un|ifn?)def|endif|el(if|se)|if|help_index|ifjit|ifaot|exe)
+    scope: keyword.other.hc
+  - match: \b(try|catch|throw|goto|continue|break|return)\b
+    scope: keyword.control.hc
+  - match: \b(for|if|while|do|else|case|default|switch)\b
+    scope: keyword.control.hc
+  - match: \b(F64|I8|U8|I16|U16|I32|U32|I64|U64|sizeof|enum|U0|static|extern|struct|union|class|intern|public|argc|argv|asm)\b
+    scope: support.function.hc
+  - match: \b[A-Z_][0-9A-Z_]+\b
+    scope: entity.name.function.hc
+  region0:
+  - meta_scope: string.quoted.hc
+  - match: '"'
+    pop: true
+  - match: \\(["'abfnrtv\\]|[0-3]?[0-7]{1,2}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})
+    scope: constant.character.escape.hc
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.hc
+  - match: ''''
+    pop: true
+  - match: \\(["'abfnrtv\\]|[0-3]?[0-7]{1,2}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})
+    scope: constant.character.escape.hc
+  - match: ..+
+    scope: markup.deleted.hc
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.hc
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.hc
+  region3:
+  - meta_scope: comment.line.hc
+  - match: \*/
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.hc

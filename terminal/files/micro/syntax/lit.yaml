@@ -1,0 +1,35 @@
+# lit/FileCheck test files (.test, and any other file whose first line is RUN:, REQUIRES:, CHECK: ...)
+filetype: lit
+
+detect:
+    filename: '\.(test|check|FileCheck|test\.expected)$'
+    header: '^[[:space:]]*(#+|;+|//+|!|@|/\*|REM|::|<!--)?[[:space:]]*(RUN|REQUIRES|UNSUPPORTED|XFAIL|DEFINE|ALLOW_RETRIES|NOTE|[A-Z0-9_]*CHECK[-A-Z0-9_]*):'
+
+rules:
+    - type: '^[[:space:]]*(- )?[A-Za-z_][\w.-]*:([[:space:]]|$)'
+    - constant.number: '\b(0x[0-9A-Fa-f]+|[0-9]+(\.[0-9]+)?)\b'
+    - constant.string: '"[^"]*"'
+    - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+    - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+    - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+    - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - special: '\|&?|&&|[0-9]?>&?[0-9]?'
+    - special:
+        start: '^(#|//|;|!|@)?[[:space:]]?---+([[:space:]]|$)'
+        end: '$'
+        rules:
+            - type: '![A-Za-z][\w-]*'
+    - comment:
+        start: '^[[:space:]]*(#|;|//|!|@|/\*|\*/|REM\b|::)'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

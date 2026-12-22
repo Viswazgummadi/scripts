@@ -1,0 +1,17 @@
+%YAML 1.2
+---
+name: godoc (micro)
+scope: source.micro-godoc
+file_extensions: []
+contexts:
+  main:
+  - match: //
+    push: region0
+  - match: ^[^ ].*
+    scope: keyword.other.godoc
+  region0:
+  - meta_scope: comment.line.godoc
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.godoc

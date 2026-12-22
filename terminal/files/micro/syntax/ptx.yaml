@@ -1,0 +1,40 @@
+# NVIDIA PTX (.ptx), the text the NVPTX backend writes
+filetype: ptx
+
+detect:
+    filename: '\.ptx$'
+
+rules:
+    - statement: '^[[:space:]]*(@!?%?\w+[[:space:]]+)?[a-z][a-z0-9_]*(\.[a-z0-9_]+)*'
+    - type.keyword: '(^|[[:space:](,])\.[a-z][\w]*'
+    - type: '\.([subf](8|16|32|64|128)|f16|bf16|f16x2|pred|v[234])\b'
+    - constant.number: '[-+]?\b(0[xX][0-9A-Fa-f]+U?|0[fFdD][0-9A-Fa-f]{8,16}|[0-9]+(\.[0-9]+)?U?)\b'
+    - identifier.var: '%[a-zA-Z_$][\w$]*(<[0-9]+>)?(\.[xyzw])?'
+    - preproc: '^[[:space:]]*@!?%\w+'
+    - special: '^[[:space:]]*\$?[\w$]+:|\$L\w+'
+    - constant.string:
+        start: '"'
+        end: '("|$)'
+        rules: []
+    - comment:
+        start: '//'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '/\*'
+        end: '\*/'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

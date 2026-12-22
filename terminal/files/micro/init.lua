@@ -437,3 +437,17 @@ end
 
 function nextTabOrKitty(bp) return tabOrKitty(bp, true) end
 function prevTabOrKitty(bp) return tabOrKitty(bp, false) end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Files without a known extension that say what they are in an Emacs-style first line, as LLVM and the C++ standard
+-- library headers do:   // -*- C++ -*-    (libcxx/include/vector, __config, /usr/include/c++/*/map ...)
+local modeline = { ["c++"] = "c++", ["c"] = "c", ["python"] = "python", ["tablegen"] = "tablegen", ["cmake"] = "cmake",
+                   ["shell-script"] = "shell", ["sh"] = "shell", ["perl"] = "perl", ["llvm"] = "llvm", ["mlir"] = "mlir" }
+
+function onBufferOpen(buf)
+    if buf.Settings["filetype"] ~= "unknown" then return end
+    local mode = buf:Line(0):match("%-%*%-%s*(.-)%s*;?%s*%-%*%-")
+    if not mode then return end
+    mode = (mode:match("[Mm]ode:%s*([^;%s]+)") or mode):lower()
+    if modeline[mode] then buf:SetOptionNative("filetype", modeline[mode]) end
+end

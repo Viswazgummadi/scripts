@@ -1,0 +1,21 @@
+%YAML 1.2
+---
+name: inputrc (micro)
+scope: source.micro-inputrc
+file_extensions: []
+contexts:
+  main:
+  - match: "\t+ +| +\t+"
+  - match: '[[:space:]]+$'
+  - match: (^|[[:space:]])#([^{].*)?$
+    scope: comment.line.inputrc
+  - match: \\.?
+    scope: constant.character.escape.inputrc
+  - match: '"(\\.|[^"])*"|''(\\.|[^''])*'''
+    scope: string.quoted.inputrc
+  - match: \bset|\$include\b
+    scope: keyword.other.inputrc
+  - match: \bon\b
+    scope: constant.language.inputrc
+  - match: \b(off|none)\b
+    scope: constant.language.inputrc

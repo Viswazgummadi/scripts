@@ -1,32 +1,63 @@
-# LLVM TableGen (.td), after the nano llvm.nanorc rules
+# LLVM TableGen (.td). Keywords come from LLVM 24 (main, 511c9b6d60fb).
 filetype: tablegen
 
 detect:
-    filename: "\\.td$"
+    filename: '\.td(\.([a-z0-9]+\.)?(expected|expected2|in|template|tmpl))?$'
 
 rules:
-    - constant: "\\b[A-Z_][0-9A-Z_]+\\b"
-    - constant.number: "\\b(0x[0-9A-Fa-f]+|0b[01]+|[0-9]+)\\b"
-    - statement: "\\b(class|def|defm|defset|defvar|multiclass|let|in|field|include|assert|dump|if|then|else|foreach)\\b"
-    - type: "\\b(bit|bits|int|string|list|dag|code|bag)\\b"
-    - special: "![a-z]+\\b"
-    - symbol.operator: "#"
+    - constant: '\b[A-Z_][0-9A-Z_]+\b'
+    - constant.number: '[-+]?\b(0x[0-9A-Fa-f]+|0b[01]+|[0-9]+)\b'
+    - statement: '\b(multiclass|deftype|foreach|include|assert|defset|defvar|class|field|defm|dump|else|then|def|let|if|in)\b'
+    - type: '\b(string|bits|code|list|bit|dag|int)\b'
+    - constant.bool: '\b(true|false)\b'
+    - identifier.class: '\b(class|multiclass|def|defm|deftype|defset|defvar)[[:space:]]+[A-Za-z_0-9][\w.]*'
+    - statement: '\b(class|multiclass|def|defm|deftype|defset|defvar)\b'
+    - special: '!(getdagopname|setdagopname|initialized|listflatten|getdagname|interleave|listconcat|listremove|setdagname|getdagarg|instances|listsplat|setdagarg|strconcat|getdagop|setdagop|foreach|tolower|toupper|exists|filter|logtwo|substr|switch|empty|foldl|match|range|subst|cast|cond|find|head|repr|size|sort|tail|add|and|con|dag|div|isa|mul|not|shl|sra|srl|sub|xor|eq|ge|gt|if|le|lt|ne|or)\b'
+    - identifier.var: '\$\w+'
+    - symbol.operator: '#'
+    - constant: '\?'
+    - preproc: '^[[:space:]]*#[[:space:]]*(ifdef|ifndef|else|endif|define)\b.*'
+    - preproc: '\b__(FILE|LINE)__\b'
     - constant.string:
-        start: "\""
-        end: "\""
-        skip: "\\\\."
-        rules: []
-    - preproc:
-        start: "\\[\\{"
-        end: "\\}\\]"
-        rules: []
-    - comment:
-        start: "//"
-        end: "$"
+        start: '"'
+        end: '("|$)'
+        skip: '\\.'
         rules:
-            - todo: "(TODO|FIXME|XXX):?"
-    - comment:
-        start: "/\\*"
-        end: "\\*/"
+            - constant.specialChar: '\\.'
+    # [{ ... }] holds C++ or documentation. Only single-line rules: an apostrophe in prose must not open a string
+    - default:
+        start: '\[\{'
+        end: '\}\]'
         rules:
-            - todo: "(TODO|FIXME|XXX):?"
+            - type: '\b(bool|unsigned|int|float|double|void|auto|size_t|u?int(8|16|32|64)_t)\b'
+            - statement: '\b(if|for|while|switch)[[:space:]]*\('
+            - statement: '^[[:space:]]*(return|else|case|break|continue|namespace|template|static|const)\b|\breturn\b[^.]*;'
+            - identifier.class: '\b(llvm|mlir|std|cir|fir|::\w+)(::\w+)+'
+            - constant.bool: '\b(true|false|nullptr)\b'
+            - constant.number: '\b(0x[0-9A-Fa-f]+|[0-9]+)\b'
+            - identifier.var: '\$\w+'
+            - special: '`[^`]+`'
+            - constant.string: '"([^"\\]|\\.)*"'
+            - comment: '(^|[[:space:]])//.*'
+    - comment:
+        start: '//'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '/\*'
+        end: '\*/'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

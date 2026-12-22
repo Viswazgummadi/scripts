@@ -1,0 +1,71 @@
+%YAML 1.2
+---
+name: hare (micro)
+scope: source.micro-hare
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ''''
+    push: region1
+  - match: //
+    push: region2
+  - match: '[(){}]|\[|\]'
+    scope: punctuation.section.hare
+  - match: ([.:;,+*|=!\%]|<|>|/|-|&)
+    scope: keyword.operator.hare
+  - match: '''([^''\\]|\\(0|a|b|f|n|r|t|v|\\|''|\"|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}))'''
+    scope: constant.character.escape.hare
+  - match: '`.*`'
+    scope: constant.character.escape.hare
+  - match: \".*\"
+    scope: constant.character.escape.hare
+  - match: \b(0b[01]+(i(8|16|32|64)?|u(8|16|32|64)?|z)?)\b
+    scope: constant.numeric.hare
+  - match: \b(0o[0-7]+(i(8|16|32|64)?|u(8|16|32|64)?|z)?)\b
+    scope: constant.numeric.hare
+  - match: \b(0x[0-9A-Fa-f]+(i(8|16|32|64)?|u(8|16|32|64)?|z)?)\b
+    scope: constant.numeric.hare
+  - match: \b(false|null|true)\b
+    scope: constant.other.hare
+  - match: \@([a-zA-Z_][0-9a-zA-Z_]+)\b
+    scope: keyword.other.hare
+  - match: ^use .+;
+    scope: keyword.other.hare
+  - match: \b(abort|alloc|append|assert|delete|free|insert|len|nullable|offset|size)\b
+    scope: keyword.other.hare
+  - match: \b(as|const|def|defer|enum|export|fn|is|let|match|static|struct|type|union|yield|_)\b
+    scope: constant.other.hare
+  - match: \b(continue|break|return)\b
+    scope: keyword.control.hare
+  - match: \b(case|else|for|if|switch)\b
+    scope: keyword.control.hare
+  - match: \b(f32|f64|uint|int|u8|u16|u32|u64|i8|i16|i32|i64|uintptr)\b
+    scope: support.function.hare
+  - match: \b(bool|char|str|rune|void)\b
+    scope: support.function.hare
+  - match: \b[A-Z_][0-9A-Z_]+\b
+    scope: entity.name.function.hare
+  region0:
+  - meta_scope: string.quoted.hare
+  - match: '"'
+    pop: true
+  - match: \\(["'abfnrtv\\]|[0-3]?[0-7]{1,2}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})
+    scope: constant.character.escape.hare
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.hare
+  - match: ''''
+    pop: true
+  - match: \\(["'abfnrtv\\]|[0-3]?[0-7]{1,2}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})
+    scope: constant.character.escape.hare
+  - match: ..+
+    scope: markup.deleted.hare
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.hare
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.hare

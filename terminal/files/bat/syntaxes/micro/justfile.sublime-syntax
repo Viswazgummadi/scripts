@@ -1,0 +1,61 @@
+%YAML 1.2
+---
+name: justfile (micro)
+scope: source.micro-justfile
+file_extensions: []
+contexts:
+  main:
+  - match: '"'
+    push: region0
+  - match: ''''
+    push: region1
+  - match: '#'
+    push: region2
+  - match: \$\$|\\.?
+    scope: entity.name.function.justfile
+  - match: \$[@^<*?%|+]|\$\([@^<*?%+-][DF]\)
+    scope: entity.name.function.justfile
+  - match: \$+(\{[^} ]+\}|\([^) ]+\))
+    scope: entity.name.function.justfile
+  - match: '[()$]'
+    scope: entity.name.function.justfile
+  - match: '^.+:'
+    scope: entity.name.function.justfile
+  - match: \b(arch|os|os_family|env_var|invocation_directory|justfile|justfile_directory|just_executable|lowercase|quote|replace|trim|trim_end|trim_end|trim_end_match|trim_end_matches|trim_start|trim_start_match|trim_start_matches|uppercase)\b
+    scope: keyword.control.justfile
+  - match: \$\((value|warning|wildcard|word|wordlist|words)[[:space:]]
+    scope: keyword.control.justfile
+  - match: \$\((origin|patsubst|realpath|shell|sort|strip|suffix)[[:space:]]
+    scope: keyword.control.justfile
+  - match: \$\((flavor|foreach|if|info|join|lastword|notdir|or)[[:space:]]
+    scope: keyword.control.justfile
+  - match: \$\((error|eval|filter|filter-out|findstring|firstword)[[:space:]]
+    scope: keyword.control.justfile
+  - match: \$\((abspath|addprefix|addsuffix|and|basename|call|dir)[[:space:]]
+    scope: keyword.control.justfile
+  - match: ([=,%]|\+=|\?=|:=|&&|\|\|)
+    scope: keyword.operator.justfile
+  - match: "^[^:=\t]+:"
+    scope: keyword.operator.justfile
+  - match: ^(export|include|override)\>
+    scope: keyword.control.justfile
+  - match: \<(ifeq|ifdef|ifneq|ifndef|else|endif)\>
+    scope: keyword.other.justfile
+  region0:
+  - meta_scope: string.quoted.justfile
+  - match: '"'
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.justfile
+  - match: \\.
+  region1:
+  - meta_scope: string.quoted.justfile
+  - match: ''''
+    pop: true
+  - match: \\.
+    scope: constant.character.escape.justfile
+  - match: \\.
+  region2:
+  - meta_scope: comment.line.justfile
+  - match: $
+    pop: true

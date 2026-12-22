@@ -1,0 +1,47 @@
+%YAML 1.2
+---
+name: toy (micro)
+scope: source.micro-toy
+file_extensions: []
+contexts:
+  main:
+  - match: ((?:#))([-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:)
+    captures:
+      1: comment.line.toy
+      2: keyword.other.toy
+    push: region0
+  - match: ((?:#))([-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:)
+    captures:
+      1: comment.line.toy
+      2: keyword.other.toy
+    push: region0
+  - match: '#'
+    push: region0
+  - match: '[-+*=<>]'
+    scope: keyword.operator.toy
+  - match: \b[0-9]+(\.[0-9]+)?\b
+    scope: constant.numeric.toy
+  - match: \b(transpose|print)\b
+    scope: constant.other.toy
+  - match: \b(def|return|struct|var)\b
+    scope: keyword.control.toy
+  - match: \b[a-zA-Z_]\w*[[:space:]]*\(
+    scope: entity.name.function.toy
+  region0:
+  - meta_scope: comment.line.toy
+  - match: $
+    pop: true
+  - match: \b(TODO|FIXME|XXX|HACK)\b:?
+    scope: constant.language.toy
+  - match: \bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?
+    scope: keyword.other.toy
+  - match: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+    scope: keyword.other.toy
+  - match: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+    scope: keyword.other.toy
+  - match: \b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]
+    scope: keyword.other.toy
+  - match: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+    scope: variable.other.member.toy
+  - match: \{\{.*?\}\}|\[\[[^\]]*\]\]
+    scope: constant.character.escape.toy

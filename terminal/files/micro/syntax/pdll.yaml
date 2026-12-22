@@ -1,0 +1,51 @@
+# MLIR PDLL rewrite patterns (.pdll). Keywords come from LLVM 24 (main, 511c9b6d60fb).
+filetype: pdll
+
+detect:
+    filename: '\.pdll$'
+
+rules:
+    - statement: '\b(Constraint|Pattern|Rewrite|replace|rewrite|return|erase|with|let|not)\b'
+    - type: '\b(ValueRange|TypeRange|OpName|Value|Attr|Type|attr|type|Op|op)\b'
+    - identifier.class: '<[a-zA-Z_][\w]*(\.\w+)+>'
+    - identifier: '\b[A-Za-z_]\w*[[:space:]]*\('
+    - constant.number: '\b[0-9]+\b'
+    - special: '\b(benefit|recursion|_)\b'
+    - symbol.operator: '->|=>|[=:;,]'
+    - preproc: '^[[:space:]]*#include\b'
+    - constant.string:
+        start: '"'
+        end: '("|$)'
+        skip: '\\.'
+        rules: []
+    - default:
+        start: '\[\{'
+        end: '\}\]'
+        rules:
+            - type: '\b(auto|bool|int|unsigned|void)\b'
+            - statement: '\b(return|if|for|while|else)\b'
+            - constant.number: '\b[0-9]+\b'
+            - constant.string: '"([^"\\]|\\.)*"'
+            - comment: '//.*'
+    - comment:
+        start: '//'
+        end: '$'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'
+    - comment:
+        start: '/\*'
+        end: '\*/'
+        rules:
+            - constant.specialChar: '\{\{.*?\}\}|\[\[[^\]]*\]\]'
+            - identifier.var: '%(clang[a-z_+0-9]*|if|[sStTp])\b|%\{[^}]*\}|%%'
+            - preproc: '\b(RUN|REQUIRES|UNSUPPORTED|XFAIL|ALLOW_RETRIES|DEFINE|REDEFINE|END|PR[0-9]+)[.:]'
+            - preproc: '^[-#;/!*@| \t]*[A-Za-z][-A-Za-z0-9_.]*-(NEXT|SAME|NOT|DAG|LABEL|EMPTY|COUNT-[0-9]+)(\{LITERAL\})?:'
+            - preproc: '^[-#;/!*@| \t]*[A-Z][-A-Z0-9_.]*[a-z0-9]*(\{LITERAL\})?:'
+            - preproc: '\bexpected-(error|warning|note|remark|no-diagnostics)(-re)?(@[-+0-9a-zA-Z_]+)?'
+            - todo: '\b(TODO|FIXME|XXX|HACK)\b:?'

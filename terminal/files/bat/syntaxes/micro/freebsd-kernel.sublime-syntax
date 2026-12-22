@@ -1,0 +1,19 @@
+%YAML 1.2
+---
+name: freebsd-kernel (micro)
+scope: source.micro-freebsd-kernel
+file_extensions: []
+contexts:
+  main:
+  - match: '#'
+    push: region0
+  - match: \s\S*
+    scope: keyword.control.freebsd-kernel
+  - match: ^(cpu|ident|options|makeoptions|device|include)
+    scope: entity.name.function.freebsd-kernel
+  region0:
+  - meta_scope: comment.line.freebsd-kernel
+  - match: $
+    pop: true
+  - match: (TODO|XXX|FIXME):?
+    scope: constant.language.freebsd-kernel
