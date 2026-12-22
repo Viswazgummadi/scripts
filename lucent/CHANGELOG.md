@@ -10,8 +10,8 @@ First version, for GNOME Shell 51.
   from the text the theme draws; four levels of top-bar smoke; text shadow; Quick Settings and calendar as Control Centre-style glass panels, with the screen behind blurred and dimmed.
 - **Lucent Tiles**: system and tray-drawer tiles for the top bar, with a clock quote at login and
   wake; preferences window. (The activity tile and its player card moved into Lucent Shelf' sidebar.)
-- **Lucent Dock**: magnification for Dash to Dock, drawn by clones above the dock so the dock
-  itself is never modified; size, reach and settle time. The icon size follows the monitor.
+- **Lucent Dock**: magnification for Dash to Dock, drawn by clones inside the dock, on its
+  glass, so icons and glass grow, settle and slide as one object; size, reach and settle time. The icon size follows the monitor.
 - **Every monitor**: the launcher and the dock's icons keep their share of the screen on any
   resolution, scale or shape (`shared/fit.js`); nothing changes on a 2560 x 1440 desktop.
 - **Lucent Dissolve**: mist, pixels and soft-fade window-close animations; follows reduced motion.

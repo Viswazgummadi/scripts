@@ -12,6 +12,19 @@
  * the material over the worst possible window behind it, titles reach 7:1 and body text 4.5:1.
  */
 
+/* The dock: no grey square behind the icon under the pointer, as on macOS. Lucent Dock magnifies it with
+   the icon, and behind the apps icon it stuck out over the dock's corner. Blur my Shell paints it, marked
+   important, from an extension's stylesheet: only a more specific rule in another one overrides it. */
+#dashtodockContainer #dash .dash-item-container .show-apps:hover .overview-icon,
+#dashtodockContainer #dash .dash-item-container .show-apps:active .overview-icon,
+#dashtodockContainer #dash .dash-item-container .show-apps:checked .overview-icon,
+#dashtodockContainer #dash .dash-item-container .overview-tile:hover .overview-icon,
+#dashtodockContainer #dash .dash-item-container .overview-tile:active .overview-icon,
+#dashtodockContainer #dash .dash-item-container .overview-tile:checked .overview-icon {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
 /* @sides */
 /* Menus: right-click menus, indicators, the logo menu */
 .lucent-menus-@side .popup-menu-boxpointer .popup-menu-content {
