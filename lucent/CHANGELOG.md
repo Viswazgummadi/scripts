@@ -11,7 +11,9 @@ First version, for GNOME Shell 51.
 - **Lucent Tiles**: system and tray-drawer tiles for the top bar, with a clock quote at login and
   wake; preferences window. (The activity tile and its player card moved into Lucent Shelf' sidebar.)
 - **Lucent Dock**: magnification for Dash to Dock, drawn by clones above the dock so the dock
-  itself is never modified; size, reach and settle time.
+  itself is never modified; size, reach and settle time. The icon size follows the monitor.
+- **Every monitor**: the launcher and the dock's icons keep their share of the screen on any
+  resolution, scale or shape (`shared/fit.js`); nothing changes on a 2560 x 1440 desktop.
 - **Lucent Dissolve**: mist, pixels and soft-fade window-close animations; follows reduced motion.
 - **Lucent Corner**: hot corner for Quick Settings with a dwell setting.
 - **Lucent Shelf**: tasks planned in one line (`@dec 9 plan the demo`, `@fri 10am`, `every

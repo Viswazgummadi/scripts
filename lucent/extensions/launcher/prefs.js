@@ -106,7 +106,7 @@ export default class LucentLauncherPreferences extends ExtensionPreferences {
         ]);
         group(general, _('Look'), null, [
             comboRow('theme', _('Style'), [['auto', _('Follow the system')], ['dark', _('Dark')], ['light', _('Light')]]),
-            spinRow('width', _('Width'), _('Pixels'), {lower: 520, upper: 1200, step: 20}),
+            spinRow('width', _('Width'), _('Pixels on a 2560 × 1440 screen; other screens get their share'), {lower: 520, upper: 1200, step: 20}),
             spinRow('top', _('Distance from the top'), _('Percent of the screen height'), {lower: 5, upper: 45, step: 1, scale: 100}),
             switchRow('animations', _('Animations')),
         ]);

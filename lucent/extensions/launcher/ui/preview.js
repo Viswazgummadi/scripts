@@ -17,6 +17,7 @@ import {define} from '../providers/web.js';
 
 const VIS_W = 300;
 const VIS_H = 190;
+const PAD = 22; // left and right of the content (sl-preview-content)
 const TEXTISH = /^(text\/|application\/(json|xml|javascript|x-shellscript|x-yaml|toml|x-desktop))/;
 
 function label(text, cls, {wrap = false, lines = 0, markup = false, center = false} = {}) {
@@ -51,6 +52,7 @@ class Preview extends St.BoxLayout {
         this._hints = new St.BoxLayout({style_class: 'sl-hints', x_align: Clutter.ActorAlign.CENTER});
         this.add_child(this._scroll);
         this.add_child(this._hints);
+        this.room = Infinity; // the pane's width, set by the panel for the monitor it opens on
         this._token = 0;
         this._cancellable = null;
         this._current = null;
@@ -93,6 +95,9 @@ class Preview extends St.BoxLayout {
             h.add_child(new St.Label({text: what, style_class: 'sl-hint-label', y_align: Clutter.ActorAlign.CENTER}));
             this._hints.add_child(h);
         }
+        // a narrow pane shows fewer hints, not cut ones (the first are the ones used most)
+        while (this._hints.get_n_children() > 1 && this._hints.get_preferred_width(-1)[1] > this.room)
+            this._hints.get_last_child().destroy();
     }
 
     // ---- building blocks -----------------------------------------------------------------------
@@ -107,6 +112,7 @@ class Preview extends St.BoxLayout {
     }
 
     _image(path, {w = VIS_W, h = VIS_H} = {}) {
+        w = Math.min(w, this.room - 2 * PAD);
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         const actor = St.TextureCache.get_default().load_file_async(Gio.File.new_for_path(path), w, h, scale, 1);
         // The rounded corners belong on the picture, so the actor takes the picture's own shape;
@@ -162,6 +168,7 @@ class Preview extends St.BoxLayout {
     }
 
     _windowClone(win, w = VIS_W, h = VIS_H) {
+        w = Math.min(w, this.room - 2 * PAD);
         const wa = win?.get_compositor_private();
         if (!wa)
             return false;

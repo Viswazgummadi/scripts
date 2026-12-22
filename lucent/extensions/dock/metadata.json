@@ -1,7 +1,7 @@
 {
   "uuid": "lucent-dock@viswazgummadi.github.io",
   "name": "Lucent Dock",
-  "description": "Magnification for Dash to Dock (and Ubuntu Dock): icons swell smoothly under the pointer and their neighbours make room. It only moves and scales the dock's own icons, so everything the dock does keeps working; without a dock it does nothing.",
+  "description": "Magnification for Dash to Dock (and Ubuntu Dock): icons swell smoothly under the pointer and their neighbours make room. It only moves and scales the dock's own icons, so everything the dock does keeps working; without a dock it does nothing. The dock's icon size also follows the monitor it is on.",
   "shell-version": ["51"],
   "url": "https://github.com/Viswazgummadi/lucent",
   "settings-schema": "org.gnome.shell.extensions.lucent-dock",

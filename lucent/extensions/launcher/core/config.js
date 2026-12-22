@@ -9,7 +9,7 @@ export const DEFAULTS = {
         'the tables (webShortcuts, quickKeys, projects, excludePaths) are edited here by hand.',
         'shortcut: a GTK accelerator, e.g. "<Super>space" or "<Control>space".',
         'theme: "auto" follows the system dark/light style; or "dark" / "light".',
-        'width / top: panel width in px and its distance from the top as a fraction of the screen.',
+        'width / top: panel width in px on a 2560x1440 screen (other screens get their share) and its distance from the top as a fraction of the screen.',
         'glass: blur radius, tint opacity (0..1) and colour saturation boost behind the panel; ceiling 0..1: the brightest dark glass may get over a bright window (default 0.46; 1: no limit).',
         'searchEngine: %s is replaced by the query. webShortcuts: "yt lofi" searches YouTube, etc.',
         'webSuggestions: send what you type to DuckDuckGo for suggestions (off = nothing typed leaves the machine',

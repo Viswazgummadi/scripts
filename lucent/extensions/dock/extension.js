@@ -13,6 +13,10 @@
 //     past that box (at both ends, and above it): an invisible reactive actor inside the dock,
 //     under its icons, covers what the magnified dock looks like, so pointing at a grown icon
 //     still counts as being on the dock.
+// It also fits the dock to its monitor: Dash to Dock's icon size is one number for every screen, so
+// it is taken as the size on a 2560 x 1440 one and follows the monitor the dock is on (fit.js).
+// The setting itself is never written.
+//
 // When the pointer leaves, the clones ease back to the icons' own size and place, and the real
 // icons are shown again.
 import Clutter from 'gi://Clutter';
@@ -20,9 +24,12 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {fit} from './fit.js';
 import {layout} from './magnifier.js';
 
 const DOCK_NAME = 'dashtodockContainer';
+const DOCK_UUIDS = ['dash-to-dock@micxgx.gmail.com', 'ubuntu-dock@ubuntu.com'];
+const DOCK_SCHEMA = 'org.gnome.shell.extensions.dash-to-dock'; // Ubuntu Dock's too
 // How far past the magnified dock the pointer may stray before the dock counts it as gone (px).
 // Without it, sliding along the screen edge a little past the last icon hid the dock and the push
 // against the edge showed it again at once: the dock blinked. Over a dark window the dock's glass
@@ -44,14 +51,21 @@ export default class LucentDockExtension extends Extension {
         Main.uiGroup.connectObject(
             'child-added', (group, actor) => this._attach(actor),
             'child-removed', (group, actor) => this._detach(actor), this);
+        Main.layoutManager.connectObject('monitors-changed', () => {
+            for (const {sizing} of this._docks.values())
+                sizing?.apply();
+        }, this);
         for (const actor of Main.uiGroup.get_children())
             this._attach(actor);
     }
 
     disable() {
         Main.uiGroup.disconnectObject(this);
-        for (const dock of [...this._docks.keys()])
+        Main.layoutManager.disconnectObject(this);
+        for (const [dock, {sizing}] of [...this._docks]) {
             this._detach(dock);
+            sizing?.restore();
+        }
         this._docks = null;
         this._settings = null;
     }
@@ -65,12 +79,13 @@ export default class LucentDockExtension extends Extension {
         if (!target)
             return;
         const controller = new Clutter.MotionController();
-        const entry = {controller, target, layer: null, stretch: null, reach: null, clones: new Map(), labels: new Moved(), separators: new Moved()};
+        const entry = {controller, target, sizing: Sizing.of(dock), layer: null, stretch: null, reach: null, clones: new Map(), labels: new Moved(), separators: new Moved()};
         controller.connect('motion', () => this._update(dock, entry));
         controller.connect('leave', () => this._settle(entry));
         target.add_action(controller);
         dock.connectObject('destroy', () => this._detach(dock), this);
         this._docks.set(dock, entry);
+        entry.sizing?.apply();
     }
 
     _detach(dock) {
@@ -79,6 +94,7 @@ export default class LucentDockExtension extends Extension {
             return;
         this._docks.delete(dock);
         dock.disconnectObject(this);
+        entry.sizing?.release();
         entry.target.remove_action(entry.controller);
         this._clear(entry);
     }
@@ -322,6 +338,55 @@ export default class LucentDockExtension extends Extension {
         entry.separators.reset();
         layer?.destroy();
         entry.clearing = false;
+    }
+}
+
+/**
+ * The dock's largest icon size, fitted to its monitor. Dash to Dock hands its setting to the dash
+ * through dash.setIconSize(), now and whenever the setting changes: that one dash's method is
+ * wrapped, so the size passes through fit() on its way.
+ */
+class Sizing {
+    // null when this dock has no such method, or its settings cannot be read
+    static of(dock) {
+        const dash = dock.dash;
+        if (typeof dash?.setIconSize !== 'function')
+            return null;
+        for (const uuid of DOCK_UUIDS) {
+            try {
+                const settings = Main.extensionManager.lookup(uuid)?.stateObj?.getSettings(DOCK_SCHEMA);
+                if (settings?.settings_schema.has_key('dash-max-icon-size'))
+                    return new Sizing(dock, dash, settings);
+            } catch (e) {
+                // the size stays the dock's own; magnification does not need it
+                console.warn(`[lucent-dock] ${uuid}: no settings: ${e.message}`);
+            }
+        }
+        return null;
+    }
+
+    constructor(dock, dash, settings) {
+        this._dock = dock;
+        this._dash = dash;
+        this._settings = settings;
+        dash.setIconSize = (size, ...rest) => {
+            const monitor = Main.layoutManager.monitors[dock.monitorIndex] ?? Main.layoutManager.primaryMonitor;
+            Object.getPrototypeOf(dash).setIconSize.call(dash, Math.round(size * fit(monitor)), ...rest);
+        };
+    }
+
+    apply() {
+        this._dash.setIconSize(this._settings.get_int('dash-max-icon-size'));
+    }
+
+    // Dash to Dock's own method again; the size stays until it next sets one (the dock may be going).
+    release() {
+        delete this._dash.setIconSize;
+    }
+
+    // After release(), with the dock staying: its own size again.
+    restore() {
+        this.apply();
     }
 }
 

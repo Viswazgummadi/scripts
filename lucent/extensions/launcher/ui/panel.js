@@ -18,6 +18,7 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {DARK_CEILING, Glass, GlassShadow, edgeFade, onPixel, roundCorners} from './glass.js';
+import {fit} from '../fit.js';
 import {ResultList} from './list.js';
 import {Preview} from './preview.js';
 import {completion} from '../core/fuzzy.js';
@@ -29,6 +30,8 @@ const RADIUS = 28;
 const LIST_W = 340;
 const MIN_BODY = 300;
 const MAX_BODY = 440;
+// The panel's text keeps its size on a small monitor, so the panel shrinks no further than this.
+const MIN_FIT = 0.8;
 // How long an emptied list waits for slower sources before the panel shrinks to the bar.
 const COLLAPSE_GRACE_MS = 180;
 
@@ -217,21 +220,24 @@ export class LauncherPanel {
     configChanged() {
         if (!this._built)
             return;
-        this._panel.width = this._config.v.width ?? 760;
-        this._applyTheme();
+        this._applyTheme(); // places the panel too, at its new width
     }
 
     _position() {
         const mon = Main.layoutManager.currentMonitor ?? Main.layoutManager.primaryMonitor;
         // every edge on a whole device pixel, so opposite edges are drawn alike (see onPixel)
         const s = this._scale = global.display.get_monitor_scale(mon.index) || 1;
-        const w = onPixel(Math.min(this._config.v.width ?? 760, mon.width - 32), s);
+        const k = fit(mon, {min: MIN_FIT});
+        const w = onPixel(Math.min((this._config.v.width ?? 760) * k, mon.width - 32), s);
         this._panel.width = w;
+        const listW = Math.round(LIST_W * k);
+        this._list.set_width(listW);
+        this._preview.room = w - listW;
         const x = onPixel(mon.x + (mon.width - w) / 2, s);
         const y = onPixel(mon.y + mon.height * Math.max(0.05, Math.min(0.5, this._config.v.top ?? 0.2)), s);
         this._panel.set_position(x, y);
         this._glass.setOrigin(x, y);
-        this._maxBody = Math.min(MAX_BODY, mon.y + mon.height - y - BAR_H - 40);
+        this._maxBody = Math.min(Math.round(MAX_BODY * k), mon.y + mon.height - y - BAR_H - 40);
     }
 
     // ---- open / close ----------------------------------------------------------------------------

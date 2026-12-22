@@ -1,5 +1,6 @@
 {
   "shared": [
+    "fit.js",
     "liquid.js"
   ]
 }
