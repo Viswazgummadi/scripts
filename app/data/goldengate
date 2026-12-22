@@ -1,5 +1,7 @@
 #!/bin/sh
 # goldengate — the control center. Its code is copied here by ./install in the Goldengate repo.
+# started from the app grid, PATH has no ~/.local/bin (kitten and other tools may be there)
+case :$PATH: in *":$HOME/.local/bin:"*) ;; *) PATH=$HOME/.local/bin:$PATH; export PATH ;; esac
 app=${GOLDENGATE_APP:-${XDG_DATA_HOME:-$HOME/.local/share}/goldengate/app}
 [ "$1" = --apply-pending ] && exec gjs -m "$app/apply.js"
 exec gjs -m "$app/main.js" "$@"

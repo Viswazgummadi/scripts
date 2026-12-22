@@ -114,13 +114,20 @@ desktop_app() {
   for f in main.js apply.js style.css src data; do put "$ROOT/app/$f" "$share/goldengate/app/$f"; done
   [ "$DRY" = 1 ] || printf '%s\n' "$ROOT" > "$share/goldengate/app/repo"
   put "$ROOT/app/data/goldengate" "$BIN/goldengate"
-  put "$ROOT/app/data/$id.desktop" "$share/applications/$id.desktop"
+  # with the full path: GNOME Shell's own PATH has no ~/.local/bin, and it hides an app it cannot find
+  own "$share/applications/$id.desktop"
+  if [ "$DRY" = 1 ]; then echo "  [dry-run] write $share/applications/$id.desktop"; else
+    mkdir -p "$share/applications"
+    sed "s#@BIN@#$BIN#g" "$ROOT/app/data/$id.desktop" > "$share/applications/.$id.new" && mv "$share/applications/.$id.new" "$share/applications/$id.desktop"
+  fi
   put "$ROOT/app/data/icons/hicolor/scalable/apps/$id.svg" "$share/icons/hicolor/scalable/apps/$id.svg"
   # applies extension switches made in the app at the next login, before GNOME Shell reads them
   put "$ROOT/app/data/goldengate-extensions.service" "$units/goldengate-extensions.service"
   own "$units/graphical-session-pre.target.wants/goldengate-extensions.service"
   do_ mkdir -p "$units/graphical-session-pre.target.wants"
   do_ ln -sfn ../goldengate-extensions.service "$units/graphical-session-pre.target.wants/goldengate-extensions.service"
+  # a cache already there would hide the new icon
+  [ -f "$share/icons/hicolor/icon-theme.cache" ] && have gtk-update-icon-cache && do_ gtk-update-icon-cache -qtf "$share/icons/hicolor" 2>/dev/null
   have systemctl && do_ systemctl --user daemon-reload 2>/dev/null
   have update-desktop-database && do_ update-desktop-database -q "$share/applications" 2>/dev/null
   ok "Goldengate (in the app grid, or: goldengate)"

@@ -3,7 +3,7 @@ Type=Application
 Name=Goldengate
 GenericName=Control Center
 Comment=Change everything this desktop is made of
-Exec=goldengate
+Exec=@BIN@/goldengate
 Icon=io.github.viswazgummadi.Goldengate
 Terminal=false
 Categories=GNOME;GTK;Settings;
@@ -13,12 +13,12 @@ Actions=shortcuts;look;backup;
 
 [Desktop Action shortcuts]
 Name=Shortcuts
-Exec=goldengate shortcuts
+Exec=@BIN@/goldengate shortcuts
 
 [Desktop Action look]
 Name=Wallpaper and Accent
-Exec=goldengate look
+Exec=@BIN@/goldengate look
 
 [Desktop Action backup]
 Name=Backup
-Exec=goldengate backup
+Exec=@BIN@/goldengate backup
