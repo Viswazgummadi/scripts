@@ -6,7 +6,7 @@
 //   │  M    T    W    T    F    S    S       │
 //   │ ...  22  (23)  24   25   26   27  ...  │  today filled; a short line under a day with something on
 //   │ ────────────────────────────────────── │
-//   │ Today                  Nothing planned │  click it: the calendar app opens
+//   │ Today                  Nothing planned │  click it: the day opens in Google Calendar
 //   │ ▎Stand-up                        09:30 │  the day's events, then the Shelf's tasks for it
 //   ╰────────────────────────────────────────╯
 //
@@ -18,6 +18,7 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import {DBusEventSource} from 'resource:///org/gnome/shell/ui/calendar.js';
 import {addDays, dayKey, startOfDay} from '../core/dates.js';
+import {calendarPlace, webAppCommand} from '../core/links.js';
 import {WEEKS, dayTitle, eventTime, monthGrid, monthTitle, shiftMonth, weekLetters} from '../core/month.js';
 import {GlassBlock} from './block.js';
 import {icon} from './theme.js';
@@ -169,15 +170,28 @@ export class Calendar {
         return Clutter.EVENT_STOP;
     }
 
+    // The day picked, in the calendar chosen (calendarApp): in its web app when that is installed, else
+    // in the browser. "system" is the default calendar app.
     _openApp() {
-        const app = Gio.AppInfo.get_default_for_type('text/calendar', false);
-        if (!app)
-            return;
+        const context = global.create_app_launch_context(0, -1);
+        const place = calendarPlace(this._config.v.calendarApp, this._picked);
         try {
-            app.launch([], global.create_app_launch_context(0, -1));
+            if (place) {
+                const app = Gio.AppInfo.get_all().find(a => a.get_name() === place.name);
+                const command = webAppCommand(app?.get_commandline(), place.url);
+                if (command)
+                    Gio.AppInfo.create_from_commandline(command, place.name, Gio.AppInfoCreateFlags.NONE).launch([], context);
+                else
+                    Gio.AppInfo.launch_default_for_uri(place.url, context);
+            } else {
+                const app = Gio.AppInfo.get_default_for_type('text/calendar', false);
+                if (!app)
+                    return;
+                app.launch([], context);
+            }
             this._layer.endSession();
         } catch (e) {
-            console.warn(`[lucent-shelf] cannot open ${app.get_name()}: ${e.message}`);
+            console.warn(`[lucent-shelf] cannot open the calendar: ${e.message}`);
         }
     }
 

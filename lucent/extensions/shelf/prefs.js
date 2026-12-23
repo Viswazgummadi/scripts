@@ -167,6 +167,8 @@ export default class LucentShelfPreferences extends ExtensionPreferences {
         group(general, _('Where'), null, [
             switchRow('calendar', _('Calendar'),
                 _('A month, and what is on each day. Events come from Settings, Online Accounts.')),
+            comboRow('calendarApp', _('Calendar opens'), [['google', _('Google Calendar')], ['notion', _('Notion Calendar')],
+                ['system', _('System calendar app')]], _('With a click on the day under the month')),
             switchRow('notes', _('Notes'),
                 _('The Notes block: tasks and lists. Off leaves the other blocks.')),
             comboRow('edge', _('Slides in from'), [['left', _('Left edge')], ['right', _('Right edge')]],

@@ -220,6 +220,7 @@ export class Model extends Emitter {
         part = 'sidebar'; group = null;
         choice('edge', S.shelf, 'edge', 'Side', [['left', 'Left'], ['right', 'Right']], {uuid: UUID.shelf, keywords: 'edge position'});
         toggle('calendar', S.shelf, 'calendar', 'Calendar', {uuid: UUID.shelf, hint: 'Events come from Settings, Online Accounts', keywords: 'month events agenda widget date'});
+        choice('calapp', S.shelf, 'calendarApp', 'Calendar opens', [['google', 'Google'], ['notion', 'Notion'], ['system', 'System']], {uuid: UUID.shelf, when: 'sidebar.calendar', keywords: 'google notion calendar app'});
         toggle('notes', S.shelf, 'notes', 'Notes', {uuid: UUID.shelf, hint: 'Tasks and lists above the player', keywords: 'todo tasks'});
         choice('style', S.shelf, 'glass.style', 'Glass', [['liquid', 'Liquid'], ['frosted', 'Frosted']], {uuid: UUID.shelf, hint: 'Quick Settings uses the same glass'});
         const liquid = m => m.v('sidebar.style') === 'liquid', frosted = m => m.v('sidebar.style') === 'frosted';
