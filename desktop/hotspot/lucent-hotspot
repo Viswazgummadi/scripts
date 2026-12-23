@@ -1,0 +1,63 @@
+#!/bin/sh
+# Runs the access point of a hotspot beside the network a Wi-Fi card is on. Started as root by
+# lucent-hotspot@<card>.service; the Hotspot tile makes the bridge first, and NetworkManager shares
+# the internet on it.
+#
+# NetworkManager cannot run this access point itself: it puts every new interface in client mode
+# first, and most cards refuse a second client. Name and password come from the hotspot saved in
+# Settings, read here as root, so nothing a user can write ends up in the configuration.
+set -eu
+umask 077
+ap=lucent-ap0
+bridge=lucent-br0
+conf=/run/lucent-hotspot/ap.conf
+die() { echo "$*" >&2; exit 1; }
+
+case ${1:-} in
+  run)
+    card=$2
+    freq=$(iw dev "$card" link | sed -n 's/^[[:space:]]*freq:[[:space:]]*\([0-9]*\).*/\1/p')
+    [ -n "$freq" ] || die "$card is on no network"
+    [ -d "/sys/class/net/$bridge/bridge" ] || die "$bridge is not there; the Hotspot tile makes it"
+    get() { nmcli -e no -g "$1" connection show "$uuid"; }
+    saved=
+    for uuid in $(nmcli -g UUID connection show); do
+      [ "$(get 802-11-wireless.mode)" = ap ] && { saved=$uuid; break; }
+    done
+    [ -n "$saved" ] || die "no hotspot is saved in Settings"
+    ssid=$(get 802-11-wireless.ssid | tr -d '\n' | od -An -v -tx1 | tr -d ' \n')
+    [ -n "$ssid" ] || die "the saved hotspot has no name"
+    security=$(get 802-11-wireless-security.key-mgmt)
+    {
+      echo 'ap_scan=2'
+      echo 'p2p_disabled=1'
+      echo 'network={'
+      echo "ssid=$ssid"
+      echo 'mode=2'
+      echo "frequency=$freq"
+      case $security in
+        wpa-psk|sae)
+          psk=$(nmcli -s -e no -g 802-11-wireless-security.psk connection show "$uuid")
+          case ${#psk} in
+            64) case $psk in *[!0-9A-Fa-f]*) die "the saved password is not valid" ;; esac
+                printf 'psk=%s\n' "$psk" ;;
+            [89]|[1-5][0-9]|6[0-3]) printf 'psk="%s"\n' "$psk" ;;
+            *) die "the hotspot's password could not be read" ;;
+          esac
+          printf '%s\n' 'key_mgmt=WPA-PSK' 'proto=RSN' 'pairwise=CCMP' 'group=CCMP' ;;
+        '') echo 'key_mgmt=NONE' ;;
+        *) die "security \"$security\" is not supported beside Wi-Fi" ;;
+      esac
+      echo '}'
+    } > "$conf"
+    iw dev "$card" interface add "$ap" type __ap
+    ip link set "$ap" master "$bridge"
+    exec wpa_supplicant -i "$ap" -b "$bridge" -D nl80211 -c "$conf" ;;
+  wait) # until it is on the air
+    for _ in $(seq 50); do
+      iw dev "$ap" info 2>/dev/null | grep -q '^[[:space:]]*ssid ' && exit 0
+      sleep 0.2
+    done
+    die "the access point did not start" ;;
+  *) die "usage: $0 run <card> | wait" ;;
+esac

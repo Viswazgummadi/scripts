@@ -3,10 +3,11 @@
 // the name and password are set there, never here. With none saved yet, the tile opens that page.
 //
 // While the card is on a network, the hotspot gets an interface of its own (lucent-ap0) on the same
-// channel, and Wi-Fi stays connected. Only root can add one, so a small service does it
-// (desktop/hotspot/ in Goldengate). Without that service, or when the card is on no network, the
-// hotspot takes the card itself, and the tile says that Wi-Fi is off. With Wi-Fi switched off,
-// switching the hotspot on switches Wi-Fi on first; switching it off leaves Wi-Fi as it is.
+// channel, and Wi-Fi stays connected. Only root can add one, so a small service runs the access point
+// (desktop/hotspot/ in Goldengate), and NetworkManager shares the internet on a bridge it is part
+// of. Without that service, or when the card is on no network, the hotspot takes the card itself,
+// and the tile says that Wi-Fi is off. With Wi-Fi switched off, switching the hotspot on switches
+// Wi-Fi on first; switching it off leaves Wi-Fi as it is.
 // The tile is there only when a Wi-Fi card can run a hotspot.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -19,8 +20,9 @@ import {addressFor, channelFor, modeFor} from '../core/hotspot.js';
 
 const SUFFIX = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8);
 
-const HELPER = '/etc/systemd/system/lucent-hotspot@.service';
-const AP_INTERFACE = 'lucent-ap0'; // the name the service gives it
+const HELPER = '/usr/local/libexec/lucent-hotspot';
+const AP_INTERFACE = 'lucent-ap0'; // the access point the service runs; NetworkManager leaves it alone
+const BRIDGE = 'lucent-br0'; // what the access point is a port of
 const AF_INET = 2;
 
 const isCancelled = e => Boolean(e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED));
@@ -38,6 +40,11 @@ function isConnected(device) {
 
 function isHotspot(connection) {
     return connection?.get_setting_wireless?.()?.get_mode() === NM.SETTING_WIRELESS_MODE_AP;
+}
+
+// a hotspot running beside Wi-Fi
+function isBeside(connection) {
+    return connection?.get_interface_name() === BRIDGE;
 }
 
 function ssidOf(connection) {
@@ -100,12 +107,12 @@ class LucentHotspotToggle extends QuickToggle {
     }
 
     _saved() {
-        return this._client?.get_connections().find(c => isHotspot(c) &&
-            c.get_interface_name() !== AP_INTERFACE) ?? null;
+        return this._client?.get_connections().find(c => isHotspot(c)) ?? null;
     }
 
     _active() {
-        return this._client?.get_active_connections().find(a => isHotspot(a.get_connection())) ?? null;
+        return this._client?.get_active_connections().find(a => isHotspot(a.get_connection()) ||
+            isBeside(a.get_connection())) ?? null;
     }
 
     _sync() {
@@ -117,10 +124,11 @@ class LucentHotspotToggle extends QuickToggle {
         if (!on)
             this._tidy();
         if (on) {
-            const ready = active.get_state() === NM.ActiveConnectionState.ACTIVATED;
-            const name = ssidOf(active.get_connection());
+            const beside = isBeside(active.get_connection());
+            const ready = active.get_state() === NM.ActiveConnectionState.ACTIVATED && !(beside && this._busy);
+            const name = ssidOf(beside ? this._saved() : active.get_connection());
             this.subtitle = ready
-                ? `${name || 'On'}${active.get_devices().some(d => d.get_iface() === AP_INTERFACE) ? '' : ' · Wi-Fi off'}`
+                ? `${name || 'On'}${beside ? '' : ' · Wi-Fi off'}`
                 : 'Starting…';
         } else {
             this.subtitle = this._saved() ? 'Off' : 'Set up in Settings';
@@ -138,14 +146,12 @@ class LucentHotspotToggle extends QuickToggle {
         const active = this._active();
         if (active) {
             this._busy = true;
-            this._client.deactivate_connection_async(active, null, (c, res) => {
+            this._deactivate(active).catch(e => {
+                console.warn(`[lucent-control] hotspot off: ${e.message}`);
+            }).finally(() => {
                 this._busy = false;
-                try {
-                    c.deactivate_connection_finish(res);
-                } catch (e) {
-                    console.warn(`[lucent-control] hotspot off: ${e.message}`);
-                }
-                this._sync();
+                if (this._client)
+                    this._sync();
             });
             return;
         }
@@ -208,8 +214,8 @@ class LucentHotspotToggle extends QuickToggle {
             }));
     }
 
-    // Run the hotspot on an interface of its own, so that the card stays on its network. It is a
-    // copy of the saved one that NetworkManager forgets when it stops; the saved one is not changed.
+    // Run the hotspot on an interface of its own, so that the card stays on its network. The saved
+    // hotspot is not changed; the service takes its name and password from it.
     async _startBeside(saved, device) {
         const place = channelFor(device.get_active_access_point()?.get_frequency() ?? 0);
         if (!place)
@@ -220,41 +226,18 @@ class LucentHotspotToggle extends QuickToggle {
         if (!address)
             throw new Error('No free network address for the hotspot.');
 
-        const copy = NM.SimpleConnection.new_clone(saved);
-        if (saved.get_setting_wireless_security()) {
-            const name = NM.SETTING_WIRELESS_SECURITY_SETTING_NAME;
-            const secrets = await new Promise((resolve, reject) => saved.get_secrets_async(name, this._cancel, (c, res) => {
-                try {
-                    resolve(c.get_secrets_finish(res));
-                } catch (e) {
-                    reject(e);
-                }
-            }));
-            copy.update_secrets(name, secrets);
-        }
-        const main = copy.get_setting_connection();
-        main.uuid = NM.utils_uuid_generate();
-        main.interface_name = AP_INTERFACE;
-        main.autoconnect = false;
-        main.stable_id = saved.get_uuid();
-        const wireless = copy.get_setting_wireless();
-        wireless.band = place.band;
-        wireless.channel = place.channel;
-        wireless.mac_address = null; // the card's; this interface has another
-        wireless.cloned_mac_address = 'stable'; // never the same as the card's own
-        const ip4 = copy.get_setting_ip4_config();
-        ip4.clear_addresses();
+        // the access point is a port of this bridge; NetworkManager gives out addresses on it and
+        // shares the internet, and forgets it when it stops
+        const bridge = NM.SimpleConnection.new();
+        bridge.add_setting(new NM.SettingConnection({id: 'Hotspot beside Wi-Fi', uuid: NM.utils_uuid_generate(),
+            type: NM.SETTING_BRIDGE_SETTING_NAME, interface_name: BRIDGE, autoconnect: false}));
+        bridge.add_setting(new NM.SettingBridge({stp: false}));
+        const ip4 = new NM.SettingIP4Config({method: NM.SETTING_IP4_CONFIG_METHOD_SHARED});
         ip4.add_address(NM.IPAddress.new(AF_INET, address, 24));
-
-        await this._unit('RestartUnit', device);
-        await this._until(() => this._apDevice(), 10000, 'The Wi-Fi card did not make room for a hotspot.');
-        const ap = this._apDevice();
-        // it is for the hotspot only: no saved network may take it
-        await this._setProperty(ap.get_path(), 'org.freedesktop.NetworkManager.Device', 'Autoconnect', false);
-        await this._until(() => ap.get_state() >= NM.DeviceState.DISCONNECTED, 10000,
-            'The hotspot interface did not come up in time.');
+        bridge.add_setting(ip4);
+        bridge.add_setting(new NM.SettingIP6Config({method: NM.SETTING_IP6_CONFIG_METHOD_DISABLED}));
         const options = new GLib.Variant('a{sv}', {persist: new GLib.Variant('s', 'volatile')});
-        const active = await new Promise((resolve, reject) => this._client.add_and_activate_connection2(copy, ap, null,
+        const active = await new Promise((resolve, reject) => this._client.add_and_activate_connection2(bridge, null, null,
             options, this._cancel, (c, res) => {
                 try {
                     resolve(c.add_and_activate_connection2_finish(res)[0]);
@@ -262,14 +245,37 @@ class LucentHotspotToggle extends QuickToggle {
                     reject(e);
                 }
             }));
-        await this._until(() => {
-            const state = active.get_state();
-            if (state >= NM.ActiveConnectionState.DEACTIVATING) {
-                throw new Error(`The hotspot could not start on channel ${place.channel}, the one Wi-Fi is on.${
+        try {
+            await this._until(() => {
+                const state = active.get_state();
+                if (state >= NM.ActiveConnectionState.DEACTIVATING)
+                    throw new Error('The hotspot could not share the connection.');
+                return state === NM.ActiveConnectionState.ACTIVATED;
+            }, 15000, 'The hotspot did not start in time.');
+            await this._unit('RestartUnit', device);
+            // the bridge has a carrier once the access point is on the air
+            await this._until(() => this._onAir(), 15000,
+                `The hotspot could not start on channel ${place.channel}, the one Wi-Fi is on.${
                     place.band === 'a' ? ' Many cards allow a hotspot only on 2.4 GHz: join a 2.4 GHz network first.' : ''}`);
+        } catch (e) {
+            if (!isCancelled(e))
+                await this._deactivate(active).catch(() => {});
+            throw e;
+        }
+    }
+
+    _onAir() {
+        return Boolean(this._client?.get_devices().find(d => d.get_iface() === BRIDGE)?.get_carrier?.());
+    }
+
+    _deactivate(active) {
+        return new Promise((resolve, reject) => this._client.deactivate_connection_async(active, null, (c, res) => {
+            try {
+                resolve(c.deactivate_connection_finish(res));
+            } catch (e) {
+                reject(e);
             }
-            return state === NM.ActiveConnectionState.ACTIVATED;
-        }, 30000, 'The hotspot did not start in time.');
+        }));
     }
 
     // Take the hotspot's own interface away once nothing runs on it.

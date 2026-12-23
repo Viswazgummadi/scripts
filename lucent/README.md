@@ -85,7 +85,8 @@ when you save it.
   on cards that can do both: the hotspot runs on the same channel as the network, so it stops working
   if Wi-Fi moves to another channel (switch it off and on), and on 5 GHz many cards refuse it. This
   needs a small service, put in place once with `sudo desktop/hotspot/setup` (Goldengate's `./install`
-  does it); without it the hotspot takes the card and Wi-Fi goes off. The switch in Settings always
+  does it; run it again after an update that changes it); without it the hotspot takes the card and
+  Wi-Fi goes off. The switch in Settings always
   does that.
 - **Sizes, shapes and icons**: in the Goldengate app, Quick Settings page. A tile is small (only its
   disc: a tap switches it, holding it opens its page), medium or wide; the disc is a circle, soft or

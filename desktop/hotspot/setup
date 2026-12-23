@@ -1,21 +1,35 @@
 #!/bin/sh
 # Lets the Hotspot tile run a hotspot while Wi-Fi stays connected. Needs root, once:
-#   sudo desktop/hotspot/setup            put the service and its permission in /etc
+#   sudo desktop/hotspot/setup            put the service and its permission in place
 #   sudo desktop/hotspot/setup remove     take them away again
+#   desktop/hotspot/setup check           is it there, and this version? (no root)
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 unit=/etc/systemd/system/lucent-hotspot@.service
 rule=/etc/polkit-1/rules.d/49-lucent-hotspot.rules
+helper=/usr/local/libexec/lucent-hotspot
+conf=/etc/NetworkManager/conf.d/90-lucent-hotspot.conf
+if [ "${1:-}" = check ]; then # the rule cannot be read without root
+  cmp -s "$here/lucent-hotspot@.service" "$unit" && cmp -s "$here/lucent-hotspot" "$helper" &&
+    cmp -s "$here/90-lucent-hotspot.conf" "$conf"
+  exit
+fi
 [ "$(id -u)" = 0 ] || { echo "needs root: sudo $0 $*" >&2; exit 1; }
 case ${1:-install} in
   install)
-    command -v iw >/dev/null || { echo "iw is not installed" >&2; exit 1; }
+    for c in iw wpa_supplicant nmcli; do
+      command -v "$c" >/dev/null || { echo "$c is not installed" >&2; exit 1; }
+    done
+    systemctl stop 'lucent-hotspot@*.service' || true
     install -D -m 644 "$here/lucent-hotspot@.service" "$unit"
+    install -D -m 755 "$here/lucent-hotspot" "$helper"
+    install -D -m 644 "$here/90-lucent-hotspot.conf" "$conf"
     install -m 644 "$here/49-lucent-hotspot.rules" "$rule"
-    if command -v restorecon >/dev/null; then restorecon "$unit" "$rule"; fi ;;
+    if command -v restorecon >/dev/null; then restorecon "$unit" "$helper" "$conf" "$rule"; fi ;;
   remove)
     systemctl stop 'lucent-hotspot@*.service' || true
-    rm -f "$unit" "$rule" ;;
-  *) echo "usage: $0 [install|remove]" >&2; exit 2 ;;
+    rm -f "$unit" "$helper" "$conf" "$rule" ;;
+  *) echo "usage: $0 [install|remove|check]" >&2; exit 2 ;;
 esac
 systemctl daemon-reload
+nmcli general reload conf || true

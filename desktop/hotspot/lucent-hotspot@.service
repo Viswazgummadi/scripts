@@ -1,12 +1,15 @@
-# Adds a second interface (lucent-ap0) to a Wi-Fi card, so a hotspot can run beside the network the
-# card is on. Lucent Control's Hotspot tile starts it for the hotspot and stops it afterwards; it is
-# never enabled. %i is the card's own interface, wlp0s20f3 for example.
+# Runs a hotspot's access point (lucent-ap0) on a Wi-Fi card beside the network the card is on.
+# Lucent Control's Hotspot tile starts it for the hotspot and stops it afterwards; it is never
+# enabled. %i is the card's own interface, wlp0s20f3 for example.
 [Unit]
-Description=Hotspot interface beside Wi-Fi on %i
+Description=Hotspot beside Wi-Fi on %i
 
 [Service]
-Type=oneshot
-RemainAfterExit=yes
+Type=exec
+RuntimeDirectory=lucent-hotspot
+RuntimeDirectoryMode=0700
 ExecStartPre=-iw dev lucent-ap0 del
-ExecStart=iw dev %i interface add lucent-ap0 type __ap
-ExecStop=-iw dev lucent-ap0 del
+ExecStart=/usr/local/libexec/lucent-hotspot run %i
+ExecStartPost=/usr/local/libexec/lucent-hotspot wait
+ExecStopPost=-iw dev lucent-ap0 del
+TimeoutStopSec=5
