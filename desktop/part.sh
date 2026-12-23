@@ -3,6 +3,8 @@
 # Everything here was taken from a working machine by ./capture:
 #   packages.txt        system packages the look needs (Fedora names; others are tried and skipped)
 #   flatpaks.txt        apps from Flathub (installed for this user)
+#   flatpak-overrides/  ~/.local/share/flatpak/overrides (per-app sandbox settings; Spotify: X11 instead of
+#                       Wayland, where it draws an old blue window frame of its own)
 #   themes.tar.zst      ~/.themes                  (WhiteSur GTK / shell themes)
 #   icons.tar.zst       ~/.local/share/icons       (WhiteSur icons and cursors)
 #   gtk-4.0.tar.zst     ~/.config/gtk-4.0          (the libadwaita override that makes GTK 4 apps match)
@@ -68,6 +70,12 @@ desktop_files() {
       rel=${f#"$DSRC/config/"}
       put "$f" "$HOME/.config/$rel" && ok "~/.config/$rel"
     done < <(find "$DSRC/config" -type f | sort)
+  fi
+  if [ -d "$DSRC/flatpak-overrides" ]; then
+    for f in "$DSRC"/flatpak-overrides/*; do
+      rel=.local/share/flatpak/overrides/$(basename "$f")
+      put "$f" "$HOME/$rel" && ok "~/$rel"
+    done
   fi
   if [ -d "$DSRC/bin" ]; then
     for f in "$DSRC"/bin/*; do put "$f" "$BIN/$(basename "$f")" && ok "~/.local/bin/$(basename "$f")"; done
