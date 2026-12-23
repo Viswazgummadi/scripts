@@ -14,6 +14,7 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Graphene from 'gi://Graphene';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import {Glass, GlassShadow} from '../liquid.js';
@@ -235,16 +236,34 @@ class GlassBoard extends St.Widget {
         }
     }
 
+    // Where this board is on the screen; while its menu zooms open or shut, where it is at full size.
+    // Following the zoom moved every picture by a few pixels in every frame, which nobody can see
+    // under the blur, and each move had all the glass blurred again: about half of the GPU's
+    // work for an opening menu. This way the picture is right from the first frame and stays.
+    _restingPosition() {
+        let zoomed = this.get_parent();
+        while (zoomed && zoomed.scale_x === 1 && zoomed.scale_y === 1)
+            zoomed = zoomed.get_parent();
+        const around = zoomed?.get_parent();
+        if (!around)
+            return this.get_transformed_position();
+        const inside = this.apply_relative_transform_to_point(zoomed, new Graphene.Point3D({x: 0, y: 0, z: 0}));
+        const box = zoomed.get_allocation_box();
+        const [x, y] = around.get_transformed_position();
+        return [x + box.x1 + inside.x, y + box.y1 + inside.y];
+    }
+
     // Line up each glass's picture with the screen behind its piece.
     syncOrigins() {
         if (!this.mapped)
             return;
-        const [bx, by] = this.get_transformed_position();
+        const [bx, by] = this._restingPosition();
         if (!Number.isFinite(bx) || !Number.isFinite(by))
             return;
         for (const p of this._pieces.values()) {
             const x = bx + p.rect.x, y = by + p.rect.y;
-            if (p.origin && p.origin[0] === x && p.origin[1] === y)
+            // the zoom's arithmetic leaves the last decimals trembling: that is not a move
+            if (p.origin && Math.abs(p.origin[0] - x) < 0.1 && Math.abs(p.origin[1] - y) < 0.1)
                 continue;
             p.origin = [x, y];
             p.glass.setOrigin(x, y);

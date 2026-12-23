@@ -41,6 +41,7 @@ const DOCK_SCHEMA = 'org.gnome.shell.extensions.dash-to-dock'; // Ubuntu Dock's 
 // is hard to see, so where the dock ends is easy to overshoot.
 const REACH_MARGIN = 16;
 const PARTS_AGE = 200000; // us, see _parts()
+const BARE = 'lucent-dock-bare'; // style class, see Sizing
 const GROW_TIME = 160; // ms for the icons to swell when the pointer arrives
 
 // For each side the dock can sit on: the axis icons run along, and the pivot (the edge they grow from).
@@ -499,7 +500,11 @@ export default class LucentDockExtension extends Extension {
 }
 
 /**
- * The dock's largest icon size, fitted to its monitor. Dash to Dock hands its setting to the dash
+ * What this takes from Dash to Dock's settings. Whether the dock's own background is set to nothing:
+ * then the stylesheet decides, and draws one when Blur my Shell's glass is not there. Dash to Dock
+ * writes that "nothing" onto the background itself, over any stylesheet: it is taken out of what it
+ * writes, through that one actor's set_style(), wrapped like the method below.
+ * And the dock's largest icon size, fitted to its monitor. Dash to Dock hands its setting to the dash
  * through dash.setIconSize(), now and whenever the setting changes: that one dash's method is
  * wrapped, so the size passes through fit() on its way.
  */
@@ -530,6 +535,38 @@ class Sizing {
             const monitor = Main.layoutManager.monitors[dock.monitorIndex] ?? Main.layoutManager.primaryMonitor;
             Object.getPrototypeOf(dash).setIconSize.call(dash, Math.round(size * fit(monitor)), ...rest);
         };
+        this._changed = ['transparency-mode', 'background-opacity'].filter(key => settings.settings_schema.has_key(key))
+            .map(key => settings.connect(`changed::${key}`, () => this._mark()));
+        this._mark();
+    }
+
+    _mark() {
+        const bare = this._changed.length === 2 && this._settings.get_string('transparency-mode') === 'FIXED' &&
+            this._settings.get_double('background-opacity') < 0.01;
+        const ground = this._dash._background;
+        if (!ground || bare === Boolean(this._ground))
+            return;
+        if (bare) {
+            this._ground = ground;
+            this._written = ground.get_style();
+            ground.set_style = style => {
+                this._written = style;
+                St.Widget.prototype.set_style.call(ground, style?.replace(/(background-color|border-color)\s*:[^;]*;?/g, '') ?? null);
+            };
+            this._dock.add_style_class_name(BARE);
+            ground.set_style(this._written);
+        } else {
+            this._unmark();
+        }
+    }
+
+    _unmark() {
+        if (!this._ground)
+            return;
+        delete this._ground.set_style;
+        this._ground.set_style(this._written);
+        this._ground = null;
+        this._dock.remove_style_class_name(BARE);
     }
 
     apply() {
@@ -539,11 +576,15 @@ class Sizing {
     // Dash to Dock's own method again; the size stays until it next sets one (the dock may be going).
     release() {
         delete this._dash.setIconSize;
+        for (const id of this._changed)
+            this._settings.disconnect(id);
+        this._changed = [];
     }
 
     // After release(), with the dock staying: its own size again.
     restore() {
         this.apply();
+        this._unmark();
     }
 }
 
