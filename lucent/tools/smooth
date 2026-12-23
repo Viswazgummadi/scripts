@@ -124,6 +124,8 @@ class Shell:
         for d in ('icons', 'themes', 'applications'):
             if (REAL / '.local/share' / d).exists():
                 (h / '.local/share' / d).symlink_to(REAL / '.local/share' / d)
+        if (REAL / '.themes').exists():  # where the installer puts the shell theme
+            (h / '.themes').symlink_to(REAL / '.themes')
         if not self.args.no_build:
             subprocess.run([ROOT / 'tools/lucent.py', 'build', '--dev'], check=True, stdout=subprocess.DEVNULL)
         ext = h / '.local/share/gnome-shell/extensions'

@@ -271,6 +271,12 @@ export default class LucentDockExtension extends Extension {
                 return {x: x - ox, y: y - oy, w, h};
             });
         }
+        // An icon that was just added has no place yet (NaN), and one such number spreads to every icon:
+        // draw nothing from it, and measure again next time.
+        if (!parts.boxes.every(b => [b.x, b.y, b.w, b.h].every(Number.isFinite))) {
+            parts.boxes = null;
+            return;
+        }
         const boxes = parts.boxes.map(b => ({x: b.x + ox, y: b.y + oy, w: b.w, h: b.h}));
         const along = b => (side.vertical ? b.y + b.h / 2 : b.x + b.w / 2);
         const length = b => (side.vertical ? b.h : b.w);
@@ -718,7 +724,10 @@ class Stretch {
         }
         // as the actor keeps them, in single precision: _dockClipped() must know them again, or this
         // would take its own clip for Dash to Dock's and widen it over and over (at 125 %, the shell hung)
-        this._own = [x1, y1, x2 - x1, y2 - y1].map(Math.fround);
+        const clip = [x1, y1, x2 - x1, y2 - y1].map(Math.fround);
+        if (!clip.every(Number.isFinite)) // never equal to itself: the same endless loop
+            return;
+        this._own = clip;
         this._box.set_clip(...this._own);
     }
 }

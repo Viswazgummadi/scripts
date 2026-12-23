@@ -25,6 +25,13 @@
   box-shadow: none !important;
 }
 
+/* The apps icon once, not twice. WhiteSur draws its own (four squares) as a background and hides GNOME's
+   dots with a transparent colour; Blur my Shell's dash styles colour the dots again, over the squares.
+   Only where the user theme is one that does this (extension.js looks): elsewhere the dots are the icon. */
+.lucent-apps-drawn #dashtodockContainer #dash .dash-item-container .show-apps .show-apps-icon {
+  color: transparent !important;
+}
+
 /* @sides */
 /* Menus: right-click menus, indicators, the logo menu */
 .lucent-menus-@side .popup-menu-boxpointer .popup-menu-content {

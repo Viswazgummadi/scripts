@@ -48,6 +48,22 @@
 }
 .lucent-control .lc-qs.quick-settings .lc-grid .quick-toggle .quick-toggle-title { font-size: 14px; font-weight: 600; }
 .lucent-control .lc-qs.quick-settings .lc-grid .quick-toggle .quick-toggle-subtitle { font-size: 12px; font-weight: 500; }
+/* the battery, on a laptop: GNOME makes it a tile in the header row. Here a pill as high as the round
+   buttons beside it (a tile's height stretched them into ovals and left no room for the percentage) */
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-settings-system-item .quick-toggle.power-item {
+  min-height: 0;
+  padding: 0 !important;
+  border-radius: 999px;
+}
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-settings-system-item .quick-toggle.power-item > StBoxLayout {
+  padding: 0 12px !important;
+  spacing: 6px;
+}
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-settings-system-item .quick-toggle.power-item .quick-toggle-icon {
+  icon-size: 16px;
+  padding: 0;
+}
+.lucent-control .lc-qs.quick-settings .lc-grid .quick-settings-system-item .quick-toggle.power-item .quick-toggle-title { font-size: 13px; }
 
 /* sliders: a thick bar, no knob */
 .lucent-control .lc-qs.quick-settings .lc-grid .quick-slider .slider {
@@ -152,6 +168,16 @@
   box-shadow: inset 0 1px 0 0 @{rgba:fill,0.28} !important;
   color: @{rgba:fill,0.95};
 }
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-settings-system-item .quick-toggle.power-item {
+  background-color: @{rgba:fill,0.12} !important;
+  box-shadow: inset 0 1px 0 0 @{rgba:fill,0.28} !important;
+  color: @{rgba:fill,0.95} !important;
+}
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-settings-system-item .quick-toggle.power-item:hover { background-color: @{rgba:fill,0.2} !important; }
+.lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .quick-settings-system-item .quick-toggle.power-item .quick-toggle-icon {
+  background-color: transparent;
+  box-shadow: none;
+}
 .lucent-control.lc-@side .lc-qs .lc-grid .lc-pencil:hover,
 .lucent-control.lc-@side .lc-qs .lc-grid .quick-settings-system-item .icon-button:hover { background-color: @{rgba:fill,0.2} !important; }
 .lucent-control.lc-@side .lc-qs .lc-grid .lc-pencil:checked { background-color: -st-accent-color !important; color: @{rgb:on-accent}; }
@@ -200,6 +226,8 @@
   background-color: @{rgba:fill,0.12} !important;
   box-shadow: inset 0 0 0 2px st-transparentize(st-lighten(-st-accent-color, 20%), 0.1) !important;
 }
+/* Done keeps its solid ground under the ring: its text is dark */
+.lucent-control.lc-@side .lc-qs .lc-grid .lc-chip-strong:focus { background-color: @{rgba:fill,0.92} !important; }
 
 /* edit mode: tiles under More look waiting; the lifted one floats */
 .lucent-control.lc-@side .lc-qs.quick-settings .lc-grid .lc-more-tile { background-color: @{rgba:fill,0.03} !important; border: 1px solid @{rgba:fill,0.18}; }

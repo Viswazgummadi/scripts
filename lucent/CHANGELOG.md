@@ -16,6 +16,9 @@ First version, for GNOME Shell 51.
   same look: the glass behind a menu stays put while the menu zooms open, results keep their rows,
   and starting a helper program no longer stops the desktop for a moment. With Blur my Shell's dock
   glass off, or paused in Power Saver, the dock gets a plain ground. `tools/smooth` measures it all.
+- **On a laptop**: the battery is a pill in the Quick Settings header, as high as the round buttons
+  beside it, with its percentage in full; the dock's apps icon is drawn once under WhiteSur with Blur
+  my Shell; a dock icon that has no place yet can no longer freeze the shell.
 - **Every monitor**: the launcher and the dock's icons keep their share of the screen on any
   resolution, scale or shape (`shared/fit.js`); nothing changes on a 2560 x 1440 desktop.
 - **Lucent Dissolve**: mist, pixels and soft-fade window-close animations; follows reduced motion.

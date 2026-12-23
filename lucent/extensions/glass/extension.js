@@ -14,6 +14,7 @@ import {SwitcherGlass} from './switchers.js';
 
 const SHADOW_CLASS = 'lucent-bar-shadow';
 const CLEAR_CLASS = 'lucent-clear';
+const APPS_CLASS = 'lucent-apps-drawn'; // the theme draws the dock's apps icon itself
 const SMOKE_CLASSES = {
     light: 'lucent-smoke-light',
     medium: 'lucent-smoke-medium',
@@ -86,6 +87,7 @@ export default class LucentGlassExtension extends Extension {
         }
         Main.uiGroup.remove_style_class_name('lucent-overview');
         Main.uiGroup.remove_style_class_name(CLEAR_CLASS);
+        Main.uiGroup.remove_style_class_name(APPS_CLASS);
         Main.panel.remove_style_class_name(SHADOW_CLASS);
         for (const name of Object.values(SMOKE_CLASSES))
             Main.panel.remove_style_class_name(name);
@@ -104,6 +106,8 @@ export default class LucentGlassExtension extends Extension {
             if (this._settings.get_boolean('clear-menus'))
                 Main.uiGroup.add_style_class_name(CLEAR_CLASS);
         }
+        if (this._themed(['show-apps', 'show-apps-icon'], node => node.get_background_image() !== null))
+            Main.uiGroup.add_style_class_name(APPS_CLASS);
         if (this._settings.get_boolean('bar-text-shadow'))
             Main.panel.add_style_class_name(SHADOW_CLASS);
         const smoke = SMOKE_CLASSES[this._settings.get_string('bar-smoke')];
@@ -121,8 +125,13 @@ export default class LucentGlassExtension extends Extension {
         }
     }
 
-    // Build a hidden stand-in for a piece of text on a surface and ask the theme for its colour.
+    // Which material the text on a surface needs.
     _sideFor(chain) {
+        return this._themed(chain, node => luminance(node.get_foreground_color()) > 0.5) ? 'dark' : 'light';
+    }
+
+    // Build a hidden stand-in (style classes, outermost first) and read what the theme gives the last one.
+    _themed(chain, read) {
         const root = new St.Widget({style_class: chain[0], visible: false});
         let leaf = root;
         for (const styleClass of chain.slice(1)) {
@@ -131,8 +140,8 @@ export default class LucentGlassExtension extends Extension {
             leaf = child;
         }
         Main.uiGroup.add_child(root);
-        const textIsLight = luminance(leaf.get_theme_node().get_foreground_color()) > 0.5;
+        const answer = read(leaf.get_theme_node());
         root.destroy();
-        return textIsLight ? 'dark' : 'light';
+        return answer;
     }
 }
