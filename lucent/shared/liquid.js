@@ -202,6 +202,26 @@ function trace(c, u) {
     return {xs, ys, th};
 }
 
+// Where trace(c, u) ends, without keeping the points on the way.
+function traceEnd(c, u) {
+    const [l1, l2, l3] = [c, 1 - c, u * c];
+    const km = (Math.PI / 2) / (l1 / 2 + l2 + l3 / 2);
+    const ds = (l1 + l2 + l3) / STEPS;
+    let x = 0, y = 0, k0 = 0, cos0 = 1, sin0 = 0, t = 0;
+    for (let i = 1; i <= STEPS; i++) {
+        const s = i * ds;
+        const k1 = s < l1 ? km * s / Math.max(l1, 1e-9) : s < l1 + l2 ? km : km * (1 - (s - l1 - l2) / Math.max(l3, 1e-9));
+        t += (k0 + k1) / 2 * ds;
+        const cos1 = Math.cos(t), sin1 = Math.sin(t);
+        x += (cos0 + cos1) / 2 * ds;
+        y += (sin0 + sin1) / 2 * ds;
+        k0 = k1;
+        cos0 = cos1;
+        sin0 = sin1;
+    }
+    return x / y;
+}
+
 const shapeCache = new Map();
 
 // Points (and outward normals) of the corner curve for a box w x h with corner radius r, all in
@@ -223,10 +243,9 @@ function cornerShape(w, h, r) {
     let c = SPIRAL_SHARE;
     if (u < 1) {
         let lo = 0, hi = 0.98;
-        for (let k = 0; k < 30; k++) {
+        for (let k = 0; k < 18; k++) { // to within 4 millionths, far below a pixel
             const m = (lo + hi) / 2;
-            const tr = trace(m, u);
-            if (tr.xs[STEPS] / tr.ys[STEPS] < rx / ry)
+            if (traceEnd(m, u) < rx / ry)
                 lo = m;
             else
                 hi = m;
@@ -280,6 +299,11 @@ class ShapeEffect extends Clutter.ShaderEffect {
         this.set_uniform_float('texorigin', 2, [-pad * scale, -pad * scale]);
         this.set_uniform_float('texsize', 2, [Math.max(1, (width + 2 * pad) * scale), Math.max(1, (height + 2 * pad) * scale)]);
         const shape = cornerShape(width * scale, height * scale, radius * scale);
+        // The corners stay the same while a panel grows: send the curve (34 values) only when it is
+        // another one. cornerShape answers with the same object for the same corner.
+        if (shape === this._shape)
+            return;
+        this._shape = shape;
         for (let k = 0; k < PACKS; k++) {
             const at = (list, j) => list.slice(j, j + 4).concat([0, 0, 0, 0]).slice(0, 4);
             this.set_uniform_float(`cp${k}`, 4, at(shape.points, 4 * k));
@@ -678,7 +702,9 @@ class Glass extends St.Widget {
     }
 
     _place() {
-        this._clone?.set_position(MARGIN - this._origin[0], MARGIN - this._origin[1]);
+        // A translation, not a position: a position is layout, and this runs in every frame of a menu
+        // zooming open, for every piece: it had the whole menu laid out anew each time.
+        this._clone?.set_translation(MARGIN - this._origin[0], MARGIN - this._origin[1], 0);
     }
 
     _sync() {

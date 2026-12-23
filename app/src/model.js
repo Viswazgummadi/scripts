@@ -11,6 +11,7 @@ export const UUID = {
     launcher: lucent('launcher'), control: lucent('control'), shelf: lucent('shelf'), tiles: lucent('tiles'),
     dash: 'dash-to-dock@micxgx.gmail.com', clipboard: 'clipboard-indicator@tudmotu.com',
     lamp: 'compiz-alike-magic-lamp-effect@hermes83.github.com',
+    blur: 'blur-my-shell@aunetx',
     unlock: 'auto-unlock@local', lock: 'lockscreen-extras@local', mini: 'skip-miniplayer@local',
 };
 
@@ -133,6 +134,7 @@ export class Model extends Emitter {
             kitty: new KittyStore(config('kitty', 'kitty.conf')),
             micro: new MicroStore(config('micro', 'settings.json')),
             unlock: new LengthStore(config('auto-unlock', 'length')),
+            dashBlur: new GsStore('org.gnome.shell.extensions.blur-my-shell.dash-to-dock', UUID.blur),
             interface: new GsStore('org.gnome.desktop.interface'),
             background: new GsStore('org.gnome.desktop.background'),
         };
@@ -208,6 +210,7 @@ export class Model extends Emitter {
         range('push', S.dash, 'pressure-threshold', 'How hard to push', 0, 200, 5, v => (v ? `${v}` : 'a touch'), {when: 'dock.hide', keywords: 'pressure edge sensitivity'});
         range('linger', S.dash, 'hide-delay', 'Stays for', 0, 2, 0.05, v => ms(v * 1000), {when: 'dock.hide', keywords: 'hide delay'});
         range('settle', S.dock, 'settle-time', 'Settle time', 0, 300, 10, ms, {uuid: UUID.dock, hint: 'How gently icons shrink back', keywords: 'animation speed smooth'});
+        toggle('glass', S.dashBlur, 'blur', 'Live glass', {uuid: UUID.blur, hint: 'Off is lighter work, for a laptop', keywords: 'blur transparent performance smooth fast battery lag'});
         toggle('trash', S.dash, 'show-trash', 'Trash in the dock', {keywords: 'bin'});
         toggle('drives', S.dash, 'show-mounts', 'Drives in the dock', {keywords: 'usb disk mounts'});
 

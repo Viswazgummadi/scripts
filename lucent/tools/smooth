@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Measure how smooth the desktop's animations are on this machine.
+
+    tools/smooth                      measure this checkout, print a table
+    tools/smooth --size 2880x1800 --scale 2 --out before.json
+    tools/smooth --compare before.json after.json
+
+Runs a second GNOME Shell that nobody sees (headless, its own home folder, bus and settings: the
+desktop in use is not touched), with this checkout's Lucent extensions and the machine's other
+ones, and plays each animation a few times. For each one it reports, per drawn frame:
+
+  gpu ms   time the GPU was busy; must stay well under the frame budget (16.7 ms at 60 Hz)
+  Mcyc     the same in millions of GPU clock cycles: comparable between power modes and runs
+  cpu ms   time the shell itself spent (average over the frames that did any work, and the slowest 5 %)
+  >8 ms    share of those frames too slow for a 120 Hz screen even before the GPU starts
+  freeze   the longest the shell was busy with one thing and could not draw (ms)
+  late     share of frames that came more than half a frame too late
+
+GPU numbers come from the kernel (i915 or xe, and amdgpu's gfx time); without them only cpu and late are shown.
+Run it once in each power mode on a laptop. Takes about a minute.
+"""
+import argparse, glob, json, os, re, shutil, signal, statistics, subprocess, sys, tempfile, threading, time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REAL = Path.home()
+UUID = '{}@viswazgummadi.github.io'
+SKIP = {'auto-unlock@local', 'skip-miniplayer@local', 'clipboard-bridge@local'}
+DOCK = "const d = Main.uiGroup.get_children().find(a => a.name === 'dashtodockContainer'); if (!d) return 'no dock';"
+EXT = "const x = Main.extensionManager.lookup('%s')?.stateObj; if (!x) return 'missing';"
+
+# name: (what to run while recording, ms it runs, what puts things back)
+SCENES = {
+    'dock-slide': (DOCK + "d._animateIn(0.25, 0); await sleep(330); d._animateOut(0.25, 0); await sleep(330);", None),
+    'dock-magnify': (DOCK + """d._animateIn(0, 0); await sleep(60);
+        const m = Main.layoutManager.primaryMonitor;
+        for (let i = 0; i <= 45; i++) { await probe._sweep(m.x + m.width * (0.36 + 0.28 * i / 45), m.y + m.height - 40); await sleep(14); }""",
+        DOCK + "await probe._sweep(300, 300); await sleep(500); d._animateOut(0, 0);"),
+    'quick-settings': ("const q = Main.panel.statusArea.quickSettings.menu; q.open(2); await sleep(420); q.close(2); await sleep(320);", None),
+    'date-menu': ("const q = Main.panel.statusArea.dateMenu.menu; q.open(2); await sleep(420); q.close(2); await sleep(320);", None),
+    'launcher': (EXT % UUID.format('lucent-launcher') + "x._panel.open(); await sleep(300); x._panel.devType('set'); await sleep(500); x._panel.close(); await sleep(350);", None),
+    'shelf': (EXT % UUID.format('lucent-shelf') + "x._layer.togglePeek(); await sleep(450); x._layer.togglePeek(); await sleep(450);", None),
+}
+
+
+class GpuClock(threading.Thread):
+    """Samples the GPU's current clock, to turn busy time into cycles."""
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.files = [f for pat in ('/sys/class/drm/card*/gt/gt0/rps_act_freq_mhz', '/sys/class/drm/card*/gt_act_freq_mhz',
+                                    '/sys/class/drm/card*/device/tile0/gt0/freq0/act_freq') for f in glob.glob(pat)][:1]
+        self.values, self.on = [], True
+        self.start()
+
+    def run(self):
+        while self.on and self.files:
+            v = int(Path(self.files[0]).read_text())
+            if v:
+                self.values.append(v)
+            time.sleep(0.004)
+
+    def take(self):
+        values, self.values = self.values, []
+        return statistics.fmean(values) if values else None
+
+
+def gpu_ns(pid):
+    """Nanoseconds the GPU has worked for this process, over all its open DRM clients."""
+    clients = {}
+    for f in glob.glob(f'/proc/{pid}/fdinfo/*'):
+        try:
+            text = Path(f).read_text()
+        except OSError:
+            continue
+        cid = re.search(r'drm-client-id:\s*(\d+)', text)
+        busy = re.search(r'drm-engine-(?:render|gfx):\s*(\d+) ns', text)
+        if cid and busy:
+            clients[cid[1]] = int(busy[1])
+        # xe counts cycles, next to a running total of the clock that they are a share of
+        cyc = re.search(r'drm-cycles-rcs:\s*(\d+)', text)
+        total = re.search(r'drm-total-cycles-rcs:\s*(\d+)', text)
+        if cid and cyc and total:
+            clients[cid[1]] = (int(cyc[1]), int(total[1]))
+    return clients
+
+
+def gpu_between(a, b, wall_ns):
+    ns, known = 0, False
+    for cid, end in b.items():
+        known = True
+        start = a.get(cid)
+        if isinstance(end, tuple):
+            start = start or (0, 0)
+            if end[1] > start[1]:
+                ns += (end[0] - start[0]) / (end[1] - start[1]) * wall_ns
+        else:
+            ns += end - (start or 0)
+    return ns if known else None
+
+
+class Shell:
+    def __init__(self, args):
+        self.args = args
+        self.home = Path(tempfile.mkdtemp(prefix='smooth-', dir=os.environ.get('SMOOTH_TMP')))
+        self.log = None
+        try:
+            self.make_home()
+            self.start()
+        except BaseException:
+            args.keep = True  # its log says why
+            self.stop()
+            raise
+
+    def make_home(self):
+        h = self.home
+        for d in ('.config/glib-2.0/settings', '.local/share/gnome-shell/extensions', '.cache', '.local/state', 'run'):
+            (h / d).mkdir(parents=True)
+        (h / 'run').chmod(0o700)
+        for d in REAL.glob('.config/lucent-*'):
+            shutil.copytree(d, h / '.config' / d.name, symlinks=False)
+        if (REAL / '.config/background').exists():
+            shutil.copy(REAL / '.config/background', h / '.config/background')
+        for d in ('icons', 'themes', 'applications'):
+            if (REAL / '.local/share' / d).exists():
+                (h / '.local/share' / d).symlink_to(REAL / '.local/share' / d)
+        if not self.args.no_build:
+            subprocess.run([ROOT / 'tools/lucent.py', 'build', '--dev'], check=True, stdout=subprocess.DEVNULL)
+        ext = h / '.local/share/gnome-shell/extensions'
+        ours = {p.name: p for p in (ROOT / 'build').iterdir()}
+        installed = {p.name: p for p in (REAL / '.local/share/gnome-shell/extensions').iterdir()}
+        bundled = {p.name: p for p in (ROOT.parent / 'desktop/extensions').iterdir()} if self.args.bundled else {}
+        for name, src in {**installed, **bundled, **ours}.items():
+            shutil.copytree(src, ext / name)
+        text = subprocess.run(['dconf', 'dump', '/'], capture_output=True, text=True, check=True).stdout.replace(f'{REAL}/', f'{h}/')
+        on = subprocess.run(['gsettings', 'get', 'org.gnome.shell', 'enabled-extensions'], capture_output=True, text=True).stdout
+        names = [n for n in re.findall(r"'([^']+)'", on) if n not in SKIP and n not in self.args.without] + [UUID.format('lucent-probe')]
+        text = re.sub(r'(?m)^(enabled-extensions|disabled-extensions|disable-user-extensions|welcome-dialog-last-shown-version)=.*\n', '', text)
+        text = text.replace('[org/gnome/shell]\n', f"[org/gnome/shell]\nenabled-extensions={names}\ndisable-user-extensions=false\n"
+                            "welcome-dialog-last-shown-version='999'\n", 1)
+        for item in self.args.set:
+            path, value = item.split('=', 1)
+            group, key = path.strip('/').rsplit('/', 1)
+            text = re.sub(rf'(?ms)(^\[{re.escape(group)}\]\n(?:(?!^\[).)*?)^{re.escape(key)}=[^\n]*\n', r'\1', text)
+            text = text.replace(f'[{group}]\n', f'[{group}]\n{key}={value}\n', 1) if f'[{group}]\n' in text else f'{text}\n[{group}]\n{key}={value}\n'
+        (h / '.config/glib-2.0/settings/keyfile').write_text(text)
+
+    def start(self):
+        h = self.home
+        env = {k: v for k, v in os.environ.items() if k not in ('WAYLAND_DISPLAY', 'DISPLAY', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_SESSION_ID')}
+        env.update(HOME=str(h), XDG_CONFIG_HOME=f'{h}/.config', XDG_DATA_HOME=f'{h}/.local/share', XDG_CACHE_HOME=f'{h}/.cache',
+                   XDG_STATE_HOME=f'{h}/.local/state', XDG_RUNTIME_DIR=f'{h}/run', GSETTINGS_BACKEND='keyfile', SMOOTH_HOME=str(h))
+        self.log = open(h / 'shell.log', 'w')
+        self.proc = subprocess.Popen(['dbus-run-session', '--', 'gnome-shell', '--headless', '--wayland', '--no-x11', '--virtual-monitor',
+                                      f'{self.args.size}@{self.args.hz}'], env=env, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
+        self.env = env
+        # the probe creates its folder when it starts
+        cache = h / '.cache/lucent-probe'
+        for _ in range(200):
+            if cache.is_dir():
+                break
+            if self.proc.poll() is not None:
+                raise SystemExit(f'the test shell ended: see {h}/shell.log')
+            time.sleep(0.1)
+        else:
+            raise SystemExit(f'the probe did not start:\n{self.extension_state(UUID.format("lucent-probe"))}\nsee {h}/shell.log')
+        time.sleep(3)
+        self.pid = next(int(p) for p in self.pids() if Path(f'/proc/{p}/comm').read_text().strip() == 'gnome-shell')
+        self.run({'op': 'js', 'code': """probe._sweep = async (x, y) => {
+            probe._dev ??= global.stage.context.get_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+            probe._dev.notify_absolute_motion(GLib.get_monotonic_time(), x, y); };
+            Main.overview.hide(); await sleep(500);"""})
+        if self.args.scale != 1:
+            address = next(m[1].decode() for p in self.pids() if (m := re.search(rb'DBUS_SESSION_BUS_ADDRESS=([^\0]+)', Path(f'/proc/{p}/environ').read_bytes())))
+            done = subprocess.run(['gdctl', 'set', '--logical-monitor', '--primary', '--scale', str(self.args.scale), '--monitor', 'Meta-0'],
+                                  env={**env, 'DBUS_SESSION_BUS_ADDRESS': address}, capture_output=True, text=True)
+            if done.returncode:
+                raise SystemExit(f'cannot set scale {self.args.scale}: {done.stderr}{done.stdout}')
+            time.sleep(1.5)
+        socket = next((p.name for p in (h / 'run').glob('wayland-*') if not p.name.endswith('.lock')), 'wayland-0')
+        # something to look through the glass at: a window of coloured stripes, filling the screen
+        win = h / 'window.js'
+        win.write_text("""import Gtk from 'gi://Gtk?version=4.0'; import GLib from 'gi://GLib';
+Gtk.init(); const w = new Gtk.Window({title: 'stripes', maximized: true}); const a = new Gtk.DrawingArea(); let n = 0;
+a.set_draw_func((_, c, W, H) => { for (let i = 0; i * 40 < H; i++) { const k = (i + n) % 6;
+  c.setSourceRGB((k % 3) / 2, (k % 2), ((k + 2) % 5) / 4); c.rectangle(0, i * 40, W, 24); c.fill(); } });
+w.set_child(a); w.present(); if (ARGV[0] === 'busy') GLib.timeout_add(0, 50, () => { n++; a.queue_draw(); return true; });
+new GLib.MainLoop(null, false).run();""")
+        for i in range(self.args.windows):
+            subprocess.Popen(['gjs', '-m', win] + (['busy'] if self.args.busy and i == 0 else []), env={**env, 'WAYLAND_DISPLAY': socket, 'GDK_BACKEND': 'wayland'},
+                             stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
+        time.sleep(2)
+        if self.args.cpus:  # only now: starting up there takes long
+            subprocess.run(['taskset', '-acp', self.args.cpus, str(self.pid)], check=True, stdout=subprocess.DEVNULL)
+
+    def pids(self):
+        mark = f'SMOOTH_HOME={self.home}'.encode()
+        for p in glob.glob('/proc/[0-9]*'):
+            try:
+                if mark in Path(p, 'environ').read_bytes().split(b'\0'):
+                    yield p[6:]
+            except OSError:
+                pass
+
+    def extension_state(self, uuid):
+        for p in self.pids():
+            address = re.search(rb'DBUS_SESSION_BUS_ADDRESS=([^\0]+)', Path(f'/proc/{p}/environ').read_bytes())
+            if address:
+                env = {**self.env, 'DBUS_SESSION_BUS_ADDRESS': address[1].decode()}
+                return subprocess.run(['gnome-extensions', 'info', uuid], env=env, capture_output=True, text=True, timeout=10).stdout
+        return ''
+
+    def run(self, *commands):
+        out = subprocess.run([ROOT / 'tools/probe', *map(json.dumps, commands)], env=self.env, capture_output=True, text=True)
+        if out.returncode:
+            raise SystemExit(f'{out.stderr}see {self.home}/shell.log')
+        answer = json.loads(out.stdout)
+        if answer['errors']:
+            print('\n'.join(answer['errors']), file=sys.stderr)
+        return answer['results']
+
+    def stop(self):
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            left = [p for p in self.pids()]
+            for p in left:
+                try:
+                    os.kill(int(p), sig)
+                except OSError:
+                    pass
+            if not left:
+                break
+            time.sleep(1)
+        if self.log:
+            self.log.close()
+        if not self.args.keep:
+            subprocess.run(['fusermount3', '-uq', self.home / 'run/doc'], capture_output=True)
+            shutil.rmtree(self.home, ignore_errors=True)
+
+
+def measure(shell, args):
+    clock, rows = GpuClock(), {}
+    budget = 1e6 / args.hz
+    for name in args.scenes:
+        code, back = SCENES[name]
+        shell.run({'op': 'js', 'code': code}, *([{'op': 'js', 'code': back}] if back else []))  # once to warm up
+        got = []
+        for _ in range(args.repeat):
+            time.sleep(0.15)
+            clock.take()
+            a, t = gpu_ns(shell.pid), time.monotonic_ns()
+            r = shell.run({'op': 'frames', 'do': 'start'}, {'op': 'js', 'code': code}, {'op': 'frames', 'do': 'stop'})
+            if isinstance(r.get('js'), str):
+                break
+            time.sleep(0.03)
+            ns, mhz = gpu_between(a, gpu_ns(shell.pid), time.monotonic_ns() - t), clock.take()
+            if back:
+                shell.run({'op': 'js', 'code': back})
+            begin, cpu = r['frames']['begin'], r['frames']['cpu']
+            if len(cpu) < 3:
+                continue
+            # a gap longer than 6 frames is a rest between two movements, not a late frame
+            gaps = [y - x for x, y in zip(begin, begin[1:]) if y - x < 6 * budget]
+            got.append({'stall': r['frames']['stall'] / 1e3, 'frames': len(cpu), 'gpu': ns and ns / 1e6 / len(cpu), 'mhz': mhz, 'cpu': cpu,
+                        'late': sum(g > 1.5 * budget for g in gaps) / max(1, len(gaps))})
+        if not got:
+            print(f'{name}: not available here', file=sys.stderr)
+            continue
+        cpu = sorted(c for g in got for c in g['cpu'] if c > 300) or [0]  # the rest: nothing was moving
+        med = lambda key: statistics.median(g[key] for g in got) if all(g[key] is not None for g in got) else None
+        row = {'frames': med('frames'), 'gpu_ms': med('gpu'), 'mhz': med('mhz'), 'cpu_ms': statistics.fmean(cpu) / 1e3, 'slow': sum(c > 8333 for c in cpu) / len(cpu),
+               'cpu95_ms': cpu[int(len(cpu) * 0.95)] / 1e3, 'late': med('late'), 'stall': med('stall')}
+        row['mcyc'] = statistics.median(g['gpu'] * g['mhz'] / 1e3 for g in got) if row['gpu_ms'] and row['mhz'] else None
+        rows[name] = row
+    clock.on = False
+    return rows
+
+
+def show(rows):
+    f = lambda v, n=1: '-' if v is None else f'{v:.{n}f}'
+    print(f'{"":16}{"frames":>7}{"gpu ms":>8}{"MHz":>6}{"Mcyc":>7}{"cpu ms":>8}{"cpu 95%":>9}{">8 ms":>7}{"freeze":>8}{"late":>6}')
+    for name, r in rows.items():
+        print(f'{name:16}{r["frames"]:>7.0f}{f(r["gpu_ms"], 2):>8}{f(r["mhz"], 0):>6}{f(r["mcyc"], 2):>7}{r["cpu_ms"]:>8.1f}{r["cpu95_ms"]:>9.1f}{r["slow"]:>7.0%}{r["stall"]:>8.0f}{r["late"]:>6.0%}')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('scenes', nargs='*', help=f'which: {" ".join(SCENES)} (default: all)')
+    ap.add_argument('--size', default='1920x1200')
+    ap.add_argument('--scale', type=float, default=1, help='display scale, as in Settings: 1.5 is 150 %%')
+    ap.add_argument('--hz', type=int, default=60)
+    ap.add_argument('--repeat', type=int, default=5)
+    ap.add_argument('--windows', type=int, default=3)
+    ap.add_argument('--cpus', metavar='LIST', help='keep the test shell on these CPUs, e.g. the slowest ones (lscpu -e), to imitate a power saving mode')
+    ap.add_argument('--busy', action='store_true', help='one window keeps redrawing behind the glass')
+    ap.add_argument('--without', action='append', default=[], metavar='UUID', help='leave an extension out')
+    ap.add_argument('--set', action='append', default=[], metavar='/dconf/path=VALUE', help='change a setting in the test shell only')
+    ap.add_argument('--bundled', action='store_true', help='use the copies in desktop/extensions, not the installed ones')
+    ap.add_argument('--shots', metavar='DIR', help='also save a picture of each surface')
+    ap.add_argument('--out', help='write the numbers to a file')
+    ap.add_argument('--no-build', action='store_true', help='use build/ as it is (for runs side by side)')
+    ap.add_argument('--keep', action='store_true', help='keep the throwaway home folder')
+    ap.add_argument('--compare', nargs=2, metavar=('BEFORE', 'AFTER'))
+    args = ap.parse_args()
+    if args.compare:
+        a, b = (json.loads(Path(p).read_text())['rows'] for p in args.compare)
+        for name in a:
+            if name in b:
+                key = 'mcyc' if a[name]['mcyc'] and b[name]['mcyc'] else 'cpu_ms'
+                x, y = a[name], b[name]
+                print(f'{name:16} {key} {x[key]:7.2f} -> {y[key]:7.2f} ({y[key] / x[key] - 1:+.0%})   cpu {x["cpu_ms"]:.1f} -> {y["cpu_ms"]:.1f} ms   freeze {x["stall"]:.0f} -> {y["stall"]:.0f} ms   late {x["late"]:.0%} -> {y["late"]:.0%}')
+        return
+    args.scenes = args.scenes or list(SCENES)
+    said = subprocess.run(['gdbus', 'call', '--system', '-d', 'net.hadess.PowerProfiles', '-o', '/net/hadess/PowerProfiles',
+                           '-m', 'org.freedesktop.DBus.Properties.Get', 'net.hadess.PowerProfiles', 'ActiveProfile'], capture_output=True, text=True).stdout
+    mode = (re.findall(r"'([^']+)'", said) or ['?'])[0]
+    db = REAL / '.config/dconf/user'
+    before = db.read_bytes() if db.exists() else None
+    shell = Shell(args)
+    try:
+        rows = measure(shell, args)
+        if args.shots:
+            shots(shell, Path(args.shots))
+    finally:
+        shell.stop()
+    print(f'{args.size} at {args.hz} Hz, scale {args.scale:g} (budget {1000 / args.hz:.1f} ms), power mode: {mode}')
+    show(rows)
+    if args.out:
+        Path(args.out).write_text(json.dumps({'mode': mode, 'size': args.size, 'scale': args.scale, 'hz': args.hz, 'rows': rows}, indent=1))
+    if before is not None and db.read_bytes() != before:
+        print('note: the desktop\'s own settings changed while this ran (by something else in use, or a leak: check)', file=sys.stderr)
+
+
+def shots(shell, out):
+    out.mkdir(parents=True, exist_ok=True)
+    hold = {
+        'dock': (DOCK + "d._animateIn(0, 0); const m = Main.layoutManager.primaryMonitor; await probe._sweep(m.x + m.width / 2, m.y + m.height - 40); await sleep(700);",
+                 DOCK + "await probe._sweep(300, 300); await sleep(500); d._animateOut(0, 0);"),
+        'quick': ("Main.panel.statusArea.quickSettings.menu.open(0); await sleep(700);", "Main.panel.statusArea.quickSettings.menu.close(0);"),
+        'date': ("Main.panel.statusArea.dateMenu.menu.open(0); await sleep(700);", "Main.panel.statusArea.dateMenu.menu.close(0);"),
+        'launcher': (EXT % UUID.format('lucent-launcher') + "x._panel.open(); await sleep(300); x._panel.devType('set'); await sleep(900);", EXT % UUID.format('lucent-launcher') + "x._panel.close();"),
+        'shelf': (EXT % UUID.format('lucent-shelf') + "x._layer.togglePeek(); await sleep(900);", EXT % UUID.format('lucent-shelf') + "x._layer.togglePeek();"),
+    }
+    for name, (code, back) in hold.items():
+        shell.run({'op': 'js', 'code': code}, {'op': 'shot', 'name': f'{name}.png'}, {'op': 'js', 'code': back}, {'op': 'wait', 'ms': 500})
+        shutil.copy(shell.home / f'.cache/lucent-probe/{name}.png', out / f'{name}.png')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* A dock whose own background is set to nothing leaves it to Blur my Shell's glass. When that is
+ * off (its switch, or by itself in Power Saver) the icons floated on the bare screen: this is the
+ * quiet ground they get instead, which costs nothing to draw. It needs no telling when: with its
+ * glass on, Blur my Shell's own rule for the dock (#dash.dark-dash ...) outranks this one.
+ * (Its dock style must be Light or Dark for that; Goldengate's is Dark.) */
+.lucent-dock-bare .dash-background {
+    background-color: @{rgba:surface,0.82};
+    border: 1px solid @{rgba:stroke,0.12};
+}
+
+/* With the glass there: no rim of Blur my Shell's either, as before. */
+.lucent-dock-bare #dash.dark-dash .dash-background,
+.lucent-dock-bare #dash.light-dash .dash-background {
+    border-color: transparent;
+}
