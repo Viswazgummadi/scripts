@@ -920,7 +920,7 @@ export const Stage = GObject.registerClass({
                 iconAt(id, BUTTON_ICONS[id], bx + 20, y + 20, 18, a * on);
             }
         }
-        const tiles = ids(m.v('quick.tiles'), m.tileIds.shown);
+        const tiles = ids(m.v('quick.tiles'), m.tileIds.shown).filter(id => m.hasTile(id));
         const top = y + 50, size = this.ease('quick.iconsize', m.v('quick.iconsize') ?? 18);
         const spans = tiles.map(id => ({id, span: SIZES[looks[id]?.size] ?? SIZES.medium}));
         const places = flow(spans, {x, y: top, width: W, height: 60, gap, cols: COLUMNS});

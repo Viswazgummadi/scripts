@@ -33,6 +33,9 @@ import {glassParams, ms} from './theme.js';
 
 const SUFFIX = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8);
 
+// What the app offers on its board: the tiles this computer has right now.
+const NOW_FILE = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-control', 'quick.json']);
+
 const WIDTH = 370; // the column, logical px (the mock-up's)
 const PAD = 10; // inside a block
 const GAP = 12; // between blocks (Lucent Shelf's)
@@ -206,6 +209,9 @@ export class QuickControl {
     }
 
     destroy() {
+        if (this._publishId)
+            GLib.source_remove(this._publishId);
+        this._publishId = 0;
         this._cancelPress();
         this._setEditing(false, false);
         const grid = this._grid;
@@ -409,10 +415,32 @@ export class QuickControl {
         if (key === this._presentKey)
             return;
         this._presentKey = key;
+        this._publishSoon();
         const m = merge(this._config.saved, present);
         if (m.changed)
             this._config.saveTiles({tiles: m.tiles, known: m.known});
         this._grid.queue_relayout();
+    }
+
+    // GNOME hides a tile whose hardware or service is missing. Several come and go together (at login,
+    // when the network restarts), so this waits until they have settled.
+    _publishSoon() {
+        if (this._publishId)
+            GLib.source_remove(this._publishId);
+        this._publishId = GLib.timeout_add(GLib.PRIORITY_LOW, 800, () => {
+            this._publishId = 0;
+            const text = JSON.stringify({tiles: this._present()});
+            if (text === this._published)
+                return GLib.SOURCE_REMOVE;
+            this._published = text;
+            try {
+                GLib.mkdir_with_parents(GLib.path_get_dirname(NOW_FILE), 0o755);
+                GLib.file_set_contents(NOW_FILE, new TextEncoder().encode(text));
+            } catch (e) {
+                console.warn(`[lucent-control] ${NOW_FILE}: ${e.message}`);
+            }
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _chosen() {
