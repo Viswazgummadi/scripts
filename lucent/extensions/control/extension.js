@@ -9,6 +9,7 @@
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {swapClasses} from './classes.js';
 import {Config} from './core/config.js';
 import {BannerControl} from './ui/banners.js';
 import {DateControl} from './ui/date.js';
@@ -21,6 +22,7 @@ import {interfaceSettings, isDark} from './ui/theme.js';
 const ROOT_CLASS = 'lucent-control';
 const SIDES = ['lc-dark', 'lc-light'];
 const DOTS_CLASS = 'lc-dots';
+const CLASSES = [ROOT_CLASS, ...SIDES, DOTS_CLASS];
 
 export default class LucentControlExtension extends Extension {
     enable() {
@@ -59,21 +61,17 @@ export default class LucentControlExtension extends Extension {
         this._hotspot = null;
         this._config?.destroy();
         this._config = null;
-        Main.uiGroup.remove_style_class_name(ROOT_CLASS);
-        Main.uiGroup.remove_style_class_name(DOTS_CLASS);
-        for (const c of SIDES)
-            Main.uiGroup.remove_style_class_name(c);
+        swapClasses(Main.uiGroup, CLASSES);
         this._iface = null;
         this._dark = null;
     }
 
     _applyTheme() {
-        Main.uiGroup.add_style_class_name(ROOT_CLASS);
-        const side = this._dark() ? 'lc-dark' : 'lc-light';
-        for (const c of SIDES)
-            Main.uiGroup[c === side ? 'add_style_class_name' : 'remove_style_class_name'](c);
+        const on = [ROOT_CLASS, this._dark() ? 'lc-dark' : 'lc-light'];
         // the stylesheet turns the count badges into dots only under this class
-        Main.uiGroup[this._config.v.dots !== false ? 'add_style_class_name' : 'remove_style_class_name'](DOTS_CLASS);
+        if (this._config.v.dots !== false)
+            on.push(DOTS_CLASS);
+        swapClasses(Main.uiGroup, CLASSES, on);
     }
 
     _restyle() {

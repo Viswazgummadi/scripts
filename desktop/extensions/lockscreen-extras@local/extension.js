@@ -6,10 +6,12 @@ import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extension
 
 import {EventCache} from './events.js';
 import {QuoteBook} from './quotes.js';
+import {SmoothLock} from './smooth.js';
 import {LockExtras} from './widget.js';
 
 export default class LockscreenExtras extends Extension {
     enable() {
+        this._smooth = new SmoothLock();
         this._quotes = new QuoteBook(this.path);
         this._events = new EventCache();
         this._widgets = new Set();
@@ -52,6 +54,8 @@ export default class LockscreenExtras extends Extension {
     }
 
     disable() {
+        this._smooth?.destroy();
+        this._smooth = null;
         this._injections?.clear();
         this._injections = null;
         for (const w of [...this._widgets ?? []])

@@ -10,6 +10,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {swapClasses} from './classes.js';
 import {SwitcherGlass} from './switchers.js';
 
 const SHADOW_CLASS = 'lucent-bar-shadow';
@@ -29,6 +30,11 @@ const SURFACES = {
     banner: ['message notification-banner', 'message-content'],
 };
 const SIDES = ['dark', 'light'];
+const GROUP_CLASSES = [
+    ...Object.keys(SURFACES).flatMap(surface => SIDES.map(side => `lucent-${surface}-${side}`)),
+    'lucent-overview', CLEAR_CLASS, APPS_CLASS,
+];
+const BAR_CLASSES = [SHADOW_CLASS, ...Object.values(SMOKE_CLASSES)];
 
 /**
  * Relative luminance of an sRGB colour (WCAG definition).
@@ -81,38 +87,33 @@ export default class LucentGlassExtension extends Extension {
     }
 
     _clear() {
-        for (const surface of Object.keys(SURFACES)) {
-            for (const side of SIDES)
-                Main.uiGroup.remove_style_class_name(`lucent-${surface}-${side}`);
-        }
-        Main.uiGroup.remove_style_class_name('lucent-overview');
-        Main.uiGroup.remove_style_class_name(CLEAR_CLASS);
-        Main.uiGroup.remove_style_class_name(APPS_CLASS);
-        Main.panel.remove_style_class_name(SHADOW_CLASS);
-        for (const name of Object.values(SMOKE_CLASSES))
-            Main.panel.remove_style_class_name(name);
+        swapClasses(Main.uiGroup, GROUP_CLASSES);
+        swapClasses(Main.panel, BAR_CLASSES);
     }
 
     _apply() {
         // Our own classes recolour some text; take them off before looking at the theme's.
         this._clear();
+        const group = [], bar = [];
         if (this._settings.get_boolean('popovers') && !St.Settings.get().high_contrast) {
             const sides = Object.fromEntries(Object.entries(SURFACES).map(
                 ([surface, chain]) => [surface, this._sideFor(chain)]));
             for (const [surface, side] of Object.entries(sides))
-                Main.uiGroup.add_style_class_name(`lucent-${surface}-${side}`);
+                group.push(`lucent-${surface}-${side}`);
             this._menusSide = sides.menus;
-            Main.uiGroup.add_style_class_name('lucent-overview');
+            group.push('lucent-overview');
             if (this._settings.get_boolean('clear-menus'))
-                Main.uiGroup.add_style_class_name(CLEAR_CLASS);
+                group.push(CLEAR_CLASS);
         }
         if (this._themed(['show-apps', 'show-apps-icon'], node => node.get_background_image() !== null))
-            Main.uiGroup.add_style_class_name(APPS_CLASS);
+            group.push(APPS_CLASS);
         if (this._settings.get_boolean('bar-text-shadow'))
-            Main.panel.add_style_class_name(SHADOW_CLASS);
+            bar.push(SHADOW_CLASS);
         const smoke = SMOKE_CLASSES[this._settings.get_string('bar-smoke')];
         if (smoke)
-            Main.panel.add_style_class_name(smoke);
+            bar.push(smoke);
+        swapClasses(Main.uiGroup, GROUP_CLASSES, group);
+        swapClasses(Main.panel, BAR_CLASSES, bar);
 
         // High contrast asks for plain, solid surfaces: no liquid glass then either.
         const liquid = this._settings.get_boolean('liquid-switchers') && !St.Settings.get().high_contrast;
