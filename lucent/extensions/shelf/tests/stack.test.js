@@ -13,16 +13,16 @@ const top = total => 52 + Math.floor((1016 - total) / 2);
 
 export const tests = {
     'few tasks: notes as tall as their content, centred in the room'() {
-        equal(stack(room, {notes: 300}), {notes: box(right, top(300), 300), player: null, downloads: null});
+        equal(stack(room, {notes: 300}), {calendar: null, notes: box(right, top(300), 300), player: null, downloads: null});
     },
 
     'notes turned off: no place for them, the player alone is centred'() {
         equal(stack(room, {notes: 0, player: 170}, {notesMin: 0}),
-            {notes: null, player: box(right, top(170), 170), downloads: null});
+            {calendar: null, notes: null, player: box(right, top(170), 170), downloads: null});
     },
 
     'notes turned off and nothing playing: nothing shown'() {
-        equal(stack(room, {notes: 0}, {notesMin: 0}), {notes: null, player: null, downloads: null});
+        equal(stack(room, {notes: 0}, {notesMin: 0}), {calendar: null, notes: null, player: null, downloads: null});
     },
 
     'empty notes keep their minimum'() {
@@ -74,6 +74,26 @@ export const tests = {
         equal(s.downloads.y, 52 + 1016 - 90);
     },
 
+    'the calendar comes first, above the notes and the player'() {
+        const s = stack(room, {calendar: 340, notes: 300, player: 170});
+        const t = top(340 + 300 + 170 + 2 * GAP);
+        equal([s.calendar, s.notes.y, s.player.y], [box(right, t, 340), t + 340 + GAP, t + 340 + 300 + 2 * GAP]);
+    },
+
+    'the calendar alone is centred'() {
+        equal(stack(room, {calendar: 340}, {notesMin: 0}),
+            {calendar: box(right, top(340), 340), notes: null, player: null, downloads: null});
+    },
+
+    'too short for everything: the calendar goes first'() {
+        const s = stack({...room, height: 500}, {calendar: 340, notes: 300, player: 170});
+        equal([s.calendar, s.player.height], [null, 170]);
+        // no notes: it just fits, with one gap between the two
+        const fits = {...room, height: 340 + GAP + 170};
+        equal(stack(fits, {calendar: 340, player: 170}, {notesMin: 0}).calendar.y, room.y);
+        equal(stack({...fits, height: fits.height - 1}, {calendar: 340, player: 170}, {notesMin: 0}).calendar, null);
+    },
+
     'the left edge mirrors the right'() {
         equal(stack(room, {notes: 300}, {edge: 'left'}).notes.x, room.x);
     },
@@ -107,6 +127,12 @@ export const tests = {
         equal([s.downloads.y, s.notes.y, s.player.y], [t, t + 90 + GAP, t + 90 + 300 + 2 * GAP]);
     },
 
+    'the calendar can be moved like any other block'() {
+        const s = stack(room, {calendar: 340, notes: 300, player: 170}, {order: ['player', 'notes', 'calendar']});
+        const t = top(340 + 300 + 170 + 2 * GAP);
+        equal([s.player.y, s.notes.y, s.calendar.y], [t, t + 170 + GAP, t + 170 + 300 + 2 * GAP]);
+    },
+
     'at the top or the bottom of the room'() {
         equal(stack(room, {notes: 300, player: 170}, {align: 'top'}).notes.y, 52);
         const s = stack(room, {notes: 300, player: 170}, {align: 'bottom'});
@@ -121,11 +147,11 @@ export const tests = {
     },
 
     'the arrangement: usual without settings, and whatever the file holds'() {
-        const usual = {order: ['notes', 'player', 'downloads'], width: 380, align: 'center', notesHeight: 100,
+        const usual = {order: ['calendar', 'notes', 'player', 'downloads'], width: 380, align: 'center', notesHeight: 100,
             playerSize: 'large', downloadRows: 3};
         equal(arrangement({}), usual);
         equal(arrangement({order: 'x', width: 'wide', align: 'constructor', notesHeight: null, playerSize: 1, downloadRows: NaN}), usual);
         const a = arrangement({order: ['player', 'x', 'player'], width: 9000, notesHeight: 3, downloadRows: 2.4});
-        equal([a.order, a.width, a.notesHeight, a.downloadRows], [['player', 'notes', 'downloads'], 560, 20, 2]);
+        equal([a.order, a.width, a.notesHeight, a.downloadRows], [['player', 'calendar', 'notes', 'downloads'], 560, 20, 2]);
     },
 };

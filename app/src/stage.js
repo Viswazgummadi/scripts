@@ -27,6 +27,9 @@ export function rounded(x, y, w, h, r) {
     return box;
 }
 const BAR = 32;
+// Sunday where the week starts then (GJS has no Intl week data; the real sidebar asks GNOME)
+const WEEK_START = /_(US|CA|MX|BR|IN|JP|KR|TW|HK|IL|ZA|PH)\b/.test(GLib.getenv('LC_TIME') || GLib.getenv('LANG') || '') ? 0 : 1;
+const CAL_H = 340; // the sidebar's calendar with nothing planned
 
 // Words at a place; returns their size. Without a snapshot they are only measured.
 export function drawText(widget, s, string, x, y, size, {weight = 500, colour = white(1), align = 0, mono = false, width = 0, middle = false, lines = 1} = {}) {
@@ -595,15 +598,21 @@ export const Stage = GObject.registerClass({
     // few notes, music playing and downloads running.
     _sidebarPack() {
         const m = this._m, gap = 12, room = {y: BAR + gap, h: this._desk.h - BAR - 2 * gap};
-        const saved = m.v('sidebar.order'), all = ['notes', 'player', 'downloads'];
+        const saved = m.v('sidebar.order'), all = ['calendar', 'notes', 'player', 'downloads'];
         const order = [...new Set([...(Array.isArray(saved) ? saved.filter(k => all.includes(k)) : []), ...all])];
         const rows = m.v('sidebar.rows') ?? 3;
         const heights = {
-            notes: Math.min(420, room.h * (m.v('sidebar.notesheight') ?? 100) / 100),
+            calendar: CAL_H,
+            notes: 0,
             player: {small: 110, medium: 155, large: 187}[m.v('sidebar.playersize')] ?? 187,
             downloads: 18 + rows * 35,
         };
-        const shown = order.filter(k => m.v(`sidebar.${k}`) !== false);
+        let shown = order.filter(k => m.v(`sidebar.${k}`) !== false);
+        // what the notes may take beside the others; too little of it, and the calendar goes first
+        const left = () => room.h - shown.reduce((n, k) => n + (k === 'notes' ? 0 : heights[k] + gap), shown.includes('notes') ? 0 : -gap);
+        if (left() < (shown.includes('notes') ? 110 : 0))
+            shown = shown.filter(k => k !== 'calendar');
+        heights.notes = Math.max(110, Math.min(420, room.h * (m.v('sidebar.notesheight') ?? 100) / 100, left()));
         const total = Math.max(0, shown.reduce((n, k) => n + heights[k] + gap, -gap)), spare = Math.max(0, room.h - total);
         let y = room.y + (({top: 0, bottom: spare})[m.v('sidebar.align')] ?? spare / 2);
         const top = y, places = {};
@@ -843,6 +852,23 @@ export const Stage = GObject.registerClass({
         };
     }
 
+    // The sidebar's calendar: this month, today filled.
+    _month(s, x, y, w, ink) {
+        const now = new Date(), first = new Date(now.getFullYear(), now.getMonth(), 1), lead = (first.getDay() - WEEK_START + 7) % 7;
+        const col = (w - 32) / 7;
+        this.text(s, first.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'}), x + 24, y + 18, 15, {weight: 700, colour: ink(1)});
+        for (let i = 0; i < 42; i++) {
+            const d = new Date(now.getFullYear(), now.getMonth(), 1 + i - lead), cx = x + 16 + col * (i % 7 + 0.5), cy = y + 70 + Math.floor(i / 7) * 36;
+            const today = d.toDateString() === now.toDateString();
+            if (today)
+                this._fill(s, cx - 17, cy - 17, 34, 34, 17, this._accent);
+            this.text(s, String(d.getDate()), cx, cy, 13, {middle: true, align: 0.5, weight: today ? 700 : 500,
+                colour: today ? white(1) : ink(d.getMonth() === now.getMonth() ? 0.94 : 0.34)});
+        }
+        this.text(s, 'Today', x + 24, y + CAL_H - 28, 13, {middle: true, weight: 700, colour: ink(0.95)});
+        this.text(s, 'Nothing planned', x + w - 24, y + CAL_H - 28, 12, {middle: true, align: 1, colour: ink(0.62)});
+    }
+
     _sidebar(s) {
         const a = this._open('sidebar');
         const m = this._m, D = this._desk, pad = 12, pack = this._sidebarPack();
@@ -853,6 +879,7 @@ export const Stage = GObject.registerClass({
         const away = (1 - a) * (W + pad * 2) * (side > 0.5 ? 1 : -1);
         const x = pad + (D.w - W - pad * 2) * side + away;
         const draw = {
+            calendar: y => this._month(s, x, y, W, ink),
             notes: (y, h) => {
                 this.text(s, 'Today', x + 20, y + 18, 15, {weight: 700, colour: ink(1)});
                 ['Send the slides', 'Buy milk', 'Call the bank at 18:00', 'Book the train', 'Water the plants', 'Reply to Asha'].forEach((t, i) =>

@@ -268,7 +268,9 @@ export class Model extends Emitter {
         choice('edge', S.shelf, 'edge', 'Side', [['left', 'Left'], ['right', 'Right']], {uuid: UUID.shelf, keywords: 'edge position'});
         choice('align', S.shelf, 'align', 'Sits at', [['top', 'Top'], ['center', 'Middle'], ['bottom', 'Bottom']], {uuid: UUID.shelf, usual: 'center', keywords: 'position place vertical'});
         range('width', S.shelf, 'width', 'Width', 300, 560, 10, px, {uuid: UUID.shelf, usual: 380, keywords: 'size wide narrow'});
-        data('order', S.shelf, 'order', 'Order of the widgets', ['notes', 'player', 'downloads'], {uuid: UUID.shelf});
+        data('order', S.shelf, 'order', 'Order of the widgets', ['calendar', 'notes', 'player', 'downloads'], {uuid: UUID.shelf});
+        toggle('calendar', S.shelf, 'calendar', 'Calendar', {uuid: UUID.shelf, board, usual: true, hint: 'Events come from Settings, Online Accounts', keywords: 'month events agenda widget date'});
+        choice('calapp', S.shelf, 'calendarApp', 'Calendar opens', [['google', 'Google'], ['notion', 'Notion'], ['system', 'System']], {uuid: UUID.shelf, when: 'sidebar.calendar', keywords: 'google notion calendar app'});
         toggle('notes', S.shelf, 'notes', 'Notes', {uuid: UUID.shelf, board, hint: 'Tasks and lists', keywords: 'todo tasks widget'});
         toggle('player', S.shelf, 'player', 'Player', {uuid: UUID.shelf, board, usual: true, keywords: 'music media widget'});
         toggle('downloads', S.shelf, 'downloads', 'Downloads', {uuid: UUID.shelf, board, usual: true, keywords: 'files browser widget'});
@@ -300,6 +302,7 @@ export class Model extends Emitter {
         toggle('gestures', S.control, 'gestures', 'Hold or right-click opens a tile’s page', {uuid: UUID.control, keywords: 'gesture settings'});
         range('hold', S.control, 'hold', 'Hold for', 200, 2000, 50, ms, {uuid: UUID.control, when: 'quick.gestures', keywords: 'long press'});
         toggle('hidemedia', S.control, 'hideMedia', 'Leave the player out of the clock menu', {uuid: UUID.control, hint: 'The sidebar has one', keywords: 'music media calendar'});
+        toggle('hidecal', S.control, 'hideCalendar', 'Leave the calendar out of the clock menu', {uuid: UUID.control, hint: 'The sidebar can show it instead', keywords: 'month date move'});
         choice('theme', S.control, 'theme', 'Style', THEMES, {uuid: UUID.control, keywords: 'dark light'});
         toggle('anim', S.control, 'animations', 'Animations', {uuid: UUID.control});
         group = 'Notifications';

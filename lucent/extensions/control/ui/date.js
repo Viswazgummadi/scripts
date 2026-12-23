@@ -34,6 +34,7 @@ const BLOCK_RADIUS = 28; // Lucent Shelf's
 const CARD_RADIUS = 20;
 const HEADER_RADIUS = 16;
 const STACK_SHOWN = 2; // cards drawn behind a collapsed group's front card (GNOME shows 3 in all)
+const LIST_ALONE = 420; // the list's height without the calendar block beside it
 const AGENDA_ROWS = 4;
 // The glass changing between the cards and the quiet card (ms): out = the list emptied, in = the
 // first card came. FADE: the quiet card's bell and words, and the Clear button.
@@ -152,6 +153,8 @@ export class DateControl {
 
     configChanged() {
         this._syncMedia();
+        // the calendar block: there or not (setting hideCalendar)
+        this._calendarColumn.visible = this._config.v.hideCalendar !== true;
         this.restyle();
     }
 
@@ -556,9 +559,9 @@ export class DateControl {
     // when the number changes.
     _capList() {
         const column = this._calendarColumn;
-        if (!column.has_allocation())
+        if (column.visible && !column.has_allocation())
             return;
-        const [, natural] = column.get_preferred_height(column.get_allocation_box().get_width());
+        const natural = column.visible ? column.get_preferred_height(column.get_allocation_box().get_width())[1] : LIST_ALONE;
         if (natural > 0 && (!this._list.natural_height_set || Math.abs(this._list.natural_height - natural) > 0.5))
             this._list.natural_height = natural;
     }
@@ -574,6 +577,7 @@ export class DateControl {
         }
         this._showStacked(new Set());
         this._list.natural_height_set = false;
+        this._calendarColumn.show();
         this._outer.deactivate();
         this._cards.deactivate();
         this._outer.destroy();

@@ -165,8 +165,12 @@ export default class LucentShelfPreferences extends ExtensionPreferences {
                 _('A task with a time notifies then, and at its heads-up: "@fri 10:00 ^30m"')),
         ]);
         group(general, _('Where'), null, [
+            switchRow('calendar', _('Calendar'),
+                _('A month, and what is on each day. Events come from Settings, Online Accounts.')),
+            comboRow('calendarApp', _('Calendar opens'), [['google', _('Google Calendar')], ['notion', _('Notion Calendar')],
+                ['system', _('System calendar app')]], _('With a click on the day under the month')),
             switchRow('notes', _('Notes'),
-                _('The Notes block at the top of the sidebar. Off leaves the player and the downloads.')),
+                _('The Notes block: tasks and lists. Off leaves the other blocks.')),
             comboRow('edge', _('Slides in from'), [['left', _('Left edge')], ['right', _('Right edge')]],
                 _('Push the pointer against that side of the screen, as for a hidden dock. Pick an edge your dock does not use.')),
         ]);

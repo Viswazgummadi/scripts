@@ -322,9 +322,10 @@ export function barBoard(app) {
 }
 
 // ---- the sidebar -------------------------------------------------------------------------------------
-export const WIDGETS = {notes: ['Notes', 'view-list-symbolic'], player: ['Player', 'audio-x-generic-symbolic'], downloads: ['Downloads', 'folder-download-symbolic']};
+export const WIDGETS = {calendar: ['Calendar', 'x-office-calendar-symbolic'], notes: ['Notes', 'view-list-symbolic'], player: ['Player', 'audio-x-generic-symbolic'], downloads: ['Downloads', 'folder-download-symbolic']};
 const CHIP = 48;
 const range = (from, to, step) => Array.from({length: Math.round((to - from) / step) + 1}, (_, i) => from + i * step);
+const CALENDAR_H = 150; // on the board; the calendar has one size
 const WIDGET_SIZES = {
     notes: range(20, 100, 5).map(value => ({value, label: value === 100 ? 'As long as they need' : `Up to ${value}% of the screen`, extent: 66 + value * 1.2})),
     player: [['small', 'Small', 66], ['medium', 'Medium', 92], ['large', 'Large', 124]].map(([value, label, extent]) => ({value, label, extent})),
@@ -349,7 +350,7 @@ export function sidebarBoard(app) {
             const snapTo = (id, v) => WIDGET_SIZES[id].reduce((a, b) => (Math.abs(b.value - v) < Math.abs(a.value - v) ? b : a)).value;
             return {
                 lists: {shown: order.filter(id => model.saved(`sidebar.${id}`)), tray: order.filter(id => !model.saved(`sidebar.${id}`))},
-                sizes: Object.fromEntries(Object.keys(WIDGETS).map(id => {
+                sizes: Object.fromEntries(Object.keys(SIZE_SETTING).map(id => {
                     const v = model.saved(SIZE_SETTING[id]);
                     return [id, typeof v === 'number' ? snapTo(id, v) : v];
                 })),
@@ -359,7 +360,7 @@ export function sidebarBoard(app) {
             const rects = {}, decor = [];
             let y = PAD;
             for (const id of lists.shown) {
-                const h = WIDGET_SIZES[id].find(c => c.value === sizes[id]).extent;
+                const h = WIDGET_SIZES[id]?.find(c => c.value === sizes[id]).extent ?? CALENDAR_H;
                 rects[id] = {x: PAD, y, w: width - 2 * PAD, h};
                 y += h + 10;
             }
@@ -375,7 +376,7 @@ export function sidebarBoard(app) {
             Object.assign(rects, tray.rects);
             return {rects, decor, height: Math.ceil(Math.max(tray.bottom, title + 16 + CHIP) + 4)};
         },
-        sizes: id => ({axis: 'y', choices: WIDGET_SIZES[id]}),
+        sizes: id => (WIDGET_SIZES[id] ? {axis: 'y', choices: WIDGET_SIZES[id]} : null),
         draw(face, s, w, h) {
             const tone = toneOf(face), tray = face.zone === 'tray', open = clamp((h - CHIP) / 16, 0, 1);
             frame(face, s, w, h, 18, tone, {fill: tray ? 0.03 : 0.09});
@@ -396,7 +397,7 @@ export function sidebarBoard(app) {
             const out = {'sidebar.order': [...lists.shown, ...lists.tray]}, now = plan.read().sizes;
             for (const id of Object.keys(WIDGETS)) {
                 out[`sidebar.${id}`] = lists.shown.includes(id);
-                if (now[id] !== sizes[id]) // one set by hand between two steps stays as it is
+                if (SIZE_SETTING[id] && now[id] !== sizes[id]) // one set by hand between two steps stays as it is
                     out[SIZE_SETTING[id]] = sizes[id];
             }
             return out;
@@ -414,6 +415,11 @@ const bar = (s, x, y, w, h, colour) => {
 };
 // Enough of each widget to know it by; it fills whatever height it is given.
 const WIDGET_ART = {
+    calendar(face, s, w, h, tone) {
+        const col = (w - 60) / 7;
+        for (let i = 0; i < 35; i++)
+            bar(s, 40 + col * (i % 7), 40 + Math.floor(i / 7) * 20, 9, 9, tone(i === 17 ? 0.85 : 0.24));
+    },
     notes(face, s, w, h, tone) {
         [0.62, 0.44, 0.7, 0.36, 0.56, 0.48, 0.66].forEach((len, i) => bar(s, 40, 38 + i * 21, (w - 60) * len, 7, tone(0.26)));
     },

@@ -59,5 +59,10 @@ First version, for GNOME Shell 51.
   the sidebar's width and place. **Lucent Tiles**: every item of the top bar on any side, in any order,
   app icons in or out of the tray. All of it arranged by dragging in the Goldengate app, which the
   pencil in Quick Settings opens.
+- **Lucent Shelf**: a Calendar block at the top of the sidebar: a month, a line under each day with
+  something on, and the picked day's events (from GNOME's calendars) and tasks. A click on the day opens it in Google
+  Calendar, or Notion Calendar or the system's app (`calendarApp`). A line under it adds an event on
+  that day (`3-4pm review`, `call Sam 6pm for 20m`, or no time for all day) to the account online. A switch turns it off;
+  Lucent Control's `hideCalendar` takes the calendar out of the clock menu instead.
 - **Lucent Launcher**: `@` plans and lists tasks with Lucent Shelf.
 - Design tokens with build-time contrast checks; release checks; development probe.

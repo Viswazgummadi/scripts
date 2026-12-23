@@ -23,6 +23,7 @@ import {EDGES} from '../core/config.js';
 import {msToNextDay} from '../core/dates.js';
 import {asItems, isList} from '../core/lists.js';
 import {TASK_SCOPES, arrive, retarget} from '../core/tasks.js';
+import {Calendar} from './calendar.js';
 import {Column} from './column.js';
 import {Downloads} from './downloads.js';
 import {Panel} from './panel.js';
@@ -65,6 +66,8 @@ export class Layer {
         this.column = new Column({layer: this, config});
         this.actor.add_child(this.column.actor);
         this._syncSize();
+        this.calendar = new Calendar({layer: this, config, iface});
+        this.column.add('calendar', this.calendar.block, width => this.calendar.naturalHeight(width));
         this.panel = new Panel({layer: this, config});
         this.column.add('notes', this.panel.block, width => this.notesOn ? this.panel.naturalHeight(width) : 0);
         this.player = new Player({layer: this, config});
@@ -103,6 +106,7 @@ export class Layer {
         this._storeId = this.store.connect(why => {
             if (why === 'lists' || why === 'loaded')
                 this.panel.syncLists(this.store);
+            this.calendar.refresh();
         });
         this.applyTheme();
         this._scheduleDay();
@@ -125,7 +129,7 @@ export class Layer {
     }
 
     // ---- geometry -------------------------------------------------------------------------------
-    // The Notes block can be turned off (config "notes": false): the player and the downloads stay.
+    // The Notes block can be turned off (config "notes": false): the other blocks stay.
     get notesOn() {
         return this.config.v.notes !== false;
     }
@@ -196,6 +200,7 @@ export class Layer {
         this._useEdge(this._configuredEdge());
         this.player.configChanged();
         this.downloads.configChanged();
+        this.calendar.configChanged();
         this.column.queueResize();
     }
 
@@ -227,6 +232,7 @@ export class Layer {
         this.store.roll(now);
         for (const section of this.panel.sections)
             section.contentChanged();
+        this.calendar.refresh();
     }
 
     // Show a task just added: scroll the panel to it.
@@ -253,6 +259,9 @@ export class Layer {
         // GNOME 51: the actor an event is for comes from the stage (event.get_source() is gone)
         const source = global.stage.get_event_actor?.(event) ?? event.get_source?.();
         if (this.popover.isOpen && this.popover.actor.contains(source))
+            return Clutter.EVENT_PROPAGATE;
+        // the calendar's line for a new event: writing goes on there
+        if (this.calendar.line.contains(source))
             return Clutter.EVENT_PROPAGATE;
         // a press off the notes ends the writing; on another block (the player) it then does
         // what it is for
@@ -496,6 +505,7 @@ export class Layer {
         this.shown = true;
         this.actor.show();
         this.downloads.active = true; // read the folder before the column is placed
+        this.calendar.active = true;
         if (!leaving) {
             this.panel.scrollToTop();
             this.column.place();
@@ -521,6 +531,7 @@ export class Layer {
                 this.column.teardownGlass();
                 this.player.active = false;
                 this.downloads.active = false;
+                this.calendar.active = false;
             }});
     }
 
@@ -651,6 +662,7 @@ export class Layer {
             rect: [a.x, a.y, a.width, a.height, a.translation_x, a.translation_y, a.opacity].map(Math.round),
             column: this.column.blocks.map(b => [b.actor.visible, b.actor.x, b.actor.y, b.actor.width, b.actor.height,
                 b.actor.opacity].map(v => typeof v === 'number' ? Math.round(v) : v)),
+            calendar: this.calendar.devState(),
             player: this.player.devState(),
             downloads: this.downloads.devState(),
             slide: [this.column.actor.translation_x, this.column.actor.opacity].map(Math.round),
@@ -688,6 +700,7 @@ export class Layer {
         St.Settings.get().disconnectObject(this);
         this._iface.disconnectObject(this);
         this.column.actor.remove_all_transitions();
+        this.calendar.destroy();
         this.panel.destroy();
         this.player.destroy();
         this.downloads.destroy();

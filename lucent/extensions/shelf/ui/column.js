@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The sidebar: the blocks (Notes, Player, Downloads) one under the other along a side of the
+// The sidebar: the blocks (Calendar, Notes, Player, Downloads) one under the other along a side of the
 // screen. This actor spans the screen and moves as one when the sidebar slides in or out; the
 // blocks inside it are placed by core/stack.js, each as tall as its content.
 //
@@ -18,7 +18,7 @@ const FADE_SHIFT = 24; // px a block comes in from (towards the edge)
 
 export class Column {
     // blocks: [{key, block (GlassBlock), height(width) -> natural height, 0 when nothing to show}],
-    // keys as in core/stack.js: notes, player, downloads.
+    // keys as in core/stack.js: calendar, notes, player, downloads.
     constructor({layer, config}) {
         this._layer = layer;
         this._config = config;

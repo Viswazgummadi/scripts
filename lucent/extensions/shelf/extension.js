@@ -144,7 +144,7 @@ export default class LucentShelfExtension extends Extension {
      * For automated tests (the development probe): drive the panel without a pointer.
      *
      * @param {object} command - {do: 'peek'} | {do: 'edge'} | {do: 'end'} | {do: 'type', text} |
-     *     {do: 'add', line} | {do: 'agenda'} | {do: 'tray'} (the notifications sent) | {do: 'state'}
+     *     {do: 'add', line} | {do: 'agenda'} | {do: 'calendar', turn, pick} | {do: 'tray'} (the notifications sent) | {do: 'state'}
      * @returns {object} the panel and what it shows
      */
     debug(command) {
@@ -155,6 +155,7 @@ export default class LucentShelfExtension extends Extension {
         case 'peek': layer.togglePeek(); break;
         case 'edge': layer.edgeTriggered(); break;
         case 'end': layer.endSession(); break;
+        case 'calendar': layer.calendar.dev(command); break;
         case 'add': return this._store.add(command.line ?? '');
         case 'agenda': return this._store.agenda().map(({plan, ...item}) => item);
         case 'tray': return this._reminders?.sent() ?? [];
