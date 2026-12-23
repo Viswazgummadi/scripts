@@ -205,6 +205,11 @@ PY
 
   step "Desktop: Flatpak apps -> desktop/flatpaks.txt"
   if have flatpak; then flatpak list --app --columns=application | sort > "$D/flatpaks.txt"; ok "$(wc -l < "$D/flatpaks.txt") apps"; fi
+  # only the overrides already kept here: others may be personal
+  overrides=$HOME/.local/share/flatpak/overrides
+  for f in "$D"/flatpak-overrides/*; do
+    [ -f "$overrides/$(basename "$f")" ] && { cp "$overrides/$(basename "$f")" "$f"; ok "override: $(basename "$f")"; }
+  done
 else
   warn "no GNOME Shell / dconf here: desktop not captured"
 fi
