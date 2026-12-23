@@ -12,6 +12,10 @@ First version, for GNOME Shell 51.
   wake; preferences window. (The activity tile and its player card moved into Lucent Shelf' sidebar.)
 - **Lucent Dock**: magnification for Dash to Dock, drawn by clones inside the dock, on its
   glass, so icons and glass grow, settle and slide as one object; size, reach and settle time. The icon size follows the monitor.
+- **Smooth on a laptop**: menus, the launcher, the dock and the Shelf take less work per frame, with the
+  same look: the glass behind a menu stays put while the menu zooms open, results keep their rows,
+  and starting a helper program no longer stops the desktop for a moment. With Blur my Shell's dock
+  glass off, or paused in Power Saver, the dock gets a plain ground. `tools/smooth` measures it all.
 - **Every monitor**: the launcher and the dock's icons keep their share of the screen on any
   resolution, scale or shape (`shared/fit.js`); nothing changes on a 2560 x 1440 desktop.
 - **Lucent Dissolve**: mist, pixels and soft-fade window-close animations; follows reduced motion.
