@@ -8,6 +8,7 @@
 //   │ ────────────────────────────────────── │
 //   │ Today                  Nothing planned │  click it: the day opens in Google Calendar
 //   │ ▎Stand-up                        09:30 │  the day's events, then the Shelf's tasks for it
+//   │ +  Add event: 3-4pm review            │  a line for a new event (ui/eventline.js)
 //   ╰────────────────────────────────────────╯
 //
 // Events come from the calendars GNOME knows (Settings, Online Accounts; the Calendar app), read
@@ -21,6 +22,7 @@ import {addDays, dayKey, startOfDay} from '../core/dates.js';
 import {calendarPlace, webAppCommand} from '../core/links.js';
 import {WEEKS, dayTitle, eventTime, monthGrid, monthTitle, shiftMonth, weekLetters} from '../core/month.js';
 import {GlassBlock} from './block.js';
+import {EventLine} from './eventline.js';
 import {icon} from './theme.js';
 
 export const RADIUS = 28;
@@ -50,6 +52,14 @@ export class Calendar {
         this._buildDays();
         this._box.add_child(new St.Widget({style_class: 'ln-cal-divider', x_expand: true}));
         this._buildAgenda();
+        this.line = new EventLine({
+            day: () => this._picked,
+            h12: () => this._iface.get_string('clock-format') === '12h',
+            online: () => this._config.v.calendarApp !== 'system',
+            write: () => this._layer.beginSession(null),
+            resized: () => this._layer.column.queueResize(),
+        });
+        this._box.add_child(this.line.actor);
         this._box.connect('scroll-event', (a, event) => this._onScroll(event));
 
         this.block = new GlassBlock({content: this._box, radius: RADIUS, styleClass: 'ln-cal-block', config,
@@ -239,6 +249,7 @@ export class Calendar {
                 day.button[on ? 'add_style_class_name' : 'remove_style_class_name'](name);
         });
         this._syncAgenda(this._itemsOn(this._picked, tasks));
+        this.line.sync();
     }
 
     _syncAgenda(items) {
@@ -300,22 +311,25 @@ export class Calendar {
 
     devState() {
         return {on: this.on, active: this._active, source: Boolean(this._source), calendars: this._source?.hasCalendars ?? false,
-            month: this._title.label, day: this._dayName.text, detail: this._detail.text,
+            line: this.line.state, month: this._title.label, day: this._dayName.text, detail: this._detail.text,
             rows: this._rows.get_children().map(r => r.get_children().slice(1).map(l => l.text).join(' | ')),
             marked: this._days.filter(d => d.mark.opacity).map(d => dayKey(d.date))};
     }
 
-    // For the development probe: {turn: n} | {pick: 'YYYY-MM-DD' on the page}
-    dev({turn, pick}) {
+    // For the development probe: {turn: n} | {pick: 'YYYY-MM-DD' on the page} | {add: 'an event'}
+    dev({turn, pick, add}) {
         if (turn)
             this._turn(turn);
         const day = pick && this._days.find(d => dayKey(d.date) === pick);
         if (day)
             this._pick(day.date);
+        if (add)
+            this.line.dev(add);
     }
 
     destroy() {
         this._active = false;
+        this.line.destroy();
         this._dropSource();
         this._iface.disconnectObject(this);
         this.block.destroy();

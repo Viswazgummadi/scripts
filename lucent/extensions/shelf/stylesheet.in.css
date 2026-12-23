@@ -117,6 +117,11 @@
 .ln-cal-bar { width: 3px; min-height: 18px; border-radius: 2px; }
 .ln-cal-name { font-size: 13px; font-weight: 500; }
 
+/* the line for a new event: the add line's parts, narrower */
+.ln-cal-add { padding: 6px 0 4px 0; }
+.ln-cal-add .ln-add-at { width: 16px; }
+.ln-cal-add .ln-add-hint { padding: 5px 8px 0 34px; }
+
 /* ---- the player block (ui/player.js) ----------------------------------------------------------- */
 .ln-player-bg { background-size: cover; }
 /* One UI's media card at the Shelf's width: 16 / 24 / 14 inside; rows: output 26, line 22,
@@ -163,9 +168,9 @@
 .ln-@side .ln-shadow { -shadow-color: @{rgba:shadow,0.24}; -shadow-y: 6px; -shadow-blur: 20px; }
 
 .ln-@side .ln-add-line { background-color: @{rgba:fill,0.06}; }
-.ln-@side .ln-add:focus .ln-add-line { background-color: @{rgba:fill,0.1}; }
+.ln-@side .ln-add:focus .ln-add-line, .ln-@side .ln-cal-add:focus .ln-add-line { background-color: @{rgba:fill,0.1}; }
 .ln-@side .ln-add-at { color: @{rgba:fill,0.4}; }
-.ln-@side .ln-add:focus .ln-add-at { color: -st-accent-color; }
+.ln-@side .ln-add:focus .ln-add-at, .ln-@side .ln-cal-add:focus .ln-add-at { color: -st-accent-color; }
 .ln-@side .ln-empty { color: @{rgba:fill,0.45}; }
 .ln-@side .ln-add-entry,
 .ln-@side .ln-add-entry:focus,

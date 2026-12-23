@@ -258,6 +258,9 @@ export class Layer {
         const source = global.stage.get_event_actor?.(event) ?? event.get_source?.();
         if (this.popover.isOpen && this.popover.actor.contains(source))
             return Clutter.EVENT_PROPAGATE;
+        // the calendar's line for a new event: writing goes on there
+        if (this.calendar.line.contains(source))
+            return Clutter.EVENT_PROPAGATE;
         // a press off the notes ends the writing; on another block (the player) it then does
         // what it is for
         if (this._grab && !this.panel.actor.contains(source)) {
