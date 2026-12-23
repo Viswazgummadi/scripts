@@ -12,7 +12,7 @@ import {STATE, isMine} from './shell.js';
 import {allowed, caps, normal} from './keys.js';
 import {PARTS, UUID, partOf} from './model.js';
 import {chooseIcon} from './iconpicker.js';
-import {changeLook, isButton, itemName, lookOf, quickBoard, sidebarBoard} from './plans.js';
+import {barBoard, changeLook, isButton, itemName, lookOf, quickBoard, sidebarBoard} from './plans.js';
 import {box, button, label, picker, settingRows} from './rows.js';
 import {iconFor} from './stage.js';
 import {CONFIG} from './stores.js';
@@ -134,6 +134,8 @@ function settingsPage(app, part) {
     }));
     if (part.id === 'quick' && extensions.installed(UUID.control))
         page.append(quickArranger(app));
+    if (part.id === 'bar' && extensions.installed(UUID.tiles))
+        page.append(barArranger(app));
     if (part.id === 'sidebar' && extensions.installed(UUID.shelf))
         page.append(sidebarArranger(app));
     page.append(settingRows(model, settings.filter(s => !s.board && s.kind !== 'data')));
@@ -142,7 +144,7 @@ function settingsPage(app, part) {
         launcher: ['Web shortcuts, quick keys and projects', GLib.build_filenamev([CONFIG, 'lucent-launcher', 'config.json'])],
         lock: ['The quotes', GLib.build_filenamev([CONFIG, 'lockscreen-extras', 'quotes.json'])],
         terminal: ['Everything else in kitty.conf', GLib.build_filenamev([CONFIG, 'kitty', 'kitty.conf'])],
-        bar: ['Where each tile sits', GLib.build_filenamev([CONFIG, 'lucent-tiles', 'layout.json'])],
+        bar: ['Everything else about the bar’s tiles', GLib.build_filenamev([CONFIG, 'lucent-tiles', 'layout.json'])],
     }[part.id];
     if (part.id === 'lock' && app.extensions.installed(UUID.unlock))
         page.append(countPassword(app));
@@ -211,6 +213,10 @@ function quickArranger(app) {
     pop.connect('closed', () => board.choose(null));
     holder.connect('unrealize', () => pop.popdown());
     return holder;
+}
+
+function barArranger(app) {
+    return box(true, 0, [label('Drag anything to where you want it on the bar.', 'hint', {margin_bottom: 10}), barBoard(app)], {margin_bottom: 6});
 }
 
 function sidebarArranger(app) {

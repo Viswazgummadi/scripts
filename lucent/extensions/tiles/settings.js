@@ -17,6 +17,8 @@ export const DEFAULTS = {
         'Each tile goes either next to another panel item: {"after": "clock"} / {"before": "clock"}',
         '  (items: clock, quickSettings, activities, keyboard, a11y, or another tile: system),',
         '  or into a panel box: {"box": "left" | "center" | "right", "index": 0} (negative index = from the end).',
+        'bar: every item of the bar by side, in order: {"left": [...], "center": [...], "right": [...], "tray": [... behind the arrow]}',
+        '  (arrange them in the Goldengate app). It wins over "tiles" and over the drawer\'s lists; null: those count.',
         'drawer: which panel items hide behind the tray arrow ("include", * wildcards; role names such as',
         '  "appindicator-*" for tray icons, "clipboardIndicator"), which stay on the bar ("pinned"),',
         '  and after how many idle seconds it closes by itself ("autoCloseSec", 0 = never).',
@@ -30,6 +32,7 @@ export const DEFAULTS = {
         system: {box: 'right', index: 0},
         drawer: {before: 'quickSettings'},
     },
+    bar: null,
     drawer: {
         include: ['appindicator-*', 'clipboardIndicator'],
         pinned: [],

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The two boards (board.js): Quick Settings' tiles and buttons, and the sidebar's widgets.
-import {COLUMNS, SHAPES, SIZES, flow} from './arrange.js';
+import {COLUMNS, SHAPES, SIDES, SIZES, ZONES, arrangeBar, flow} from './arrange.js';
 import {Board} from './board.js';
-import {TILE_ICONS, drawIcon, drawText, iconFor, rect, rgba, rounded, tileName} from './stage.js';
+import {BUTTON_ICONS, TILE_ICONS, drawIcon, drawText, iconFor, rect, rgba, rounded, tileName} from './stage.js';
 import {clamp} from './util.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -10,8 +10,8 @@ const strings = v => (Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 
 const object = v => (typeof v === 'object' && v !== null && !Array.isArray(v) ? v : {});
 
 export const BUTTONS = {
-    screenshot: ['Screenshot', 'screenshooter-symbolic'], settings: ['Settings', 'org.gnome.Settings-symbolic'],
-    lock: ['Lock', 'system-lock-screen-symbolic'], power: ['Power', 'system-shutdown-symbolic'],
+    edit: ['Edit', BUTTON_ICONS.edit], screenshot: ['Screenshot', BUTTON_ICONS.screenshot], settings: ['Settings', BUTTON_ICONS.settings],
+    lock: ['Lock', BUTTON_ICONS.lock], power: ['Power', BUTTON_ICONS.power],
 };
 export const isButton = id => Object.hasOwn(BUTTONS, id);
 export const itemName = id => (isButton(id) ? `${BUTTONS[id][0]} button` : tileName(id));
@@ -21,10 +21,12 @@ export function quickState(model) {
     const look = object(model.saved('quick.look')), known = strings(model.saved('quick.known'));
     const saved = model.saved('quick.tiles'); // not a list: Lucent Control shows the usual ones
     const tiles = strings(Array.isArray(saved) ? saved : model.tileIds.shown).filter(t => !isButton(t)), chosen = model.saved('quick.buttons');
-    const buttons = strings(Array.isArray(chosen) ? chosen : Object.keys(BUTTONS)).filter(isButton);
+    const buttons = strings(Array.isArray(chosen) ? chosen : ['screenshot', 'settings', 'lock', 'power']).filter(isButton);
+    const first = model.saved('quick.buttonsleft');
+    const left = strings(Array.isArray(first) ? first : ['edit']).filter(b => isButton(b) && !buttons.includes(b));
     const all = [...new Set([...model.tileIds.known, ...known, ...tiles])];
     const sizes = Object.fromEntries(all.map(id => [id, Object.hasOwn(SIZES, look[id]?.size) ? look[id].size : 'medium']));
-    return {tiles, buttons, all, look, sizes};
+    return {tiles, left, buttons, all, look, sizes};
 }
 
 // What one looks like: its own shape and icon, else the usual ones.
@@ -80,7 +82,7 @@ function marks(face, s, w, h, tone) {
         s.append_color(tone(strong), rect(x, y, gw, gh));
         s.pop();
     }
-    if (over)
+    if (over && board.canGo(face))
         badge(s, tone, true);
 }
 
@@ -108,22 +110,26 @@ export function quickBoard(app) {
     let trayOrder = []; // the tray's own order lasts as long as the window
     const tileWidth = (span, width) => (width - 2 * PAD + GAP) * span / COLUMNS - GAP;
     const plan = {
-        zones: ['buttons', 'tiles', 'tray'], tray: 'tray',
+        zones: ['left', 'buttons', 'tiles', 'tray'], tray: 'tray',
         writable: () => model.stores.control.writable(),
         name: itemName,
-        accepts: (id, zone) => zone === 'tray' || zone === (isButton(id) ? 'buttons' : 'tiles'),
+        accepts: (id, zone) => zone === 'tray' || (isButton(id) ? zone === 'left' || zone === 'buttons' : zone === 'tiles'),
         read() {
             const q = quickState(model);
-            const hidden = [...q.all.filter(id => !q.tiles.includes(id)), ...Object.keys(BUTTONS).filter(id => !q.buttons.includes(id))];
+            const hidden = [...q.all.filter(id => !q.tiles.includes(id)), ...Object.keys(BUTTONS).filter(id => !q.buttons.includes(id) && !q.left.includes(id))];
             const at = id => trayOrder.indexOf(id) >>> 0; // not in it: last
             const tray = hidden.map((id, i) => [id, i]).sort(([a, i], [b, j]) => at(a) - at(b) || i - j).map(([id]) => id);
-            return {lists: {buttons: q.buttons, tiles: q.tiles, tray}, sizes: q.sizes};
+            return {lists: {left: q.left, buttons: q.buttons, tiles: q.tiles, tray}, sizes: q.sizes};
         },
         layout({lists, sizes}, width) {
             const inner = width - 2 * PAD, rects = {}, decor = [];
             const head = ROUND + 2 * PAD;
             decor.push({x: 0, y: 0, w: width, h: head, r: 24});
-            decor.push({text: 'Buttons', x: PAD + 8, y: head / 2});
+            lists.left.forEach((id, i) => {
+                rects[id] = {x: PAD + i * (ROUND + GAP), y: PAD, w: ROUND, h: ROUND};
+            });
+            if (!lists.left.length && !lists.buttons.length)
+                decor.push({text: 'No buttons', x: PAD + 8, y: head / 2});
             lists.buttons.forEach((id, i) => {
                 rects[id] = {x: width - PAD - (lists.buttons.length - i) * (ROUND + GAP) + GAP, y: PAD, w: ROUND, h: ROUND};
             });
@@ -177,7 +183,7 @@ export function quickBoard(app) {
             }
             // saved as the eye reads them, so the list means what is on screen
             const {order} = flow(lists.tiles.map(id => ({id, span: SIZES[sizes[id]]})), {width: 342, height: TILE});
-            return {'quick.tiles': order, 'quick.known': q.all, 'quick.buttons': lists.buttons, 'quick.look': look};
+            return {'quick.tiles': order, 'quick.known': q.all, 'quick.buttonsleft': lists.left, 'quick.buttons': lists.buttons, 'quick.look': look};
         },
         preview: state => model.preview(state && plan.values(state)),
         commit(label, state) {
@@ -186,6 +192,109 @@ export function quickBoard(app) {
         },
     };
     return follow(new Board(plan, 'Your tiles and buttons'), model.stores.control);
+}
+
+// ---- the top bar --------------------------------------------------------------------------------------
+const CORE = {clock: ['Clock', 'preferences-system-time-symbolic'], system: ['CPU and memory', 'utilities-system-monitor-symbolic'],
+    drawer: ['Tray arrow', 'pan-start-symbolic'], quickSettings: ['Quick Settings', 'emblem-system-symbolic']};
+const KNOWN_ITEMS = {LogoMenu: ['Logo menu', 'start-here-symbolic'], clipboardIndicator: ['Clipboard', 'edit-paste-symbolic'],
+    activities: ['Activities', 'view-grid-symbolic'], keyboard: ['Keyboard layout', 'input-keyboard-symbolic'], a11y: ['Accessibility', 'preferences-desktop-accessibility-symbolic']};
+const nice = text => text.replace(/^tray:/, '').replace(/[-_.]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim().replace(/^./, c => c.toUpperCase());
+
+// live: with a drag that is going on.
+// {lists: {zone: [key]}, items: {key: {name, icon}}, rest: {zone: [chosen, but not here now]}}
+export function barState(model, live = false) {
+    const now = {left: [], center: [], right: [], tray: []}, items = {};
+    for (const zone of ZONES) {
+        const said = model.barNow.get(zone);
+        for (const it of Array.isArray(said) ? said : []) {
+            if (typeof it?.key !== 'string' || items[it.key])
+                continue;
+            const [name, icon] = CORE[it.key] ?? KNOWN_ITEMS[it.key] ?? (/space.?bar/i.test(it.key) ? ['Workspaces', 'view-paged-symbolic'] : [null, null]);
+            items[it.key] = {name: name ?? nice(it.name || it.key), icon: icon ?? it.icon ?? 'application-x-addon-symbolic', own: icon ? null : it.icon};
+            now[zone].push(it.key);
+        }
+    }
+    // before the bar has said anything: what is on every bar
+    for (const [key, zone] of [['clock', 'center'], ['system', 'right'], ['drawer', 'right'], ['quickSettings', 'right']]) {
+        if (!items[key]) {
+            items[key] = {name: CORE[key][0], icon: CORE[key][1]};
+            now[zone].push(key);
+        }
+    }
+    const saved = object(live ? model.v('bar.items') : model.saved('bar.items')), seen = new Set(), want = {}, rest = {};
+    for (const zone of ZONES) {
+        want[zone] = strings(saved[zone]).filter(k => !seen.has(k) && seen.add(k) && !(zone === 'tray' && CORE[k]));
+        rest[zone] = want[zone].filter(k => !items[k]);
+    }
+    return {lists: arrangeBar(now, want), items, rest};
+}
+
+export function barBoard(app) {
+    const {model} = app, widths = new Map();
+    let state = barState(model);
+    const item = id => state.items[id] ?? {name: nice(id), icon: 'application-x-addon-symbolic'};
+    const chip = id => {
+        const {name} = item(id);
+        if (!widths.has(name))
+            widths.set(name, Math.min(190, drawText(app.window, null, name, 0, 0, 13, {weight: 600})[0] + 54));
+        return widths.get(name);
+    };
+    const titles = {left: 'Left', center: 'Middle', right: 'Right', tray: 'In the tray, behind the arrow'};
+    const plan = {
+        zones: ZONES, tray: 'tray', home: 'right', away: 'in the tray', still: true,
+        writable: () => model.stores.tiles.writable(),
+        name: id => item(id).name,
+        accepts: (id, zone) => zone !== 'tray' || !CORE[id],
+        read() {
+            state = barState(model);
+            return {lists: state.lists, sizes: {}};
+        },
+        layout({lists}, width) {
+            const rects = {}, decor = [], H = 38, gap = 8;
+            let y = 0;
+            for (const zone of ZONES) {
+                decor.push({text: titles[zone], x: PAD, y: y + 9});
+                y += 22;
+                // chips one after the other, on a new line when the line is full
+                let x = PAD, line = y + PAD;
+                for (const id of lists[zone]) {
+                    const w = Math.min(chip(id), width - 2 * PAD);
+                    if (x > PAD && x + w > width - PAD) {
+                        x = PAD;
+                        line += H + gap;
+                    }
+                    rects[id] = {x, y: line, w, h: H};
+                    x += w + gap;
+                }
+                const end = line + H + PAD;
+                decor.push({x: 0, y, w: width, h: end - y, r: 22, tone: zone === 'tray' ? 0.035 : 0.06});
+                if (!lists[zone].length)
+                    decor.push({text: zone === 'tray' ? 'Icons of apps, like Spotify, wait here' : 'Nothing here. Drag something in.', x: PAD + 8, y: (y + end) / 2, w: width - 2 * PAD - 16});
+                y = end + 14;
+            }
+            return {rects, decor, height: Math.ceil(y - 10)};
+        },
+        sizes: () => null,
+        draw(face, s, w, h) {
+            const tone = toneOf(face), {name, icon, own} = item(face.id);
+            frame(face, s, w, h, 14, tone, {fill: 0.1});
+            drawIcon(s, iconFor(face, own ?? null, icon, 16), 14, h / 2 - 8, 16, tone(1));
+            drawText(face, s, name, 38, h / 2, 13, {weight: 600, middle: true, width: Math.max(1, w - 48), colour: tone(1)});
+            marks(face, s, w, h, tone);
+        },
+        values: ({lists}) => ({'bar.items': Object.fromEntries(ZONES.map(z => [z, [...lists[z], ...state.rest[z].filter(k => !lists[z].includes(k))]]))}),
+        preview(next) {
+            const held = board?.held, zone = held && ZONES.find(z => next?.lists[z].includes(held));
+            if (zone)
+                app.stage.barSide = SIDES.includes(zone) ? zone : 'right'; // the picture looks where it goes
+            model.preview(next && plan.values(next));
+        },
+        commit: (label, next) => keep(app, label, plan.values(next)),
+    };
+    let board = null;
+    board = new Board(plan, 'What is on the top bar');
+    return follow(board, model);
 }
 
 // ---- the sidebar -------------------------------------------------------------------------------------

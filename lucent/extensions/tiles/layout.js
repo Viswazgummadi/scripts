@@ -2,11 +2,13 @@
 // Where the tiles live and how they look, from ~/.config/lucent-tiles/layout.json (defaults in settings.js)
 // (created on first run, re-read whenever you save it: moved tiles shrink away and grow back
 // in at their new spot).
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {SIDES, arrange, keyOf, wanted} from './bar.js';
 import {timing} from './tile.js';
 import {DEFAULTS, DIR, FILE} from './settings.js';
 
@@ -22,9 +24,15 @@ function boxFor(name) {
         Main.panel._rightBox;
 }
 
+// What the app shows on its board: what is on the bar right now, by side.
+const NOW_FILE = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-tiles', 'bar.json']);
+const SLIDE_MS = 320;
+
 export class Layout {
     constructor(tiles) {
         this._tiles = tiles; // {system, drawer}
+        this._before = SIDES.map(s => boxFor(s).get_children()); // to put back when turned off
+        this._now = null;
         this._dir = DIR;
         this.file = FILE;
         this._clock = Main.panel.statusArea.dateMenu;
@@ -36,6 +44,12 @@ export class Layout {
             Main.panel.addToStatusArea(ROLE[name], tile, 0, 'right');
             this._placeTile(name, tile);
         }
+        this._arrange(false);
+        this._tiles.drawer.onPoll = () => this._publish();
+        // another item came (an app started, an extension was turned on), or GNOME put its own back
+        for (const s of SIDES)
+            boxFor(s).connectObject('child-added', () => this._arrangeSoon(), this);
+        Main.sessionMode.connectObject('updated', () => this._arrangeSoon(), this);
 
         this._monitor = Gio.File.new_for_path(this.file).monitor_file(Gio.FileMonitorFlags.NONE, null);
         this._monitor.connect('changed', (m, f, o, type) => {
@@ -152,15 +166,128 @@ export class Layout {
     }
 
     get drawerConfig() {
-        return this._cfg.drawer;
+        return {...this._cfg.drawer, bar: this._cfg.bar};
+    }
+
+    // ---- the whole bar ----
+    // {zone: [[key, indicator]]}, as it is
+    _items() {
+        const out = {left: [], center: [], right: [], tray: []};
+        const byActor = new Map(Object.entries(Main.panel.statusArea).filter(([, ind]) => ind?.container)
+            .map(([role, ind]) => [ind.container, [keyOf(role, ind._indicator?.id), ind]]));
+        for (const s of SIDES)
+            out[s] = boxFor(s).get_children().map(c => byActor.get(c)).filter(Boolean);
+        out.tray = this._tiles.drawer.held.map(([role, ind]) => [keyOf(role, ind._indicator?.id), ind]);
+        return out;
+    }
+
+    _arrangeSoon() {
+        if (this._placing || this._arrangeId)
+            return;
+        this._arrangeId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._arrangeId = 0;
+            // another extension may insist on a place of its own: do not wrestle with it for ever
+            const now = GLib.get_monotonic_time() / 1e6;
+            this._tries = (this._tries ?? []).filter(t => now - t < 5);
+            if (this._tries.length < 6) {
+                this._tries.push(now);
+                this._arrange(false);
+            }
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // Put every item where the settings say. Those that move slide there from where they were.
+    _arrange(animate) {
+        const want = wanted(this._cfg.bar);
+        if (!want)
+            return;
+        this._placing = true;
+        try {
+            this._tiles.drawer.applyBar();
+            const items = this._items();
+            const keys = Object.fromEntries(Object.entries(items).map(([z, list]) => [z, list.map(([k]) => k)]));
+            const goal = arrange(keys, want);
+            if (SIDES.every(s => JSON.stringify(goal[s]) === JSON.stringify(keys[s])))
+                return;
+            const all = new Map(); // key -> containers (two icons of one app share a key)
+            for (const [key, ind] of SIDES.flatMap(s => items[s]))
+                all.set(key, [...all.get(key) ?? [], ind.container]);
+            const from = new Map([...all.values()].flat().map(c => [c, c.visible && c.mapped ? c.get_transformed_position()[0] - c.translation_x : null]));
+            for (const s of SIDES) {
+                const box = boxFor(s);
+                for (const key of new Set(goal[s])) {
+                    for (const c of all.get(key) ?? []) {
+                        c.get_parent()?.remove_child(c);
+                        box.add_child(c);
+                    }
+                }
+            }
+            this._tiles.drawer.afterPlace(); // its strip goes with the arrow
+            if (!animate || !St.Settings.get().enable_animations)
+                return;
+            Main.panel.get_allocation_box(); // laid out now, so each knows where it ends up
+            for (const [c, x] of from) {
+                if (x === null)
+                    continue;
+                const d = x - c.get_transformed_position()[0] + c.translation_x;
+                if (!Number.isFinite(d) || Math.abs(d) < 1)
+                    continue;
+                c.translation_x = d;
+                c.ease({translation_x: 0, duration: SLIDE_MS, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
+            }
+        } finally {
+            this._placing = false;
+            this._publish();
+        }
+    }
+
+    // Tell the app, when something changed.
+    _publish() {
+        const icon = actor => {
+            if (actor instanceof St.Icon && actor.gicon)
+                return actor.gicon.names?.[0] ?? actor.gicon.file?.get_path?.() ?? null;
+            for (const c of actor.get_children()) {
+                const hit = c.visible && icon(c);
+                if (hit)
+                    return hit;
+            }
+            return null;
+        };
+        const now = Object.fromEntries(Object.entries(this._items()).map(([z, list]) => [z, list
+            .filter(([key, ind]) => (z === 'tray' || (ind.container.visible && ind.visible)) || key === 'system' || key === 'drawer')
+            .map(([key, ind]) => ({key, name: ind._indicator?.title || ind.accessible_name || null, icon: icon(ind)}))]));
+        const text = JSON.stringify(now);
+        if (text === this._now)
+            return;
+        this._now = text;
+        try {
+            GLib.mkdir_with_parents(GLib.path_get_dirname(NOW_FILE), 0o755);
+            GLib.file_set_contents(NOW_FILE, encoder.encode(text));
+        } catch (e) {
+            console.warn(`lucent-tiles: ${NOW_FILE}: ${e.message}`);
+        }
     }
 
     async _reload() {
-        const before = this._cfg.tiles;
+        const before = this._cfg.tiles, hadBar = Boolean(wanted(this._cfg.bar));
         this._cfg = this._read();
         this._applyLook();
         for (const tile of Object.values(this._tiles))
             tile.applyConfig?.();
+        this._tries = [];
+        if (wanted(this._cfg.bar)) {
+            this._arrange(true);
+            return;
+        }
+        if (hadBar) { // the choice was taken back
+            this._putBack();
+            this._tiles.drawer.applyBar();
+            for (const [name, tile] of Object.entries(this._tiles))
+                this._placeTile(name, tile);
+            this._publish();
+            return;
+        }
         // Move only the tiles whose place changed: shrink away, move, grow back in.
         for (const [name, tile] of Object.entries(this._tiles)) {
             if (JSON.stringify(before[name]) === JSON.stringify(this._cfg.tiles[name]))
@@ -177,7 +304,36 @@ export class Layout {
         }
     }
 
+    // Every item that is not ours back on the side and in the order it was found.
+    _putBack() {
+        const alive = new Set(Object.values(Main.panel.statusArea).map(i => i?.container).filter(Boolean));
+        const ours = new Set(Object.values(this._tiles).map(t => t.container));
+        const behind = new Set(this._tiles.drawer.held.map(([, ind]) => ind.container));
+        this._placing = true;
+        this._before.forEach((children, i) => {
+            const box = boxFor(SIDES[i]);
+            children.filter(c => alive.has(c) && !ours.has(c) && !behind.has(c)).forEach((c, at) => {
+                c.remove_all_transitions();
+                c.translation_x = 0;
+                if (c.get_parent() === box && box.get_children()[at] === c)
+                    return;
+                c.get_parent()?.remove_child(c);
+                box.insert_child_at_index(c, at);
+            });
+        });
+        this._placing = false;
+    }
+
     destroy() {
+        for (const s of SIDES)
+            boxFor(s).disconnectObject(this);
+        Main.sessionMode.disconnectObject(this);
+        if (this._arrangeId)
+            GLib.source_remove(this._arrangeId);
+        this._arrangeId = 0;
+        this._tiles.drawer.onPoll = null;
+        if (wanted(this._cfg.bar))
+            this._putBack();
         if (this._reloadId)
             GLib.source_remove(this._reloadId);
         this._monitor?.cancel();

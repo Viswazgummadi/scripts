@@ -12,6 +12,7 @@ const {History} = await import('../src/history.js');
 const Pending = await import('../src/pending.js');
 const A = await import('../src/arrange.js');
 const Control = await import('../../lucent/extensions/control/core/blocks.js');
+const Bar = await import('../../lucent/extensions/tiles/bar.js');
 const Tiles = await import('../../lucent/extensions/control/core/tiles.js');
 
 let failed = 0, count = 0;
@@ -77,6 +78,12 @@ for (let round = 0; round < 40; round++) {
         const got = rectOf(A.placed(lists, held, 'a', A.nearestPlace(lists, held, ['a'], rectOf, r.x + r.w / 2, r.y + r.h / 2).index));
         eq([got.x, got.y], [r.x, r.y], 'nearest place');
     }
+}
+eq(A.ZONES, Bar.ZONES, 'the same sides');
+for (let round = 0; round < 40; round++) {
+    const deal = names => names.reduce((o, n) => (o[A.ZONES[dice(4)]].push(n), o), {left: [], center: [], right: [], tray: []});
+    const is = deal(['a', 'b', 'c', 'd', 'e']), chosen = deal(['c', 'a', 'x', 'e', 'y']);
+    eq(A.arrangeBar(is, chosen), Bar.arrange(is, Bar.wanted(chosen)), `board and top bar agree (${round})`);
 }
 const column = l => (l.b.includes('x') ? {x: 0, y: 500, w: 100, h: 40} : {x: 0, y: l.a.indexOf('x') * 50, w: 100, h: 40});
 const col = {a: ['x', 'y', 'z'], b: []};

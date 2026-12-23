@@ -22,6 +22,7 @@ import St from 'gi://St';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {keyOf, wanted as wantedBar} from './bar.js';
 import {mist} from './dissolve.js';
 import {Tile, timing} from './tile.js';
 
@@ -30,6 +31,7 @@ const SETTLE_MS = 5000; // icons that exist when we start are not "new"
 const STATE_FILE = GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-tiles', 'drawer.json']);
 const encoder = new TextEncoder();
 const STAGGER_MS = 40;
+const FIXED = new Set(['clock', 'system', 'drawer', 'quickSettings']); // never behind the arrow
 
 function scaled(ms) {
     const s = St.Settings.get();
@@ -115,6 +117,7 @@ class DrawerTile extends Tile {
         this._poll = GLib.timeout_add(GLib.PRIORITY_LOW, POLL_MS, () => {
             this._capture();
             this._watch();
+            this.onPoll?.();
             return GLib.SOURCE_CONTINUE;
         });
         // not named _onDestroy: that would replace PanelMenu.Button's, which destroys our container
@@ -131,12 +134,22 @@ class DrawerTile extends Tile {
         this._capture();
     }
 
+    // The settings' own places changed: take in and let go what they say.
+    applyBar() {
+        const was = this._newcomer;
+        this._quiet = true; // moved by hand: no need to show where it went
+        this._capture();
+        this._quiet = false;
+        this._newcomer = was;
+    }
+
     _cfg() {
         const d = this._getConfig() ?? {};
         return {
             include: (d.include ?? ['appindicator-*', 'clipboardIndicator']).map(globToRegex),
             pinned: (d.pinned ?? []).map(globToRegex),
             autoCloseSec: Number(d.autoCloseSec ?? 6),
+            bar: wantedBar(d.bar),
         };
     }
 
@@ -149,7 +162,11 @@ class DrawerTile extends Tile {
             if (!ind?.container || role.startsWith('lucent-tiles-'))
                 continue;
             const c = ind.container;
-            const wanted = cfg.include.some(r => r.test(role)) && !cfg.pinned.some(r => r.test(role));
+            // what was put somewhere by hand is there; the lists are for the rest
+            const key = keyOf(role, ind._indicator?.id);
+            const wanted = cfg.bar?.tray.includes(key) ? !FIXED.has(key)
+                : cfg.bar && ['left', 'center', 'right'].some(s => cfg.bar[s].includes(key)) ? false
+                    : cfg.include.some(r => r.test(role)) && !cfg.pinned.some(r => r.test(role));
             const mine = this._items.has(c);
             if (wanted && c.get_parent() !== this.strip.row) {
                 const parent = c.get_parent();
@@ -165,7 +182,7 @@ class DrawerTile extends Tile {
                 this._items.set(c, {role, indicator: ind, parent, index, destroyId, menuId});
                 // an app started after us: show where its icon went
                 const settled = GLib.get_monotonic_time() - this._startedAt > SETTLE_MS * 1000;
-                if (settled && !mine && !this._open)
+                if (settled && !mine && !this._open && !this._quiet)
                     this._newcomer = true;
             } else if (!wanted && mine) {
                 this._release(c);
@@ -184,6 +201,11 @@ class DrawerTile extends Tile {
             });
         }
         this._writeState();
+    }
+
+    // The items behind the arrow: [role, indicator]
+    get held() {
+        return [...this._items.values()].map(it => [it.role, it.indicator]);
     }
 
     // What the drawer holds, for debugging (only written when something changed).

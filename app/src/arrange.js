@@ -37,6 +37,18 @@ export function flow(items, {x = 0, y = 0, width, height, gap = 8, cols = COLUMN
     return {rects, order, bottom: y + Math.max(0, rows.length * (height + gap) - gap)};
 }
 
+// Lucent Tiles' rule for the top bar (extensions/tiles/bar.js; tests/run.js holds the two together).
+export const SIDES = ['left', 'center', 'right'];
+export const ZONES = [...SIDES, 'tray'];
+export function arrangeBar(now, want) {
+    const here = new Set(ZONES.flatMap(z => now[z] ?? []));
+    const named = new Set(ZONES.flatMap(z => want[z] ?? []));
+    return Object.fromEntries(ZONES.map(z => {
+        const chosen = (want[z] ?? []).filter(k => here.has(k)), rest = (now[z] ?? []).filter(k => !named.has(k));
+        return [z, z === 'right' ? [...rest, ...chosen] : [...chosen, ...rest]];
+    }));
+}
+
 export const without = (lists, id) =>
     Object.fromEntries(Object.entries(lists).map(([zone, ids]) => [zone, ids.filter(i => i !== id)]));
 

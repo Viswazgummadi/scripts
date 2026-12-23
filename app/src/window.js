@@ -7,6 +7,7 @@ import Gtk from 'gi://Gtk';
 import {History} from './history.js';
 import {Keys} from './keys.js';
 import {Model, PARTS, UUID, partOf} from './model.js';
+import {barState} from './plans.js';
 import {accentCss, buildPage, keycaps, setWallpaper} from './pages.js';
 import {Repo} from './repo.js';
 import {Row, box, button, label} from './rows.js';
@@ -109,6 +110,7 @@ export class Window {
             pills.append(b);
         }
         this.stage = new Stage(this.model, this.wallpaper, this._style);
+        this.stage.barState = () => barState(this.model, true);
         this.stage.connect('picked', (s, part) => this.go(part));
         const drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY);
         drop.connect('drop', (t, value) => {

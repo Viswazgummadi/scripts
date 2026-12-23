@@ -6,7 +6,7 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
-import {BUTTONS, SHAPES, buttonsOf, lookOf} from '../core/tiles.js';
+import {BUTTONS, EDIT, SHAPES, buttonsOf, lookOf} from '../core/tiles.js';
 
 const DISC = 40; // px across, whatever the icon on it
 
@@ -106,31 +106,37 @@ export class Looks {
     }
 
     // ---- the header's round buttons ----
-    dressHeader(item, v) {
+    // pencil: our own button, that lives in GNOME's row with the others
+    dressHeader(item, v, pencil) {
         const box = item?.child;
         if (!box)
             return;
         if (this._header?.item !== item) {
-            const buttons = new Map();
-            for (const b of box.get_children()) {
+            const order = box.get_children();
+            box.add_child(pencil);
+            const buttons = new Map([[EDIT, {actor: pencil, child: pencil.child, style: pencil.style, focus: true, ours: null, hidden: false}]]);
+            for (const b of order) {
                 const id = BUTTONS[b.constructor.name];
                 if (id)
                     buttons.set(id, {actor: b, child: b.child, style: b.style, focus: b.can_focus, ours: null, hidden: false});
             }
-            this._header = {item, order: box.get_children(), buttons, key: null};
+            this._header = {item, order, buttons, key: null, pencil};
         }
         const h = this._header;
-        const shown = buttonsOf(v);
+        // GNOME ties its two gaps to the battery button: here one gap parts the left end from the right
+        item._laptopSpacer?.hide();
+        item._desktopSpacer?.show();
+        const {left, right} = buttonsOf(v), shown = [...left, ...right];
         const looks = [...h.buttons.keys()].map(id => [id, lookOf(v, id)]);
-        const key = JSON.stringify([shown, looks]);
+        const key = JSON.stringify([left, right, looks]);
         if (key === h.key)
             return;
         h.key = key;
-        // Hidden ones first: they take no width, but the row still keeps its spacing beside them,
-        // and the row ends flush on the right.
-        const order = [...[...h.buttons.keys()].filter(id => !shown.includes(id)), ...shown.filter(id => h.buttons.has(id))];
-        for (const id of order)
-            box.set_child_above_sibling(h.buttons.get(id).actor, null);
+        // Hidden ones go beside the gap: they take no width, but the row still keeps its spacing
+        // around them, and both ends stay flush.
+        const actors = ids => ids.filter(id => h.buttons.has(id)).map(id => h.buttons.get(id).actor);
+        for (const a of [...actors(left), ...actors([...h.buttons.keys()].filter(id => !shown.includes(id))), item._desktopSpacer, ...actors(right)])
+            a && box.set_child_above_sibling(a, null);
         for (const [id, look] of looks) {
             const b = h.buttons.get(id), hide = !shown.includes(id);
             // GNOME owns `visible` (locking may not be allowed): hidden here means no width, not drawn
@@ -170,7 +176,10 @@ export class Looks {
                 b.actor.child = b.child;
             b.actor.style = b.style;
         }
+        h.item.child.remove_child(h.pencil);
         h.order.forEach((a, i) => h.item.child.set_child_at_index(a, i));
+        const battery = h.item._powerToggle?.visible ?? false;
+        h.item._laptopSpacer.visible = battery;
     }
 
     destroy() {

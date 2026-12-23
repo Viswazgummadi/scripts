@@ -103,14 +103,19 @@ export default class LucentCornerExtension extends Extension {
         const rtl = Clutter.get_default_text_direction() === Clutter.TextDirection.RTL;
         // from the button's far edge to the screen's edge (the bar may be slid away: x still holds)
         const button = Main.panel.statusArea.quickSettings;
-        let width = FALLBACK_WIDTH;
+        let width = FALLBACK_WIDTH, left = null;
         if (button?.has_allocation() && button.width > 0) {
             const [x] = button.get_transformed_position();
             width = rtl ? x + button.width - monitor.x : monitor.x + monitor.width - x;
+            // other items between it and the corner: they keep their clicks, the strip is over the button only
+            if (width > button.width * 1.5 + 24) {
+                width = button.width;
+                left = x;
+            }
         }
         width = Math.max(HOTSPOT_SIZE, Math.min(Math.round(width), monitor.width));
         this._hotspot.set_size(width, HOTSPOT_SIZE);
-        this._hotspot.set_position(rtl ? monitor.x : monitor.x + monitor.width - width, monitor.y);
+        this._hotspot.set_position(left !== null ? Math.round(left) : rtl ? monitor.x : monitor.x + monitor.width - width, monitor.y);
     }
 
     _startDwell() {

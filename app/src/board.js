@@ -4,6 +4,8 @@
 //
 // The board knows nothing of tiles or widgets. A plan tells it:
 //   zones                 names of the lists, e.g. ['shown', 'hidden']; tray: the one for things put away
+//   away                  what a screen reader says of those there ('not shown'); home: where they come back to
+//   still                 true: there is nothing to choose, a click only gives the focus
 //   read()                {lists: {zone: [id]}, sizes: {id: value}} as the settings are now
 //   writable()            may anything be changed
 //   layout(state, width)  {rects: {id: {x, y, w, h}}, decor: [{x, y, w, h, r} | {text, x, y}], height}
@@ -168,7 +170,7 @@ export const Board = GObject.registerClass({
                 const r = l.rects[id];
                 const size = this.plan.sizes(id, width)?.choices.find(c => c.value === this.sizeOf(id))?.label;
                 f.update_property([Gtk.AccessibleProperty.LABEL], [[this.plan.name(id), size,
-                    zone === this.plan.tray ? 'not shown' : `${i + 1} of ${all.length}`].filter(Boolean).join(', ')]);
+                    zone === this.plan.tray ? this.plan.away ?? 'not shown' : `${i + 1} of ${all.length}`].filter(Boolean).join(', ')]);
                 f.spring ??= {
                     ...Object.fromEntries(BOX.map(k => [k, new Spring(r[k])])),
                     scale: new Spring(jump ? 1 : 0.8, {stiffness: 600, damping: 0.7}), alpha: new Spring(jump ? 1 : 0),
@@ -352,7 +354,7 @@ export const Board = GObject.registerClass({
         for (const f of [...this._faces.values()].reverse()) {
             const p = f.spring, dx = x - p.x.to, dy = y - p.y.to, w = p.w.to, h = p.h.to;
             // the badge, on the corner of the one pointed at
-            if (this.hover?.id === f.id && f.zone !== this.plan.tray && Math.hypot(dx - 9, dy - 9) < 11)
+            if (this.hover?.id === f.id && this.canGo(f) && Math.hypot(dx - 9, dy - 9) < 11)
                 return {id: f.id, part: 'badge'};
             if (dx < 0 || dy < 0 || dx > w || dy > h)
                 continue;
@@ -465,7 +467,7 @@ export const Board = GObject.registerClass({
             this.putAway(h.id);
         else if (this._zoneOf(h.id) === this.plan.tray)
             this.bringBack(h.id);
-        else
+        else if (!this.plan.still)
             this.choose(this.chosen === h.id ? null : h.id);
         this._settle();
     }
@@ -491,6 +493,11 @@ export const Board = GObject.registerClass({
     }
 
     // ---- what can be done to one ----
+    // Can this one be put away from where it is?
+    canGo(face) {
+        return face.zone !== this.plan.tray && this.plan.accepts(face.id, this.plan.tray);
+    }
+
     _commit(before, what, id) {
         if (!same(before, this._state))
             this.plan.commit(`${what} ${this.plan.name(id)}`, this._state);
@@ -506,7 +513,7 @@ export const Board = GObject.registerClass({
     }
 
     putAway(id) {
-        if (this._zoneOf(id) === this.plan.tray || !this.plan.writable())
+        if (this._zoneOf(id) === this.plan.tray || !this.plan.accepts(id, this.plan.tray) || !this.plan.writable())
             return;
         if (this.chosen === id)
             this.choose(null);
@@ -514,7 +521,7 @@ export const Board = GObject.registerClass({
     }
 
     bringBack(id) {
-        const zone = this.plan.zones.find(z => z !== this.plan.tray && this.plan.accepts(id, z));
+        const zone = this.plan.home ?? this.plan.zones.find(z => z !== this.plan.tray && this.plan.accepts(id, z));
         if (this._zoneOf(id) === this.plan.tray && this.plan.writable())
             this._change(id, 'Added', {...this._state, lists: placed(this._state.lists, id, zone, this._state.lists[zone].length)});
     }
@@ -579,7 +586,7 @@ export const Board = GObject.registerClass({
         } else if ([Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space].includes(key)) {
             if (f.zone === this.plan.tray)
                 this.bringBack(id);
-            else
+            else if (!this.plan.still)
                 this.choose(this.chosen === id ? null : id);
         } else {
             return false;

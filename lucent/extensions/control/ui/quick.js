@@ -12,11 +12,14 @@
 // = open its page in Settings. Shift+Enter opens the list from the keyboard. A small tile is only
 // its disc: tap = switch, hold = its page. Sizes, shapes and icons (ui/looks.js) are chosen in the
 // Goldengate app and kept in the settings file.
-// The pencil in the header = edit layout: − hides a tile, + (or a click) adds it, drag to reorder
+// The pencil, one of the buttons in the header, opens the Goldengate app, where all of this is
+// arranged. Right-click it (or have no app) = edit layout here: − hides a tile, + (or a click) adds it, drag to reorder
 // or to hide; Ctrl+arrows move the focused tile, Delete hides it, Enter adds it; Done or Esc ends.
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Util from 'resource:///org/gnome/shell/misc/util.js';
@@ -164,8 +167,12 @@ export class QuickControl {
         this._ours.add(this._board);
 
         this._pencil = new St.Button({style_class: 'icon-button lc-pencil', can_focus: true,
-            accessible_name: 'Edit layout', child: new St.Icon({icon_name: 'document-edit-symbolic'})});
-        this._pencil.connect('clicked', () => this._setEditing(!this._editing));
+            button_mask: St.ButtonMask.ONE | St.ButtonMask.THREE, accessible_name: 'Edit Quick Settings',
+            y_align: Clutter.ActorAlign.CENTER, child: new St.Icon({icon_name: 'document-edit-symbolic'})});
+        this._pencil.connect('clicked', (b, button) => {
+            if (button === Clutter.BUTTON_SECONDARY || !this._openApp())
+                this._setEditing(true);
+        });
 
         this._editBar = new St.BoxLayout({style_class: 'lc-edit-bar', visible: false});
         const resetBtn = new St.Button({style_class: 'button lc-chip', label: 'Reset', can_focus: true});
@@ -178,11 +185,12 @@ export class QuickControl {
 
         this._moreTitle = new St.Label({style_class: 'lc-more-title', text: 'More tiles', visible: false});
         this._ring = new HoldRing();
-        for (const a of [this._pencil, this._editBar, this._moreTitle, this._ring]) {
+        for (const a of [this._editBar, this._moreTitle, this._ring]) {
             grid.add_child(a);
             this._ours.add(a);
         }
 
+        this._ours.add(this._pencil); // (it sits in GNOME's row: ui/looks.js)
         for (const child of grid.get_children())
             this._prepare(child);
         grid.connectObject(
@@ -282,11 +290,9 @@ export class QuickControl {
             this._grid.set_child_below_sibling(this._board, null);
         if (this._isOwn(child))
             return;
-        // the header's four buttons sit together on the right: no gap in the middle
         if (child.has_style_class_name?.('quick-settings-system-item') && child._desktopSpacer) {
-            child._desktopSpacer.hide();
             this._systemItem = child;
-            this._looks.dressHeader(child, this._config.v);
+            this._looks.dressHeader(child, this._config.v, this._pencil);
         }
         if (child instanceof QuickMenuToggle && !this._menuParts.has(child)) {
             // the list opens from the words now: the arrow button and its separator go
@@ -381,7 +387,7 @@ export class QuickControl {
         for (const {actor, id} of this._tiles())
             this._looks.dress(actor, this._look(actor, id));
         if (this._systemItem)
-            this._looks.dressHeader(this._systemItem, this._config.v);
+            this._looks.dressHeader(this._systemItem, this._config.v, this._pencil);
     }
 
     // A tile's id as the layout knows it (with the suffix of a duplicate).
@@ -472,8 +478,7 @@ export class QuickControl {
         const sliders = this._children('slider').map(itemSpec);
         const extras = this._children('extra').map(itemSpec);
         const header = this._children('header')[0] ?? null;
-        const headH = Math.max(this._pencil.get_preferred_height(-1)[1],
-            header ? header.get_preferred_height(-1)[1] : 0,
+        const headH = Math.max(header ? header.get_preferred_height(-1)[1] : 0,
             this._editing ? this._editBar.get_preferred_height(-1)[1] : 0);
         // the header's list is Power (Suspend, Restart, Power Off, Log Out): room for it in the header
         const headMenu = !this._editing && header?.menu?.actor.visible ? overlayH : 0;
@@ -511,9 +516,6 @@ export class QuickControl {
         // header: pencil left, GNOME's buttons (or Reset / Done) right
         const head = l.items.header;
         if (head) {
-            const [, pw] = this._pencil.get_preferred_width(-1);
-            const [, ph] = this._pencil.get_preferred_height(pw);
-            place(this._pencil, {x: head.x, y: head.y + Math.floor((head.height - ph) / 2), width: pw, height: ph});
             const right = this._editing ? this._editBar : l.header;
             if (this._editing && l.header)
                 this._conceal(l.header);
@@ -521,7 +523,7 @@ export class QuickControl {
                 this._reveal(l.header);
             if (right) {
                 const [, rw] = right.get_preferred_width(-1);
-                const w = Math.min(rw, head.width - pw);
+                const w = this._editing ? Math.min(rw, head.width) : head.width; // GNOME's row: end to end
                 const [, rh] = right.get_preferred_height(w);
                 place(right, {x: head.x + head.width - w, y: head.y + Math.floor((head.height - rh) / 2), width: w, height: rh});
             }
@@ -655,8 +657,6 @@ export class QuickControl {
         this._editing = on;
         this._drag = null;
         this._grid[on ? 'add_style_class_name' : 'remove_style_class_name']('lc-editing');
-        this._pencil.checked = on;
-        this._pencil[on ? 'add_style_pseudo_class' : 'remove_style_pseudo_class']('checked');
         this._editBar.visible = on;
         for (const tile of this._children('tile')) {
             if (on) {
@@ -679,6 +679,23 @@ export class QuickControl {
         this._grid.queue_relayout();
         if (on)
             this._done.grab_key_focus();
+    }
+
+    // The Goldengate app at its Quick Settings page. False when it is not installed.
+    _openApp() {
+        const app = Shell.AppSystem.get_default().lookup_app('io.github.viswazgummadi.Goldengate.desktop');
+        const program = app?.get_app_info()?.get_executable();
+        if (!program || !GLib.find_program_in_path(program))
+            return false;
+        this._menu.close();
+        try {
+            Gio.AppInfo.create_from_commandline(`${GLib.shell_quote(program)} quick`, app.get_name(), Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION)
+                .launch([], global.create_app_launch_context(global.get_current_time(), -1));
+            return true;
+        } catch (e) {
+            console.warn(`[lucent-control] cannot open Goldengate: ${e.message}`);
+            return false;
+        }
     }
 
     _easeOn(actor, on) {
@@ -849,7 +866,7 @@ export class QuickControl {
         const present = tiles.map(t => t.id);
         const chosen = this._chosen();
         const ids = [...shown(chosen, present), ...(this._editing ? more(chosen, present) : [])];
-        const items = [this._pencil, this._editing ? this._editBar : this._children('header')[0],
+        const items = [this._editing ? this._editBar : this._children('header')[0],
             ...ids.map(id => byId.get(id)), ...this._children('slider'), ...this._children('extra')];
         const out = [];
         const walk = a => {
@@ -995,7 +1012,9 @@ export class QuickControl {
         const ctrl = (event.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0;
         if (sym === Clutter.KEY_Escape) {
             this._setEditing(false);
-            this._pencil.grab_key_focus();
+            if (this._systemItem)
+                this._reveal(this._systemItem);
+            (this._pencil.can_focus ? this._pencil : this._focusOrder()[0])?.grab_key_focus();
             return Clutter.EVENT_STOP;
         }
         const focus = global.stage.get_key_focus();

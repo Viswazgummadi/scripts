@@ -92,9 +92,11 @@ export const tests = {
         equal(lookOf({iconSize: null}, 'wifi').iconSize, 18);
     },
 
-    'header buttons: all by default, only real ones, in the order given'() {
-        equal(buttonsOf({}), ['screenshot', 'settings', 'lock', 'power']);
-        equal(buttonsOf({buttons: ['power', 'nope', 'power', 'lock']}), ['power', 'lock']);
-        equal(buttonsOf({buttons: []}), []);
+    'header buttons: all by default, only real ones, in the order given, each once'() {
+        const four = ['screenshot', 'settings', 'lock', 'power'];
+        equal(buttonsOf({}), {left: ['edit'], right: four});
+        equal(buttonsOf({buttons: ['power', 'nope', 'power', 'edit']}), {left: [], right: ['power', 'edit']});
+        equal(buttonsOf({buttonsLeft: ['lock', 'edit'], buttons: ['power']}), {left: ['lock', 'edit'], right: ['power']});
+        equal(buttonsOf({buttonsLeft: [], buttons: []}), {left: [], right: []});
     },
 };

@@ -138,6 +138,9 @@ export class Model extends Emitter {
         };
         const list = v => (Array.isArray(v) ? v : []);
         this.tileIds = {known: list(defaults.known), shown: list(defaults.shown)};
+        // what is on the top bar right now, as Lucent Tiles last said; only read here
+        this.barNow = new JsonStore(GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-tiles', 'bar.json']));
+        this.barNow.on(() => this.emit('bar.json'));
         this.settings = new Map();
         for (const spec of this._table())
             this.settings.set(spec.id, new Setting(this, spec));
@@ -216,6 +219,7 @@ export class Model extends Emitter {
         range('gap', S.tiles, 'gap', 'Gap between tiles', 0, 24, 1, px, {uuid: UUID.tiles, keywords: 'spacing'});
         range('pad', S.tiles, 'hpadding', 'Padding in a tile', 0, 24, 1, px, {uuid: UUID.tiles, keywords: 'spacing'});
         range('drawer', S.tiles, 'drawer.autoCloseSec', 'Tray closes after', 0, 60, 1, v => (v ? `${v} s` : 'never'), {uuid: UUID.tiles, keywords: 'icons drawer tray'});
+        data('items', S.tiles, 'bar', 'Places on the bar', null, {uuid: UUID.tiles});
         group = 'The top-right corner';
         range('dwell', S.corner, 'dwell-time', 'Rest there to open Quick Settings', 0, 1000, 20, ms, {uuid: UUID.corner, keywords: 'hot corner'});
         toggle('leave', S.corner, 'close-on-leave', 'Close when the pointer leaves', {uuid: UUID.corner});
@@ -273,6 +277,7 @@ export class Model extends Emitter {
         data('tiles', S.control, 'tiles', 'Tiles', this.tileIds.shown, {uuid: UUID.control});
         data('known', S.control, 'known', 'Tiles seen', undefined, {uuid: UUID.control});
         data('look', S.control, 'look', 'Looks of single tiles', {}, {uuid: UUID.control});
+        data('buttonsleft', S.control, 'buttonsLeft', 'Buttons at the left', ['edit'], {uuid: UUID.control});
         data('buttons', S.control, 'buttons', 'Buttons', ['screenshot', 'settings', 'lock', 'power'], {uuid: UUID.control});
         toggle('gestures', S.control, 'gestures', 'Hold or right-click opens a tile’s page', {uuid: UUID.control, keywords: 'gesture settings'});
         range('hold', S.control, 'hold', 'Hold for', 200, 2000, 50, ms, {uuid: UUID.control, when: 'quick.gestures', keywords: 'long press'});

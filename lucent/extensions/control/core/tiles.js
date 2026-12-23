@@ -146,10 +146,15 @@ export function lookOf(v, id, wide = false) {
     };
 }
 
-// The header's buttons to show, in order.
+// Ours: the pencil, that opens the Goldengate app where all this is arranged.
+export const EDIT = 'edit';
+
+// The header's buttons to show, in order: those at its left end and those at its right end.
 export function buttonsOf(v) {
-    const all = Object.values(BUTTONS);
-    return Array.isArray(v?.buttons) ? unique(v.buttons).filter(b => all.includes(b)) : all;
+    const all = [...Object.values(BUTTONS), EDIT];
+    const list = (given, usual) => (Array.isArray(given) ? unique(given).filter(b => all.includes(b)) : usual);
+    const right = list(v?.buttons, Object.values(BUTTONS));
+    return {left: list(v?.buttonsLeft, [EDIT]).filter(b => !right.includes(b)), right};
 }
 
 function unique(list) {

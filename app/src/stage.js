@@ -240,6 +240,10 @@ class GoldengateBackdrop extends Gtk.Widget {
 });
 
 // ---- the miniature -------------------------------------------------------------------------------------
+export const BUTTON_ICONS = {
+    edit: 'document-edit-symbolic', screenshot: 'screenshooter-symbolic', settings: 'org.gnome.Settings-symbolic',
+    lock: 'system-lock-screen-symbolic', power: 'system-shutdown-symbolic',
+};
 export const TILE_ICONS = {
     'wired': 'network-wired-symbolic', 'wifi': 'network-wireless-signal-excellent-symbolic', 'hotspot': 'network-wireless-hotspot-symbolic',
     'bluetooth': 'bluetooth-active-symbolic', 'power-mode': 'power-profile-balanced-symbolic', 'night-light': 'night-light-symbolic',
@@ -277,6 +281,8 @@ export const Stage = GObject.registerClass({
         this._cpu = null;
         this._load = {cpu: null, mem: null};
         this._quote = null;
+        this.barState = null; // () -> {lists, items}: what is on the bar (window.js)
+        this.barSide = 'right'; // the part of the bar shown while it is chosen
         this._names = ['Files'];
 
         model.on(() => this.queue_draw());
@@ -569,7 +575,7 @@ export const Stage = GObject.registerClass({
             const w = Math.max(dock.width * 1.3, 700 * f);
             return {x: D.w / 2 - w / 2, y: D.h - w * 0.5, w, h: w * 0.5};
         }
-        case 'bar': return {x: D.w - 980, y: 0, w: 980, h: 300};
+        case 'bar': return {x: {left: 0, center: D.w / 2 - 490}[this.barSide] ?? D.w - 980, y: 0, w: 980, h: 300};
         case 'launcher': {
             const w = this._launcherWidth() * 1.35;
             return {x: D.w / 2 - w / 2, y: D.h * this._m.v('launcher.top') - 90, w, h: 460};
@@ -742,41 +748,47 @@ export const Stage = GObject.registerClass({
             }
             return this.text(s, text, x, BAR / 2, 14.5, {weight, align, middle: true})[0];
         };
-        write('Desktop 1', 22, 0);
         const now = GLib.DateTime.new_now_local();
         const twelve = m.stores.interface.get('clock-format') === '12h';
         const clock = now.format(`${m.v('bar.weekday') ? '%a ' : ''}%-d %b  ${twelve ? '%-I' : '%H'}:%M${m.v('bar.seconds') ? ':%S' : ''}${twelve ? ' %p' : ''}`);
-        write(clock, D.w / 2, 0.5);
-
-        // from the right: the system menu, the tray arrow, CPU and memory, with the real padding and gap
-        const pad = this.ease('bar.pad', m.v('bar.pad') ?? 12), gap = this.ease('bar.gap', m.v('bar.gap') ?? 0);
-        const theme = Gtk.IconTheme.get_for_display(this.get_display());
-        const sym = name => theme.lookup_icon(name, null, 16, 2, Gtk.TextDirection.NONE, Gtk.IconLookupFlags.FORCE_SYMBOLIC);
-        let x = D.w - 6;
-        const chip = draw => {
-            const w = draw(x - pad, true);
-            if (this._part === 'bar')
-                this._fill(s, x - w - pad * 2, 4, w + pad * 2, BAR - 8, 8, white(0.1 * this.ease('bar.chips', 1, 6)));
-            draw(x - pad, false);
-            x -= w + pad * 2 + gap;
-        };
-        chip((right, dry) => {
-            const names = ['system-shutdown-symbolic', 'audio-volume-high-symbolic', 'network-wired-symbolic'];
-            if (!dry)
-                names.forEach((n, i) => this.icon(s, sym(n), right - 16 - i * 24, BAR / 2 - 8, 16, white(1)));
-            return 64;
-        });
-        const quickLeft = x;
-        chip((right, dry) => {
-            if (!dry)
-                this.icon(s, sym('pan-start-symbolic'), right - 14, BAR / 2 - 7, 14, white(1));
-            return 14;
-        });
         const {cpu, mem} = this._load;
-        const load = `CPU ${cpu ?? '–'}%   MEM ${mem ?? '–'}%`;
-        chip((right, dry) => (dry ? 148 : write(load, right, 1, 600)));
+
+        // every item where it is on the real bar (or where a drag would put it), with the real padding and gap
+        const pad = this.ease('bar.pad', m.v('bar.pad') ?? 12), gap = this.ease('bar.gap', m.v('bar.gap') ?? 0);
+        const {lists, items} = this.barState?.() ?? {lists: {left: [], center: ['clock'], right: ['system', 'quickSettings']}, items: {}};
+        const mid = BAR / 2, small = (name, own, x, size = 16) => this.icon(s, iconFor(this, own ?? null, name, size), x, mid - size / 2, size, white(1));
+        const draws = {
+            clock: x => write(clock, x, 0),
+            system: x => (write(`CPU ${cpu ?? '–'}%   MEM ${mem ?? '–'}%`, x, 0, 600), 0),
+            quickSettings: x => ['network-wired-symbolic', 'audio-volume-high-symbolic', 'system-shutdown-symbolic'].forEach((n, i) => small(n, null, x + i * 24)),
+            drawer: x => small('pan-start-symbolic', null, x, 14),
+        };
+        const size = key => ({clock: drawText(this, null, clock, 0, 0, 14.5, {weight: 700})[0], system: 148, quickSettings: 64, drawer: 14})[key] ??
+            (/space.?bar/i.test(key) ? 74 : 16);
+        const total = zone => lists[zone].reduce((n, k) => n + size(k) + 2 * pad + gap, -gap);
+        const starts = {left: 6, center: D.w / 2 - total('center') / 2, right: D.w - 6 - total('right')};
+        const chips = this._part === 'bar' ? this.ease('bar.chips', 1, 6) : 0;
+        let quick = null;
+        for (const zone of ['left', 'center', 'right']) {
+            let at = starts[zone];
+            for (const key of lists[zone]) {
+                const w = size(key) + 2 * pad, x = this.ease(`bar.x.${key}`, at, 10);
+                at += w + gap;
+                if (chips > 0.01)
+                    this._fill(s, x, 4, w, BAR - 8, 8, white(0.1 * chips));
+                if (key === 'quickSettings')
+                    quick = {x, w};
+                if (draws[key])
+                    draws[key](x + pad);
+                else if (/space.?bar/i.test(key))
+                    write('Desktop 1', x + pad, 0);
+                else
+                    small(items[key]?.icon ?? 'application-x-addon-symbolic', items[key]?.own, x + pad);
+            }
+        }
         this._spot('bar', 0, 0, D.w, BAR, 0);
-        this._spot('quick', quickLeft, 0, D.w - quickLeft, BAR, 6);
+        if (quick)
+            this._spot('quick', quick.x, 0, quick.w, BAR, 6);
     }
 
     // a part that slides or grows in when it is chosen
@@ -897,17 +909,15 @@ export const Stage = GObject.registerClass({
         const table = v => (typeof v === 'object' && v ? v : {}), looks = table(m.v('quick.look'));
         const shapeOf = id => SHAPES[looks[id]?.shape] ?? SHAPES[m.v('quick.shape')] ?? 0.5;
         const iconAt = (id, usual, cx, cy, size, al = 1) => this.icon(s, iconFor(this, typeof looks[id]?.icon === 'string' ? looks[id].icon : null, usual, size), cx - size / 2, cy - size / 2, size, ink(al));
-        this.glass(s, x, y, 40, 40, 20, g);
-        this.icon(s, sym('document-edit-symbolic'), x + 11, y + 11, 18, ink(a));
         const ids = (v, otherwise) => [...new Set((Array.isArray(v) ? v : otherwise).filter(t => typeof t === 'string'))];
-        const usual = {screenshot: 'screenshooter-symbolic', settings: 'org.gnome.Settings-symbolic', lock: 'system-lock-screen-symbolic', power: 'system-shutdown-symbolic'};
-        const buttons = ids(m.v('quick.buttons'), Object.keys(usual)).filter(id => usual[id]);
-        for (const id of Object.keys(usual)) {
-            const i = buttons.indexOf(id), on = this.ease(`button.${id}`, i >= 0 ? 1 : 0), round = 40 * this.ease(`shape.${id}`, shapeOf(id));
-            const bx = this.ease(`button.x.${id}`, x + W - 40 - (buttons.length - 1 - Math.max(0, i)) * 50);
+        const buttons = ids(m.v('quick.buttons'), ['screenshot', 'settings', 'lock', 'power']).filter(id => BUTTON_ICONS[id]);
+        const first = ids(m.v('quick.buttonsleft'), ['edit']).filter(id => BUTTON_ICONS[id] && !buttons.includes(id));
+        for (const id of Object.keys(BUTTON_ICONS)) {
+            const i = buttons.indexOf(id), j = first.indexOf(id), on = this.ease(`button.${id}`, i >= 0 || j >= 0 ? 1 : 0), round = 40 * this.ease(`shape.${id}`, shapeOf(id));
+            const bx = this.ease(`button.x.${id}`, j >= 0 ? x + j * 50 : x + W - 40 - (buttons.length - 1 - Math.max(0, i)) * 50);
             if (on > 0.01) {
                 this.glass(s, bx, y, 40, 40, round, {...g, alpha: a * on});
-                iconAt(id, usual[id], bx + 20, y + 20, 18, a * on);
+                iconAt(id, BUTTON_ICONS[id], bx + 20, y + 20, 18, a * on);
             }
         }
         const tiles = ids(m.v('quick.tiles'), m.tileIds.shown);
