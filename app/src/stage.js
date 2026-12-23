@@ -13,6 +13,7 @@ import Graphene from 'gi://Graphene';
 import Gsk from 'gi://Gsk';
 import Gtk from 'gi://Gtk';
 import Pango from 'gi://Pango';
+import {COLUMNS, SHAPES, SIZES, flow} from './arrange.js';
 import {CONFIG, Emitter} from './stores.js';
 import {camera, clamp, fit, hex, swell} from './util.js';
 
@@ -26,6 +27,67 @@ export function rounded(x, y, w, h, r) {
     return box;
 }
 const BAR = 32;
+
+// Words at a place; returns their size. Without a snapshot they are only measured.
+export function drawText(widget, s, string, x, y, size, {weight = 500, colour = white(1), align = 0, mono = false, width = 0, middle = false, lines = 1} = {}) {
+    const layout = widget.create_pango_layout(string);
+    const font = Pango.FontDescription.from_string(mono ? 'Adwaita Mono, monospace' : 'Adwaita Sans, Inter, sans-serif');
+    font.set_absolute_size(size * Pango.SCALE);
+    font.set_weight(weight);
+    layout.set_font_description(font);
+    if (width) {
+        layout.set_width(width * Pango.SCALE);
+        layout.set_ellipsize(Pango.EllipsizeMode.END);
+        if (lines > 1) {
+            layout.set_wrap(Pango.WrapMode.WORD);
+            layout.set_height(-lines);
+            layout.set_line_spacing(0.95);
+        }
+    }
+    let [w, h] = layout.get_pixel_size();
+    if (width && w >= width - 1)
+        w = width;
+    if (!s)
+        return [w, h];
+    s.save();
+    s.translate(new Graphene.Point({x: x - w * align, y: middle ? y - h / 2 : y}));
+    s.append_layout(layout, colour);
+    s.restore();
+    return [w, h];
+}
+
+export function drawIcon(s, paintable, x, y, size, symbolic = null) {
+    if (!paintable)
+        return;
+    s.save();
+    s.translate(new Graphene.Point({x, y}));
+    if (symbolic && paintable.snapshot_symbolic)
+        paintable.snapshot_symbolic(s, size, size, [symbolic, symbolic, symbolic, symbolic]);
+    else
+        paintable.snapshot(s, size, size);
+    s.restore();
+}
+
+// The icon chosen (a name, or a picture file that is still there), else the usual one. Looked up once.
+const looked = new Map();
+export function iconFor(widget, chosen, usual, size) {
+    const theme = Gtk.IconTheme.get_for_display(widget.get_display());
+    if (!looked.size)
+        looked.watch ??= theme.connect('changed', () => looked.clear());
+    const key = `${chosen ?? ''}\n${usual}\n${size}`;
+    let found = looked.get(key);
+    if (!found) {
+        const path = chosen?.replace(/^~(?=\/)/, GLib.get_home_dir());
+        if (path?.startsWith('/') && GLib.file_test(path, GLib.FileTest.EXISTS))
+            found = theme.lookup_by_gicon(Gio.icon_new_for_string(path), size, 2, Gtk.TextDirection.NONE, 0);
+        else if (path && theme.has_icon(path))
+            found = theme.lookup_icon(path, null, size, 2, Gtk.TextDirection.NONE, 0);
+        else
+            found = theme.lookup_icon(usual, null, size, 2, Gtk.TextDirection.NONE, Gtk.IconLookupFlags.FORCE_SYMBOLIC);
+        looked.set(key, found);
+    }
+    return found;
+}
 
 // A very soft copy: 96 pixels across, blurred three times each way, which no eye tells from a real
 // blur once it is drawn large. Done once per wallpaper, so the window's glass costs nothing.
@@ -178,7 +240,7 @@ class GoldengateBackdrop extends Gtk.Widget {
 });
 
 // ---- the miniature -------------------------------------------------------------------------------------
-const TILE_ICONS = {
+export const TILE_ICONS = {
     'wired': 'network-wired-symbolic', 'wifi': 'network-wireless-signal-excellent-symbolic', 'hotspot': 'network-wireless-hotspot-symbolic',
     'bluetooth': 'bluetooth-active-symbolic', 'power-mode': 'power-profile-balanced-symbolic', 'night-light': 'night-light-symbolic',
     'dark-style': 'dark-mode-symbolic', 'dnd': 'notifications-disabled-symbolic', 'airplane': 'airplane-mode-symbolic',
@@ -218,6 +280,7 @@ export const Stage = GObject.registerClass({
         this._names = ['Files'];
 
         model.on(() => this.queue_draw());
+        model.previewed.on(() => this.queue_draw());
         wallpaper.on(() => this.queue_draw());
         style.connect('notify::accent-color', () => this.queue_draw());
 
@@ -511,16 +574,38 @@ export const Stage = GObject.registerClass({
             const w = this._launcherWidth() * 1.35;
             return {x: D.w / 2 - w / 2, y: D.h * this._m.v('launcher.top') - 90, w, h: 460};
         }
-        case 'sidebar': return {x: this._m.v('sidebar.edge') === 'left' ? 0 : D.w - 760, y: 0, w: 760, h: this._sidebarEnd()};
-        case 'quick': return {x: D.w - 880, y: 0, w: 880, h: 500};
+        case 'sidebar': {
+            const pack = this._sidebarPack(), h = clamp(pack.total + 90, 420, D.h), w = Math.max(760, pack.width * 1.7);
+            return {x: this._m.v('sidebar.edge') === 'left' ? 0 : D.w - w, y: clamp(pack.top - 45, 0, D.h - h), w, h};
+        }
+        case 'quick': return {x: D.w - 880, y: 0, w: 880, h: Math.max(500, this._quickEnd ?? 0)};
         case 'windows': return {x: D.w / 2 - 640, y: D.h / 2 - 400, w: 1280, h: 760};
         case 'terminal': return {x: D.w / 2 - 400, y: D.h / 2 - 240, w: 800, h: 460};
         default: return null;
         }
     }
 
-    _sidebarEnd() {
-        return Math.min(this._desk.h, this._m.v('sidebar.notes') ? 640 : 460);
+    // The sidebar's widgets where the real one puts them (Lucent Shelf's core/stack.js), with a
+    // few notes, music playing and downloads running.
+    _sidebarPack() {
+        const m = this._m, gap = 12, room = {y: BAR + gap, h: this._desk.h - BAR - 2 * gap};
+        const saved = m.v('sidebar.order'), all = ['notes', 'player', 'downloads'];
+        const order = [...new Set([...(Array.isArray(saved) ? saved.filter(k => all.includes(k)) : []), ...all])];
+        const rows = m.v('sidebar.rows') ?? 3;
+        const heights = {
+            notes: Math.min(420, room.h * (m.v('sidebar.notesheight') ?? 100) / 100),
+            player: {small: 110, medium: 155, large: 187}[m.v('sidebar.playersize')] ?? 187,
+            downloads: 18 + rows * 35,
+        };
+        const shown = order.filter(k => m.v(`sidebar.${k}`) !== false);
+        const total = Math.max(0, shown.reduce((n, k) => n + heights[k] + gap, -gap)), spare = Math.max(0, room.h - total);
+        let y = room.y + (({top: 0, bottom: spare})[m.v('sidebar.align')] ?? spare / 2);
+        const top = y, places = {};
+        for (const k of order) {
+            places[k] = {y, h: heights[k], on: shown.includes(k)};
+            y += shown.includes(k) ? heights[k] + gap : 0;
+        }
+        return {places, top, total, rows, width: m.v('sidebar.width') ?? 380};
     }
 
     // the shape of a part that can be pointed at
@@ -540,36 +625,12 @@ export const Stage = GObject.registerClass({
         s.append_border(rounded(r.x - pad, r.y - pad, r.w + 2 * pad, r.h + 2 * pad, r.r + pad), [line, line, line, line], Array(4).fill(white(0.9 * a)));
     }
 
-    text(s, string, x, y, size, {weight = 500, colour = white(1), align = 0, mono = false, width = 0, middle = false} = {}) {
-        const layout = this.create_pango_layout(string);
-        const font = Pango.FontDescription.from_string(mono ? 'Adwaita Mono, monospace' : 'Adwaita Sans, Inter, sans-serif');
-        font.set_absolute_size(size * Pango.SCALE);
-        font.set_weight(weight);
-        layout.set_font_description(font);
-        if (width) {
-            layout.set_width(width * Pango.SCALE);
-            layout.set_ellipsize(Pango.EllipsizeMode.END);
-        }
-        let [w, h] = layout.get_pixel_size();
-        if (width && w >= width - 1)
-            w = width;
-        s.save();
-        s.translate(new Graphene.Point({x: x - w * align, y: middle ? y - h / 2 : y}));
-        s.append_layout(layout, colour);
-        s.restore();
-        return [w, h];
+    text(s, string, x, y, size, how) {
+        return drawText(this, s, string, x, y, size, how);
     }
 
     icon(s, paintable, x, y, size, symbolic = null) {
-        if (!paintable)
-            return;
-        s.save();
-        s.translate(new Graphene.Point({x, y}));
-        if (symbolic && paintable.snapshot_symbolic)
-            paintable.snapshot_symbolic(s, size, size, [symbolic, symbolic, symbolic, symbolic]);
-        else
-            paintable.snapshot(s, size, size);
-        s.restore();
+        drawIcon(s, paintable, x, y, size, symbolic);
     }
 
     // Glass over the wallpaper, the way the extensions draw it: blur, colour, tint, a lit rim.
@@ -772,43 +833,57 @@ export const Stage = GObject.registerClass({
 
     _sidebar(s) {
         const a = this._open('sidebar');
-        const m = this._m, D = this._desk, W = 380, pad = 12;
-        const side = this.ease('sidebar.edge', m.v('sidebar.edge') === 'left' ? 0 : 1, 7);
+        const m = this._m, D = this._desk, pad = 12, pack = this._sidebarPack();
+        const side = this.ease('sidebar.edge', m.v('sidebar.edge') === 'left' ? 0 : 1, 7), W = this.ease('sidebar.width', pack.width);
         if (a < 0.01)
             return;
         const g = this._shelfGlass(m.v('sidebar.theme')), ink = al => (g.light ? black(al) : white(al));
         const away = (1 - a) * (W + pad * 2) * (side > 0.5 ? 1 : -1);
         const x = pad + (D.w - W - pad * 2) * side + away;
-        const notes = this.ease('sidebar.notes', m.v('sidebar.notes') ? 1 : 0, 8);
-        const top = BAR + pad, bottom = this.ease('sidebar.end', this._sidebarEnd(), 8) - pad;
-        if (notes > 0.01) {
-            const h = 224 * notes;
-            this.glass(s, x, top, W, h, 20, {...g, alpha: notes});
-            s.push_opacity(notes);
-            s.push_clip(rect(x, top, W, h));
-            this.text(s, 'Today', x + 20, top + 18, 15, {weight: 700, colour: ink(1)});
-            ['Send the slides', 'Buy milk', 'Call the bank at 18:00'].forEach((t, i) => {
-                this.text(s, t, x + 20, top + 48 + i * 28, 14, {colour: ink(0.9)});
-            });
-            this.text(s, 'Upcoming', x + 20, top + 142, 15, {weight: 700, colour: ink(1)});
-            this.text(s, 'Plan the demo', x + 20, top + 172, 14, {colour: ink(0.9)});
+        const draw = {
+            notes: (y, h) => {
+                this.text(s, 'Today', x + 20, y + 18, 15, {weight: 700, colour: ink(1)});
+                ['Send the slides', 'Buy milk', 'Call the bank at 18:00', 'Book the train', 'Water the plants', 'Reply to Asha'].forEach((t, i) =>
+                    this.text(s, t, x + 20, y + 48 + i * 28, 14, {colour: ink(0.9)}));
+                this.text(s, 'Upcoming', x + 20, y + 232, 15, {weight: 700, colour: ink(1)});
+                ['Plan the demo', 'Renew the passport', 'Dentist on Friday', 'Call home', 'Pay the rent'].forEach((t, i) =>
+                    this.text(s, t, x + 20, y + 262 + i * 28, 14, {colour: ink(0.9)}));
+            },
+            player: (y, h) => {
+                const top = this.ease('player.top', m.v('sidebar.playersize') === 'large' ? 1 : 0), seek = this.ease('player.seek', m.v('sidebar.playersize') === 'small' ? 0 : 1);
+                this.text(s, 'Speakers', x + 24, y + 18, 12.5, {colour: ink(0.7 * top)});
+                const line = y + 18 + 26 * top;
+                this.text(s, 'Golden Hour', x + 24, line, 16, {weight: 700, colour: ink(1)});
+                this._fill(s, x + 24, line + 42, W - 48, 4, 2, ink(0.22 * seek));
+                this._fill(s, x + 24, line + 42, (W - 48) * 0.42, 4, 2, ink(0.95 * seek));
+                this._fill(s, x + 24 + (W - 48) * 0.42 - 8, line + 36, 16, 16, 8, ink(seek));
+                for (const [dx, d] of [[-62, 34], [0, 44], [62, 34]])
+                    this._fill(s, x + W / 2 + dx - d / 2, y + h - 38 - d / 2, d, d, d / 2, ink(dx ? 0.12 : 0.95));
+            },
+            downloads: (y, h) => {
+                const files = ['slides-final.pdf', 'fedora-45.iso', 'photos.zip', 'talk.mp4', 'fonts.tar.xz', 'notes.epub', 'map.png', 'song.flac'];
+                for (let i = 0; i < 8 && 26 + i * 35 < h; i++) {
+                    this.text(s, files[i], x + 20, y + 26 + i * 35, 13, {middle: true, width: W - 170, colour: ink(1)});
+                    this.text(s, i ? '8.4 MB/s' : 'Downloaded · Show', x + W - 20, y + 26 + i * 35, 13, {middle: true, align: 1, weight: 600, colour: ink(0.85)});
+                }
+            },
+        };
+        let top = Infinity, bottom = 0;
+        for (const [k, p] of Object.entries(pack.places)) {
+            const on = this.ease(`widget.${k}`, p.on ? 1 : 0, 9), y = this.ease(`widget.y.${k}`, p.y, 10), h = this.ease(`widget.h.${k}`, p.h, 10);
+            if (on < 0.01)
+                continue;
+            this.glass(s, x, y, W, h, k === 'downloads' ? 20 : 28, {...g, alpha: on});
+            s.push_opacity(on);
+            s.push_clip(rect(x, y, W, h - 6));
+            draw[k](y, h);
             s.pop();
             s.pop();
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y + h);
         }
-        const py = top + (224 + pad) * notes;
-        this.glass(s, x, py, W, 176, 20, g);
-        this.text(s, 'Now playing', x + 24, py + 22, 12.5, {colour: ink(0.7)});
-        this.text(s, 'Golden Hour', x + 24, py + 44, 16, {weight: 700, colour: ink(1)});
-        this._fill(s, x + 24, py + 86, W - 48, 4, 2, ink(0.22));
-        this._fill(s, x + 24, py + 86, (W - 48) * 0.42, 4, 2, ink(0.95));
-        this._fill(s, x + 24 + (W - 48) * 0.42 - 8, py + 80, 16, 16, 8, ink(1));
-        for (const [dx, d] of [[-62, 34], [0, 44], [62, 34]])
-            this._fill(s, x + W / 2 + dx - d / 2, py + 138 - d / 2, d, d, d / 2, ink(dx ? 0.12 : 0.95));
-        const dy = bottom - 46;
-        this.glass(s, x, dy, W, 46, 20, g);
-        this.text(s, 'slides-final.pdf', x + 20, dy + 23, 13, {middle: true, colour: ink(1)});
-        this.text(s, 'Downloaded · Show', x + W - 20, dy + 23, 13, {middle: true, align: 1, weight: 600, colour: ink(0.85)});
-        this._spot('sidebar', x, top, W, bottom - top, 20);
+        if (bottom)
+            this._spot('sidebar', x, top, W, bottom - top, 28);
     }
 
     _quick(s) {
@@ -819,24 +894,39 @@ export const Stage = GObject.registerClass({
         const g = {...this._shelfGlass(m.v('quick.theme')), alpha: a}, ink = al => (g.light ? black(al) : white(al));
         const theme = Gtk.IconTheme.get_for_display(this.get_display());
         const sym = name => theme.lookup_icon(name, null, 18, 2, Gtk.TextDirection.NONE, Gtk.IconLookupFlags.FORCE_SYMBOLIC);
-        for (const [i, name] of ['camera-photo-symbolic', 'org.gnome.Settings-symbolic', 'system-lock-screen-symbolic', 'system-shutdown-symbolic'].entries()) {
-            const bx = i < 2 ? x + i * 50 : x + W - (4 - i) * 50 + 10;
-            this.glass(s, bx, y, 40, 40, 20, g);
-            this.icon(s, sym(name), bx + 11, y + 11, 18, ink(a));
+        const table = v => (typeof v === 'object' && v ? v : {}), looks = table(m.v('quick.look'));
+        const shapeOf = id => SHAPES[looks[id]?.shape] ?? SHAPES[m.v('quick.shape')] ?? 0.5;
+        const iconAt = (id, usual, cx, cy, size, al = 1) => this.icon(s, iconFor(this, typeof looks[id]?.icon === 'string' ? looks[id].icon : null, usual, size), cx - size / 2, cy - size / 2, size, ink(al));
+        this.glass(s, x, y, 40, 40, 20, g);
+        this.icon(s, sym('document-edit-symbolic'), x + 11, y + 11, 18, ink(a));
+        const ids = (v, otherwise) => [...new Set((Array.isArray(v) ? v : otherwise).filter(t => typeof t === 'string'))];
+        const usual = {screenshot: 'screenshooter-symbolic', settings: 'org.gnome.Settings-symbolic', lock: 'system-lock-screen-symbolic', power: 'system-shutdown-symbolic'};
+        const buttons = ids(m.v('quick.buttons'), Object.keys(usual)).filter(id => usual[id]);
+        for (const id of Object.keys(usual)) {
+            const i = buttons.indexOf(id), on = this.ease(`button.${id}`, i >= 0 ? 1 : 0), round = 40 * this.ease(`shape.${id}`, shapeOf(id));
+            const bx = this.ease(`button.x.${id}`, x + W - 40 - (buttons.length - 1 - Math.max(0, i)) * 50);
+            if (on > 0.01) {
+                this.glass(s, bx, y, 40, 40, round, {...g, alpha: a * on});
+                iconAt(id, usual[id], bx + 20, y + 20, 18, a * on);
+            }
         }
-        const saved = m.stores.control.get('tiles');
-        const tiles = (Array.isArray(saved) ? saved : m.tileIds.shown).slice(0, 10);
-        const w = (W - gap) / 2, top = y + 50;
+        const tiles = ids(m.v('quick.tiles'), m.tileIds.shown);
+        const top = y + 50, size = this.ease('quick.iconsize', m.v('quick.iconsize') ?? 18);
+        const spans = tiles.map(id => ({id, span: SIZES[looks[id]?.size] ?? SIZES.medium}));
+        const places = flow(spans, {x, y: top, width: W, height: 60, gap, cols: COLUMNS});
         s.push_opacity(a);
-        tiles.forEach((id, i) => {
+        for (const id of tiles) {
             // tiles glide to their new places when they are rearranged
-            const tx = this.ease(`tile.x.${id}`, x + (i % 2) * (w + gap)), ty = this.ease(`tile.y.${id}`, top + Math.floor(i / 2) * 70);
+            const p = places.rects[id];
+            const tx = this.ease(`tile.x.${id}`, p.x), ty = this.ease(`tile.y.${id}`, p.y), w = this.ease(`tile.w.${id}`, p.w), wide = clamp((w - 100) / 50, 0, 1);
+            const dx = tx + 11 * wide + (w - 38) / 2 * (1 - wide);
             this.glass(s, tx, ty, w, 60, 20, {...g, alpha: 1});
-            this._fill(s, tx + 11, ty + 11, 38, 38, 19, ink(0.16));
-            this.icon(s, sym(TILE_ICONS[id] ?? 'application-x-addon-symbolic'), tx + 21, ty + 21, 18, ink(1));
-            this.text(s, tileName(id), tx + 58, ty + 30, 14, {weight: 600, middle: true, width: w - 68, colour: ink(1)});
-        });
-        const sy = this.ease('quick.slider', top + Math.ceil(tiles.length / 2) * 70);
+            this._fill(s, dx, ty + 11, 38, 38, 38 * this.ease(`shape.${id}`, shapeOf(id)), ink(0.16));
+            iconAt(id, TILE_ICONS[id] ?? 'application-x-addon-symbolic', dx + 19, ty + 30, size);
+            if (wide > 0.02)
+                this.text(s, tileName(id), tx + 58, ty + 30, 14, {weight: 600, middle: true, width: Math.max(1, w - 68), colour: ink(wide)});
+        }
+        const sy = this.ease('quick.slider', (tiles.length ? places.bottom : top - gap) + gap);
         this.glass(s, x, sy, W, 56, 20, {...g, alpha: 1});
         this._fill(s, x + 52, sy + 25, W - 74, 6, 3, ink(0.2));
         this._fill(s, x + 52, sy + 25, (W - 74) * 0.62, 6, 3, ink(0.95));
@@ -855,6 +945,7 @@ export const Stage = GObject.registerClass({
         this.text(s, 'Meeting in 10 minutes', nx + 70, ny + 20, 14.5, {weight: 700, colour: ink(1)});
         this.text(s, 'Room 2, bring the slides', nx + 70, ny + 44, 13.5, {colour: ink(0.8)});
         s.pop();
+        this._quickEnd = (tiles.length ? places.bottom : top) + 100;
         this._spot('quick', x, y, W, sy + 56 - y, 20);
     }
 

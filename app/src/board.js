@@ -12,6 +12,7 @@
 //   name(id)              what it is called
 //   draw(face, s, w, h)   draws one (face: id, board, zone)
 //   commit(label, state)  keep this
+//   preview(state)        this is what letting go now would do; null: nothing is held any more
 //
 // Pointer: drag to move, pull the far edge to resize, click to choose (or, in the tray, to add).
 // Keys on a focused one: arrows go to its neighbours, Ctrl+arrows move it, + and - resize it, Delete
@@ -54,7 +55,8 @@ class GoldengateFace extends Gtk.Widget {
 });
 
 export const Board = GObject.registerClass({
-    Signals: {'chosen': {}},
+    // chosen: another one is; placed: things have new places
+    Signals: {'chosen': {}, 'placed': {}},
 }, class GoldengateBoard extends Gtk.Widget {
     constructor(plan, title) {
         super({css_classes: ['board'], hexpand: true, accessible_role: Gtk.AccessibleRole.GROUP});
@@ -83,10 +85,12 @@ export const Board = GObject.registerClass({
         const keys = new Gtk.EventControllerKey();
         keys.connect('key-pressed', (c, key, code, mods) => this._key(key, mods));
         this.add_controller(keys);
-        this.connect('destroy', () => {
+        // GTK wants a widget's children gone before it is: they are made again if it comes back
+        this.connect('unrealize', () => {
             for (const f of this._faces.values())
                 f.unparent();
             this._faces.clear();
+            this._width = 0;
         });
         this.connect('unmap', () => this.letGo());
         this._place(true);
@@ -136,6 +140,12 @@ export const Board = GObject.registerClass({
         return this.plan.zones.find(z => this._state.lists[z].includes(id)) ?? null;
     }
 
+    // Where one is heading, for something that points at it.
+    placeOf(id) {
+        const s = this._faces.get(id)?.spring;
+        return s ? {x: s.x.to, y: s.y.to, w: s.w.to, h: s.h.to} : null;
+    }
+
     // ---- places ----
     // Everything's target for the state as it is; `jump`: be there at once.
     _place(jump = false) {
@@ -148,6 +158,8 @@ export const Board = GObject.registerClass({
             this._state.lists[zone].forEach((id, i, all) => {
                 let f = this._faces.get(id);
                 if (!f) {
+                    if (!this.get_realized())
+                        return; // made when it is
                     f = new Face(this, id);
                     f.set_parent(this);
                     this._faces.set(id, f);
@@ -195,6 +207,8 @@ export const Board = GObject.registerClass({
             this._tall.jump(l.height);
         this.queue_resize();
         this._run();
+        this.plan.preview(h?.moved ? this._state : null);
+        this.emit('placed');
     }
 
     _run() {
@@ -303,8 +317,15 @@ export const Board = GObject.registerClass({
         if (a < 0.01)
             return;
         s.push_opacity(a);
-        if (lift > 0.01)
-            s.append_outset_shadow(rounded(p.x.v, p.y.v, p.w.v, p.h.v, 18), rgba(0, 0, 0, 0.34 * lift), 0, 10 * lift, 0, 26 * lift);
+        if (lift > 0.01) {
+            const k = p.scale.v, w = p.w.v * k, h = p.h.v * k, r = Math.min(18, w / 2) * k, box = rounded(p.x.v - (w - p.w.v) / 2, p.y.v - (h - p.h.v) / 2, w, h, r);
+            s.append_outset_shadow(box, rgba(0, 0, 0, 0.34 * lift), 0, 10 * lift, 0, 26 * lift);
+            // in the air it is solid: what it passes over does not show through
+            const light = this.get_color().red < 0.5;
+            s.push_rounded_clip(box);
+            s.append_color(light ? rgba(0.95, 0.95, 0.96, 0.94 * lift) : rgba(0.23, 0.23, 0.25, 0.94 * lift), box.bounds);
+            s.pop();
+        }
         this.snapshot_child(f, s);
         s.pop();
     }
@@ -315,7 +336,7 @@ export const Board = GObject.registerClass({
         if (!label)
             return;
         const w = drawText(this, null, label, 0, 0, 13, {weight: 600})[0] + 24, p = f.spring;
-        const x = clamp(p.x.v + p.w.v / 2 - w / 2, 0, Math.max(0, this._width - w)), y = Math.max(0, p.y.v + p.h.v / 2 - 14);
+        const x = clamp(p.x.v + p.w.v / 2 - w / 2, 0, Math.max(0, this._width - w)), y = Math.max(0, p.y.v - 34);
         s.push_rounded_clip(rounded(x, y, w, 28, 14));
         s.append_color(rgba(0.08, 0.08, 0.09, 0.92), rect(x, y, w, 28));
         s.pop();
@@ -439,7 +460,7 @@ export const Board = GObject.registerClass({
             return;
         this.set_cursor_from_name(null);
         if (h.moved)
-            this._commit(h.before, h.kind === 'size' ? 'size' : 'place', h.id);
+            this._commit(h.before, h.kind === 'size' ? 'Resized' : this._zoneOf(h.id) === this.plan.tray ? 'Put away' : 'Moved', h.id);
         else if (h.part === 'badge')
             this.putAway(h.id);
         else if (this._zoneOf(h.id) === this.plan.tray)
@@ -472,7 +493,7 @@ export const Board = GObject.registerClass({
     // ---- what can be done to one ----
     _commit(before, what, id) {
         if (!same(before, this._state))
-            this.plan.commit(`${this.plan.name(id)}, ${what}`, this._state);
+            this.plan.commit(`${what} ${this.plan.name(id)}`, this._state);
     }
 
     _change(id, what, state) {
@@ -480,10 +501,8 @@ export const Board = GObject.registerClass({
         this._state = state;
         this._place();
         this._commit(before, what, id);
-        const f = this._faces.get(id);
-        const list = f && this._state.lists[f.zone];
-        f?.announce(f.zone === this.plan.tray ? `${this.plan.name(id)} is not shown`
-            : `${this.plan.name(id)}, ${list.indexOf(id) + 1} of ${list.length}`, Gtk.AccessibleAnnouncementPriority.MEDIUM);
+        // (a screen reader hears the new label of the focused one. Gtk.Accessible.announce would say
+        // more, but GTK 4.24 crashes in it when the session has no accessibility bus.)
     }
 
     putAway(id) {
@@ -491,18 +510,18 @@ export const Board = GObject.registerClass({
             return;
         if (this.chosen === id)
             this.choose(null);
-        this._change(id, 'hidden', {...this._state, lists: placed(this._state.lists, id, this.plan.tray, 0)});
+        this._change(id, 'Put away', {...this._state, lists: placed(this._state.lists, id, this.plan.tray, 0)});
     }
 
     bringBack(id) {
         const zone = this.plan.zones.find(z => z !== this.plan.tray && this.plan.accepts(id, z));
         if (this._zoneOf(id) === this.plan.tray && this.plan.writable())
-            this._change(id, 'shown', {...this._state, lists: placed(this._state.lists, id, zone, this._state.lists[zone].length)});
+            this._change(id, 'Added', {...this._state, lists: placed(this._state.lists, id, zone, this._state.lists[zone].length)});
     }
 
     resize(id, value) {
         if (value !== this.sizeOf(id) && this.plan.writable())
-            this._change(id, 'size', {...this._state, sizes: {...this._state.sizes, [id]: value}});
+            this._change(id, 'Resized', {...this._state, sizes: {...this._state.sizes, [id]: value}});
     }
 
     // ---- keys ----
@@ -546,7 +565,7 @@ export const Board = GObject.registerClass({
             }
             if (next && this.plan.writable() && this.plan.accepts(id, next.zone)) {
                 const {lists} = this._state;
-                this._change(id, 'place', {...this._state, lists: placed(lists, id, next.zone, lists[next.zone].indexOf(next.id))});
+                this._change(id, 'Moved', {...this._state, lists: placed(lists, id, next.zone, lists[next.zone].indexOf(next.id))});
             }
             return true;
         }

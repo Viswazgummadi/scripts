@@ -6,14 +6,17 @@ import Gdk from 'gi://Gdk';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Graphene from 'gi://Graphene';
 import Gtk from 'gi://Gtk';
 import {STATE, isMine} from './shell.js';
 import {allowed, caps, normal} from './keys.js';
 import {PARTS, UUID, partOf} from './model.js';
-import {box, button, label, settingRows} from './rows.js';
-import {tileName} from './stage.js';
+import {chooseIcon} from './iconpicker.js';
+import {changeLook, isButton, itemName, lookOf, quickBoard, sidebarBoard} from './plans.js';
+import {box, button, label, picker, settingRows} from './rows.js';
+import {iconFor} from './stage.js';
 import {CONFIG} from './stores.js';
-import {ago, same} from './util.js';
+import {ago} from './util.js';
 
 // Rebuild `into` whenever `source` says something changed, while it is on screen.
 function live(into, sources, build) {
@@ -129,7 +132,11 @@ function settingsPage(app, part) {
             }
         }
     }));
-    page.append(settingRows(model, settings));
+    if (part.id === 'quick' && extensions.installed(UUID.control))
+        page.append(quickArranger(app));
+    if (part.id === 'sidebar' && extensions.installed(UUID.shelf))
+        page.append(sidebarArranger(app));
+    page.append(settingRows(model, settings.filter(s => !s.board && s.kind !== 'data')));
     const more = (part.uuids ?? []).filter(u => u === UUID.launcher || u === UUID.shelf || u === UUID.tiles || u === UUID.lamp || u === UUID.dash);
     const files = {
         launcher: ['Web shortcuts, quick keys and projects', GLib.build_filenamev([CONFIG, 'lucent-launcher', 'config.json'])],
@@ -137,8 +144,6 @@ function settingsPage(app, part) {
         terminal: ['Everything else in kitty.conf', GLib.build_filenamev([CONFIG, 'kitty', 'kitty.conf'])],
         bar: ['Where each tile sits', GLib.build_filenamev([CONFIG, 'lucent-tiles', 'layout.json'])],
     }[part.id];
-    if (part.id === 'quick')
-        page.append(tilesEditor(app));
     if (part.id === 'lock' && app.extensions.installed(UUID.unlock))
         page.append(countPassword(app));
     const links = [];
@@ -163,52 +168,54 @@ function link(title, under, onClick) {
     return b;
 }
 
-// Which Quick Settings tiles show, and in what order (what the pencil in Quick Settings does).
-function tilesEditor(app) {
-    const store = app.model.stores.control;
-    const outer = box(true, 0);
-    if (!app.extensions.installed(UUID.control))
-        return outer;
-    outer.append(label('Tiles', 'group'));
-    outer.append(live(box(true, 0), [store], into => {
-        const saved = store.get('tiles'), strings = v => (Array.isArray(v) ? v.filter(t => typeof t === 'string') : []);
-        const tiles = [...new Set(Array.isArray(saved) ? strings(saved) : app.model.tileIds.shown)];
-        const known = [...new Set([...app.model.tileIds.known, ...strings(store.get('known')), ...tiles])];
-        const save = next => {
-            if (!store.writable() || same(next, tiles))
-                return;
-            const put = list => {
-                store.set('tiles', list);
-                store.set('known', known);
-            };
-            put(next);
-            app.history.push({id: null, label: 'Tiles', undo: () => put(tiles), redo: () => put(next)});
-        };
-        const row = (id, i) => {
-            const on = i >= 0;
-            const swap = by => {
-                const next = [...tiles];
-                [next[i], next[i + by]] = [next[i + by], next[i]];
-                save(next);
-            };
-            const up = button('', () => swap(-1), {css: 'icon', icon: 'go-up-symbolic', tip: `${tileName(id)} earlier`});
-            const down = button('', () => swap(1), {css: 'icon', icon: 'go-down-symbolic', tip: `${tileName(id)} later`});
-            up.sensitive = i > 0;
-            down.sensitive = on && i < tiles.length - 1;
-            up.name = `keep-up-${id}`;
-            down.name = `keep-down-${id}`;
-            const flip = new Gtk.Switch({active: on, valign: Gtk.Align.CENTER, name: `keep-${id}`});
-            flip.update_property([Gtk.AccessibleProperty.LABEL], [tileName(id)]);
-            flip.connect('notify::active', () => save(flip.active ? [...tiles, id] : tiles.filter(t => t !== id)));
-            const line = box(false, 6, [label(tileName(id), 'name', {hexpand: true}), on ? up : null, on ? down : null, flip], {css_classes: ['row', 'tile-row']});
-            line.sensitive = store.writable();
-            return line;
-        };
-        tiles.forEach((id, i) => into.append(row(id, i)));
-        known.filter(id => !tiles.includes(id)).forEach(id => into.append(row(id, -1)));
-        into.append(label('A tile this computer has no hardware for stays out of Quick Settings.', 'hint'));
-    }));
-    return outer;
+// The board; clicking one on it opens what else can be changed about it, right there.
+function quickArranger(app) {
+    const {model} = app, board = quickBoard(app);
+    const look = id => lookOf(model, id), change = (id, what) => model.set('quick.look', changeLook(model.saved('quick.look'), id, what));
+    const chosen = {on: f => {
+        const id = board.connect('chosen', () => f());
+        return () => board.disconnect(id);
+    }};
+    const card = live(box(true, 0, [], {css_classes: ['one']}), [model.stores.control, chosen], into => {
+        const id = board.chosen;
+        if (!id)
+            return;
+        const {icon, usual, ownShape} = look(id);
+        into.append(box(false, 8, [new Gtk.Image({paintable: iconFor(board, icon, usual, 24), pixel_size: 24}), label(itemName(id), 'name', {hexpand: true}),
+            button('Hide', () => board.putAway(id), {css: 'pill quiet'})]));
+        if (!isButton(id))
+            into.append(picker('Size', [['small', 'Small'], ['medium', 'Medium'], ['wide', 'Wide']], board.sizeOf(id), v => board.resize(id, v)));
+        into.append(picker('Shape', [['', 'As the rest'], ['circle', 'Circle'], ['soft', 'Soft'], ['square', 'Square']], ownShape ?? '', v => change(id, {shape: v || null})));
+        const pick = button('Another icon…', () => {
+            pop.popdown();
+            chooseIcon(app, `Icon for ${itemName(id)}`, icon, next => change(id, {icon: next}));
+        }, {css: 'pill quiet'});
+        into.append(box(false, 8, [pick, icon ? button('Its own icon', () => change(id, {icon: null}), {css: 'pill quiet'}) : null], {margin_top: 10}));
+        if (icon)
+            into.append(label('This icon stays the same whatever the tile is doing.', 'hint', {margin_top: 8, max_width_chars: 34}));
+        else if (!isButton(id) && board.sizeOf(id) === 'small')
+            into.append(label('Small tiles switch with a click. Hold one to open its page in Settings.', 'hint', {margin_top: 8, max_width_chars: 34}));
+    });
+    const holder = box(true, 0, [label('Drag to move. Pull the right edge to resize. Click for shape and icon.', 'hint', {margin_bottom: 10}), board], {margin_bottom: 6});
+    const pop = new Gtk.Popover({child: card, position: Gtk.PositionType.BOTTOM, width_request: 312});
+    pop.set_parent(holder);
+    const point = () => {
+        const at = board.chosen && board.placeOf(board.chosen);
+        const [ok, origin] = at ? board.compute_point(holder, new Graphene.Point({x: at.x, y: at.y})) : [false];
+        if (ok)
+            pop.set_pointing_to(new Gdk.Rectangle({x: origin.x, y: origin.y, width: at.w, height: at.h}));
+        return ok;
+    };
+    board.connect('chosen', () => (point() ? pop.popup() : pop.popdown()));
+    board.connect('placed', () => pop.visible && point());
+    pop.connect('closed', () => board.choose(null));
+    holder.connect('unrealize', () => pop.popdown());
+    return holder;
+}
+
+function sidebarArranger(app) {
+    return box(true, 0, [label('Drag to move. Pull the bottom edge to resize.', 'hint', {margin_bottom: 10}), sidebarBoard(app),
+        label('The player and the downloads show only while there is something in them.', 'hint', {margin_top: 8, margin_bottom: 4})]);
 }
 
 function countPassword(app) {

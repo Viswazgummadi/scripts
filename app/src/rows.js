@@ -184,6 +184,20 @@ export function settingRows(model, settings) {
     return out;
 }
 
+// A choice of a few, for something that is not a Setting. choices: [[id, text]]
+export function picker(name, choices, now, onPick) {
+    const row = new Gtk.Box({css_classes: ['choice'], homogeneous: true, accessible_role: Gtk.AccessibleRole.RADIO_GROUP});
+    row.update_property([Gtk.AccessibleProperty.LABEL], [name]);
+    let first = null;
+    for (const [id, text] of choices) {
+        const b = new Gtk.ToggleButton({child: new Gtk.Label({label: text, ellipsize: 3}), group: first, active: id === now, name: `keep-${name}-${id}`});
+        first ??= b;
+        b.connect('toggled', () => b.active && onPick(id));
+        row.append(b);
+    }
+    return row;
+}
+
 export const later = fn => GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
     fn();
     return GLib.SOURCE_REMOVE;

@@ -24,7 +24,7 @@ export const PARTS = [
     {id: 'dock', title: 'Dock', about: 'Icons that swell under the pointer.', onStage: true, uuids: [UUID.dash, UUID.dock]},
     {id: 'bar', title: 'Top bar', about: 'The strip along the top, and its tiles.', onStage: true, uuids: [UUID.glass, UUID.tiles, UUID.corner]},
     {id: 'launcher', title: 'Launcher', about: 'Apps, files, sums and commands from one line.', onStage: true, uuids: [UUID.launcher]},
-    {id: 'sidebar', title: 'Sidebar', about: 'Your player and downloads, from the screen edge.', onStage: true, uuids: [UUID.shelf]},
+    {id: 'sidebar', title: 'Sidebar', about: 'What slides in from the screen edge.', onStage: true, uuids: [UUID.shelf]},
     {id: 'quick', title: 'Quick Settings', about: 'Your tiles, the clock menu and notifications.', onStage: true, uuids: [UUID.control]},
     {id: 'windows', title: 'Windows', about: 'How windows switch, shrink and close.', onStage: true, uuids: [UUID.dissolve, UUID.glass, UUID.lamp]},
     {id: 'lock', title: 'Lock screen', about: 'What waits for you when you come back.', onStage: true, uuids: [UUID.lock, UUID.unlock]},
@@ -118,6 +118,7 @@ export class Model extends Emitter {
     constructor(history, defaults) {
         super();
         this.history = history;
+        this.previewed = new Emitter();
         const config = (...p) => GLib.build_filenamev([CONFIG, ...p]);
         const gs = (name, uuid) => new GsStore(`org.gnome.shell.extensions.${name}`, uuid);
         this.stores = {
@@ -144,8 +145,29 @@ export class Model extends Emitter {
             store.on(path => this.emit(path));
     }
 
+    set(id, value) {
+        this.settings.get(id)?.set(value);
+    }
+
+    // the value to show: what a drag would make of it, while one goes on
     v(id) {
+        return this._preview?.[id] ?? this.saved(id);
+    }
+
+    saved(id) {
         return this.settings.get(id)?.value;
+    }
+
+    get previewing() {
+        return Boolean(this._preview);
+    }
+
+    // {id: value} not kept yet, or null for none
+    preview(values) {
+        if (!values && !this._preview)
+            return;
+        this._preview = values;
+        this.previewed.emit();
     }
 
     in(part) {
@@ -171,6 +193,9 @@ export class Model extends Emitter {
         const range = (id, store, path, label, min, max, step, format, extra) =>
             add(id, store, path, 'range', label, {min, max, step, format, ...extra});
         const choice = (id, store, path, label, choices, extra) => add(id, store, path, 'choice', label, {choices, ...extra});
+        // set on a board (plans.js): `data` has no control of its own, `board` ones are only found by searching
+        const data = (id, store, path, label, usual, extra) => add(id, store, path, 'data', label, {usual, ...extra});
+        const board = true;
 
         part = 'dock'; group = null;
         range('mag', S.dock, 'magnification', 'Magnification', 1, 2.5, 0.05, times, {uuid: UUID.dock, keywords: 'zoom swell grow hover'});
@@ -219,7 +244,15 @@ export class Model extends Emitter {
 
         part = 'sidebar'; group = null;
         choice('edge', S.shelf, 'edge', 'Side', [['left', 'Left'], ['right', 'Right']], {uuid: UUID.shelf, keywords: 'edge position'});
-        toggle('notes', S.shelf, 'notes', 'Notes', {uuid: UUID.shelf, hint: 'Tasks and lists above the player', keywords: 'todo tasks'});
+        choice('align', S.shelf, 'align', 'Sits at', [['top', 'Top'], ['center', 'Middle'], ['bottom', 'Bottom']], {uuid: UUID.shelf, usual: 'center', keywords: 'position place vertical'});
+        range('width', S.shelf, 'width', 'Width', 300, 560, 10, px, {uuid: UUID.shelf, usual: 380, keywords: 'size wide narrow'});
+        data('order', S.shelf, 'order', 'Order of the widgets', ['notes', 'player', 'downloads'], {uuid: UUID.shelf});
+        toggle('notes', S.shelf, 'notes', 'Notes', {uuid: UUID.shelf, board, hint: 'Tasks and lists', keywords: 'todo tasks widget'});
+        toggle('player', S.shelf, 'player', 'Player', {uuid: UUID.shelf, board, usual: true, keywords: 'music media widget'});
+        toggle('downloads', S.shelf, 'downloads', 'Downloads', {uuid: UUID.shelf, board, usual: true, keywords: 'files browser widget'});
+        range('notesheight', S.shelf, 'notesHeight', 'Notes take up to', 20, 100, 5, v => (v >= 100 ? 'what they need' : `${v}% of the screen`), {uuid: UUID.shelf, board, usual: 100, keywords: 'size height tall'});
+        choice('playersize', S.shelf, 'playerSize', 'Player size', [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']], {uuid: UUID.shelf, board, usual: 'large', keywords: 'music media compact'});
+        range('rows', S.shelf, 'downloadRows', 'Downloads at a time', 1, 8, 1, v => `${v}`, {uuid: UUID.shelf, board, usual: 3, keywords: 'size rows'});
         choice('style', S.shelf, 'glass.style', 'Glass', [['liquid', 'Liquid'], ['frosted', 'Frosted']], {uuid: UUID.shelf, hint: 'Quick Settings uses the same glass'});
         const liquid = m => m.v('sidebar.style') === 'liquid', frosted = m => m.v('sidebar.style') === 'frosted';
         range('tint', S.shelf, 'glass.tint', 'Tint', 0.1, 0.9, 0.02, pct, {uuid: UUID.shelf, when: liquid, hint: 'Higher is darker and easier to read', keywords: 'glass opacity transparent'});
@@ -235,6 +268,12 @@ export class Model extends Emitter {
         toggle('tidy', S.shelf, 'tidy', 'Move finished tasks out each day', {uuid: UUID.shelf, when: 'sidebar.notes'});
 
         part = 'quick'; group = null;
+        choice('shape', S.control, 'shape', 'Shape of the icons', [['circle', 'Circle'], ['soft', 'Soft'], ['square', 'Square']], {uuid: UUID.control, usual: 'circle', keywords: 'round rounded tiles buttons'});
+        range('iconsize', S.control, 'iconSize', 'Icon size in the tiles', 12, 28, 1, px, {uuid: UUID.control, usual: 18, keywords: 'big small'});
+        data('tiles', S.control, 'tiles', 'Tiles', this.tileIds.shown, {uuid: UUID.control});
+        data('known', S.control, 'known', 'Tiles seen', undefined, {uuid: UUID.control});
+        data('look', S.control, 'look', 'Looks of single tiles', {}, {uuid: UUID.control});
+        data('buttons', S.control, 'buttons', 'Buttons', ['screenshot', 'settings', 'lock', 'power'], {uuid: UUID.control});
         toggle('gestures', S.control, 'gestures', 'Hold or right-click opens a tile’s page', {uuid: UUID.control, keywords: 'gesture settings'});
         range('hold', S.control, 'hold', 'Hold for', 200, 2000, 50, ms, {uuid: UUID.control, when: 'quick.gestures', keywords: 'long press'});
         toggle('hidemedia', S.control, 'hideMedia', 'Leave the player out of the clock menu', {uuid: UUID.control, hint: 'The sidebar has one', keywords: 'music media calendar'});

@@ -13,11 +13,18 @@ const t = {
     get ui() {
         return globalThis.goldengate.ui;
     },
-    shot(name) {
+    // (while something is still being laid out there is no picture: the next frame has one)
+    async shot(name) {
         const w = this.ui.window, paint = new Gtk.WidgetPaintable({widget: w});
-        const s = new Gtk.Snapshot();
-        paint.snapshot(s, w.get_width(), w.get_height());
-        const texture = w.get_renderer().render_texture(s.to_node(), new Graphene.Rect().init(0, 0, w.get_width(), w.get_height()));
+        let node = null;
+        for (let i = 0; i < 50 && !node; i++) {
+            const s = new Gtk.Snapshot();
+            paint.snapshot(s, w.get_width(), w.get_height());
+            node = s.to_node();
+            if (!node)
+                await wait(7);
+        }
+        const texture = w.get_renderer().render_texture(node, new Graphene.Rect().init(0, 0, w.get_width(), w.get_height()));
         texture.save_to_png(`${OUT}/${name}.png`);
         print(`shot ${name} ${w.get_width()}x${w.get_height()}`);
     },

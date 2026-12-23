@@ -10,6 +10,9 @@ const U = await import('../src/util.js');
 const {JsonStore, KittyStore, MicroStore, LengthStore} = await import('../src/stores.js');
 const {History} = await import('../src/history.js');
 const Pending = await import('../src/pending.js');
+const A = await import('../src/arrange.js');
+const Control = await import('../../lucent/extensions/control/core/blocks.js');
+const Tiles = await import('../../lucent/extensions/control/core/tiles.js');
 
 let failed = 0, count = 0;
 const eq = (a, b, what) => {
@@ -55,6 +58,45 @@ eq(U.camera(null, desk, 800, 450), {x: 1280, y: 720, scale: 0.3125}, 'whole desk
 const cam = U.camera({x: 900, y: 1340, w: 760, h: 100}, desk, 760, 428);
 eq([cam.scale, cam.y], [1, 1440 - 214], 'camera stays on the desktop');
 eq(U.camera({x: 0, y: 0, w: 10, h: 10}, {w: 1080, h: 1920}, 760, 428, 0.1).x, 540, 'portrait monitor');
+
+// boards
+eq([A.COLUMNS, A.SIZES, A.SHAPES], [Tiles.COLUMNS, Tiles.SIZES, Tiles.SHAPES], 'the app and Lucent Control mean the same sizes and shapes');
+let seed = 7;
+const dice = n => (seed = (seed * 16807) % 2147483647) % n;
+for (let round = 0; round < 40; round++) {
+    const list = Array.from({length: dice(12)}, (_, i) => ({id: `t${i}`, key: `t${i}`, span: [1, 2, 4][dice(3)], height: 60}));
+    const mine = A.flow(list, {x: 10, y: 10, width: 350, height: 60});
+    const real = Control.layout({width: 370, pad: 10, gap: 12, rowGap: 8, colGap: 8, columns: 4, tiles: list}).items;
+    ok(list.every(({id}) => Math.abs(mine.rects[id].x - real[id].x) < 1.01 && mine.rects[id].y === real[id].y && Math.abs(mine.rects[id].w - real[id].width) < 1.01), `board and Quick Settings agree (${round})`);
+    const again = A.flow(mine.order.map(id => list.find(t => t.id === id)), {x: 10, y: 10, width: 350, height: 60});
+    eq([again.order, again.rects], [mine.order, Object.fromEntries(mine.order.map(id => [id, mine.rects[id]]))], 'reading order draws the same');
+    if (list.length) { // held right over any tile's place, it goes exactly there
+        const lists = {a: mine.order, b: []}, held = mine.order[dice(list.length)];
+        const rectOf = l => A.flow(l.a.map(id => list.find(t => t.id === id)), {width: 350, height: 60}).rects[held];
+        const goal = A.placed(lists, held, 'a', dice(list.length)), r = rectOf(goal);
+        const got = rectOf(A.placed(lists, held, 'a', A.nearestPlace(lists, held, ['a'], rectOf, r.x + r.w / 2, r.y + r.h / 2).index));
+        eq([got.x, got.y], [r.x, r.y], 'nearest place');
+    }
+}
+const column = l => (l.b.includes('x') ? {x: 0, y: 500, w: 100, h: 40} : {x: 0, y: l.a.indexOf('x') * 50, w: 100, h: 40});
+const col = {a: ['x', 'y', 'z'], b: []};
+eq(A.nearestPlace(col, 'x', ['a', 'b'], column, 50, 47, {zone: 'a', index: 0}), {zone: 'a', index: 0}, 'no flicker on a border');
+eq(A.nearestPlace(col, 'x', ['a', 'b'], column, 50, 60, {zone: 'a', index: 0}), {zone: 'a', index: 1}, 'past it, it moves');
+eq(A.nearestPlace(col, 'x', ['a', 'b'], column, 50, 480), {zone: 'b', index: 0}, 'into the tray');
+eq(A.nearestPlace(col, 'x', ['a'], column, 50, 480), {zone: 'a', index: 2}, 'only where it may go');
+eq(col, {a: ['x', 'y', 'z'], b: []}, 'trying places changes nothing');
+eq(A.nearestSize([{value: 's', extent: 60}, {value: 'm', extent: 140}], 95).value, 's', 'nearest size');
+ok(A.rubber(500, 0, 300) > 300 && A.rubber(5000, 0, 300) < 330 && A.rubber(120, 0, 300) === 120, 'a pull past the end gives a little');
+const {findIcons} = await import('../src/iconpicker.js');
+eq(findIcons(['media-start-symbolic', 'non-starred-symbolic', 'starred', 'starred-symbolic', 'x-star-symbolic'], 'star', true), ['starred-symbolic', 'x-star-symbolic', 'media-start-symbolic', 'non-starred-symbolic'], 'icon search');
+for (const fps of [30, 60, 144]) {
+    const s = new A.Spring(0);
+    s.to = 100;
+    let n = 0, most = 0;
+    while (s.step(1 / fps) && n < 1000)
+        most = Math.max(most, s.v), n++;
+    ok(s.v === 100 && n / fps < 0.75 && most < 102, `a spring settles at ${fps} fps (${(n / fps).toFixed(2)} s, ${most.toFixed(1)})`);
+}
 
 // files
 const j = new JsonStore(put('a.json', '{"_help": ["x"], "glass": {"blur": 4}, "mine": [1]}'), {glass: {blur: 18, tint: 0.3}, on: true});

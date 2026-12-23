@@ -12,7 +12,7 @@ import {Repo} from './repo.js';
 import {Row, box, button, label} from './rows.js';
 import {Extensions} from './shell.js';
 import {Backdrop, Stage, Wallpaper} from './stage.js';
-import {accentFill, score} from './util.js';
+import {accentFill, same, score} from './util.js';
 
 const STATE_FILE = GLib.build_filenamev([GLib.get_user_state_dir(), 'goldengate', 'app.json']);
 
@@ -278,7 +278,7 @@ export class Window {
         const page = box(true, 0, [new Gtk.ScrolledWindow({child: inner, hscrollbar_policy: Gtk.PolicyType.NEVER, vexpand: true}), foot]);
         if (foot) {
             const sync = () => {
-                foot.get_first_child().sensitive = settings.some(s => s.value !== s.start);
+                foot.get_first_child().sensitive = settings.some(s => !same(s.value, s.start));
                 foot.get_last_child().sensitive = settings.some(s => s.changed);
             };
             this.model.on(sync);
@@ -289,11 +289,12 @@ export class Window {
     }
 
     _makeRest() {
+        this.model.previewed.on(() => (this._turned = GLib.get_monotonic_time())); // nor while something is dragged
         const left = PARTS.map(p => p.id);
         GLib.timeout_add(GLib.PRIORITY_LOW, 150, () => {
             if (this._closed)
                 return GLib.SOURCE_REMOVE;
-            if (GLib.get_monotonic_time() - (this._turned ?? 0) < 800000)
+            if (this.model.previewing || GLib.get_monotonic_time() - (this._turned ?? 0) < 800000)
                 return GLib.SOURCE_CONTINUE;
             const id = left.shift();
             if (id) {
@@ -409,7 +410,7 @@ export class Window {
         }
         const found = [];
         for (const s of this.model.settings.values()) {
-            if (!s.available || !this.model.applies(s))
+            if (s.kind === 'data' || !s.available || !this.model.applies(s))
                 continue;
             const part = partOf(s.part).title;
             const n = score(text, {label: s.label, part, hint: s.hint, keywords: `${s.keywords} ${s.group ?? ''}`});
@@ -427,9 +428,9 @@ export class Window {
                 found.push({n: n - 0.5, key: k});
         });
         found.sort((a, b) => b.n - a.n);
-        const same = JSON.stringify(found.slice(0, 9).map(f => f.setting?.id ?? f.page?.id ?? f.key.id));
-        if (same !== this._shown) { // the row being changed is not rebuilt under the hand
-            this._shown = same;
+        const ids = JSON.stringify(found.slice(0, 9).map(f => f.setting?.id ?? f.page?.id ?? f.key.id));
+        if (ids !== this._shown) { // the row being changed is not rebuilt under the hand
+            this._shown = ids;
             this._results.remove_all();
             for (const f of found.slice(0, 9)) {
                 const row = new Gtk.ListBoxRow({activatable: true});

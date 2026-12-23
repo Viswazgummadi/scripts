@@ -41,6 +41,8 @@ export function coerce(setting, raw, fallback) {
     case 'choice':
         return setting.choices.some(([id]) => id === raw) ? raw
             : setting.choices.some(([id]) => id === fallback) ? fallback : setting.choices[0][0];
+    case 'data': // a list or a table: whoever uses it checks what is in it
+        return raw ?? fallback;
     default:
         return typeof raw === 'string' ? raw : String(fallback ?? '');
     }
