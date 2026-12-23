@@ -9,8 +9,8 @@
 //          that opens out from where they were into the quiet card; the first new card gathers
 //          the quiet card into itself. Clear fades with it.
 //   right  the calendar block: the date, the month, then Today: Lucent Shelf's plan for the day
-//          (when the Shelf is there) in place of GNOME's empty "No Events". World clocks and
-//          weather show only once they are set up; their "Add…" / "Select…" links are hidden.
+//          (when the Shelf is there) in place of GNOME's empty "No Events". World clocks
+//          show only once they are set up (their "Add…" link is hidden); weather never does.
 //
 // The media player is left out of the list (Lucent Shelf has one), unless the setting says
 // otherwise.
@@ -181,8 +181,8 @@ export class DateControl {
             return this._agenda.visible && onlyPlaceholder(section._eventsList);
         if (section === dm._clocksItem) // "Add World Clocks…"
             return hasClass(section, 'no-world-clocks');
-        if (section === dm._weatherItem) // "Select Weather Location…"
-            return !!section._titleLabel?.has_style_class_name('no-location');
+        if (section === dm._weatherItem) // never: the menu is for the day and the notifications
+            return true;
         return false;
     }
 
