@@ -81,7 +81,12 @@ when you save it.
   Delete hides, Enter adds, Ctrl+arrows move, Escape is done. *Reset* goes back to the default set.
   A tile this computer gains later (a new extension's, say) is shown at the end.
 - **Hotspot**: switches the hotspot saved in Settings > Wi-Fi on and off. With none saved, it opens
-  that page; the network name and password are only ever set there.
+  that page; the network name and password are only ever set there. Wi-Fi stays connected meanwhile,
+  on cards that can do both: the hotspot runs on the same channel as the network, so it stops working
+  if Wi-Fi moves to another channel (switch it off and on), and on 5 GHz many cards refuse it. This
+  needs a small service, put in place once with `sudo desktop/hotspot/setup` (Goldengate's `./install`
+  does it); without it the hotspot takes the card and Wi-Fi goes off. The switch in Settings always
+  does that.
 - **Sizes, shapes and icons**: in the Goldengate app, Quick Settings page. A tile is small (only its
   disc: a tap switches it, holding it opens its page), medium or wide; the disc is a circle, soft or
   square; any icon of the icon theme, or a picture, can stand in for its own. The round buttons at the

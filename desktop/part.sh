@@ -104,6 +104,15 @@ for f in sorted(glob.glob('$ROOT/lucent/extensions/*/metadata.json')): print(jso
   return 0
 }
 
+# The Hotspot tile can keep Wi-Fi connected only with a service that root adds (desktop/hotspot).
+desktop_hotspot() {
+  step "Desktop: hotspot beside Wi-Fi"
+  if cmp -s "$DSRC/hotspot/lucent-hotspot@.service" /etc/systemd/system/lucent-hotspot@.service; then ok "already there"; return; fi
+  if [ "${NO_SUDO:-0}" = 1 ]; then warn "needs root, once: sudo $DSRC/hotspot/setup"; return; fi
+  if do_ $SUDO "$DSRC/hotspot/setup"; then ok "the Hotspot tile keeps Wi-Fi connected"
+  else warn "not set up; try: sudo $DSRC/hotspot/setup"; fi
+}
+
 # The Goldengate app: one window for all of the above. Its code is copied, so the clone can move or change.
 desktop_app() {
   step "Desktop: the Goldengate app"
@@ -150,6 +159,7 @@ desktop_install() {
   [ "${NO_PKGS:-0}" = 0 ] && desktop_packages
   desktop_files
   desktop_extensions
+  desktop_hotspot
   desktop_app
   desktop_dconf
   step "Desktop: done"

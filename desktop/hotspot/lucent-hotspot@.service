@@ -1,0 +1,12 @@
+# Adds a second interface (lucent-ap0) to a Wi-Fi card, so a hotspot can run beside the network the
+# card is on. Lucent Control's Hotspot tile starts it for the hotspot and stops it afterwards; it is
+# never enabled. %i is the card's own interface, wlp0s20f3 for example.
+[Unit]
+Description=Hotspot interface beside Wi-Fi on %i
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-iw dev lucent-ap0 del
+ExecStart=iw dev %i interface add lucent-ap0 type __ap
+ExecStop=-iw dev lucent-ap0 del

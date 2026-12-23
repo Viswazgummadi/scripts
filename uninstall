@@ -81,6 +81,13 @@ if [ -s "$SAVE/git-keys" ] && have git; then
   ok "$(grep -vc '^#' "$SAVE/git-keys") git setting(s) unset"
 fi
 
+if [ -e /etc/systemd/system/lucent-hotspot@.service ]; then
+  step "Hotspot service"
+  pick_sudo
+  if [ "${NO_SUDO:-0}" = 0 ] && do_ $SUDO "$ROOT/desktop/hotspot/setup" remove; then ok "removed"
+  else warn "left in place; remove it with: sudo $ROOT/desktop/hotspot/setup remove"; fi
+fi
+
 step "Packages"
 if [ -s "$SAVE/packages" ]; then
   if [ "$PKGS" = 1 ]; then

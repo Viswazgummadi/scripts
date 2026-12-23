@@ -11,6 +11,8 @@ gjs
 glib2
 # Lucent Tiles: the visualiser reads the sound level through parec
 pulseaudio-utils
+# the Hotspot tile beside Wi-Fi (desktop/hotspot)
+iw
 # Lucent Glass / themes
 sassc
 # the default terminal: Ctrl+Alt+T, Logo Menu and "Open in Terminal" (via xdg-terminal-exec) open kitty

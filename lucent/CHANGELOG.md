@@ -21,6 +21,8 @@ First version, for GNOME Shell 51.
 - **On a laptop**: the battery is a pill in the Quick Settings header, as high as the round buttons
   beside it, with its percentage in full; the dock's apps icon is drawn once under WhiteSur with Blur
   my Shell; a dock icon that has no place yet can no longer freeze the shell.
+- **Hotspot beside Wi-Fi**: with one Wi-Fi card, switching the Hotspot tile on no longer takes Wi-Fi off
+  its network; it also keeps clear of the network's addresses when that is another hotspot.
 - **Every monitor**: the launcher and the dock's icons keep their share of the screen on any
   resolution, scale or shape (`shared/fit.js`); nothing changes on a 2560 x 1440 desktop.
 - **Lucent Dissolve**: mist, pixels and soft-fade window-close animations; follows reduced motion.

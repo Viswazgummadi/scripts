@@ -1,0 +1,21 @@
+#!/bin/sh
+# Lets the Hotspot tile run a hotspot while Wi-Fi stays connected. Needs root, once:
+#   sudo desktop/hotspot/setup            put the service and its permission in /etc
+#   sudo desktop/hotspot/setup remove     take them away again
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+unit=/etc/systemd/system/lucent-hotspot@.service
+rule=/etc/polkit-1/rules.d/49-lucent-hotspot.rules
+[ "$(id -u)" = 0 ] || { echo "needs root: sudo $0 $*" >&2; exit 1; }
+case ${1:-install} in
+  install)
+    command -v iw >/dev/null || { echo "iw is not installed" >&2; exit 1; }
+    install -D -m 644 "$here/lucent-hotspot@.service" "$unit"
+    install -m 644 "$here/49-lucent-hotspot.rules" "$rule"
+    if command -v restorecon >/dev/null; then restorecon "$unit" "$rule"; fi ;;
+  remove)
+    systemctl stop 'lucent-hotspot@*.service' || true
+    rm -f "$unit" "$rule" ;;
+  *) echo "usage: $0 [install|remove]" >&2; exit 2 ;;
+esac
+systemctl daemon-reload
