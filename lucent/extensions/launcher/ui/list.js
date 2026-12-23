@@ -17,12 +17,19 @@ function markupSnippet(s) {
     return GLib.markup_escape_text(s, -1).replace(/\u0001/g, '<b>').replace(/\u0002/g, '</b>');
 }
 
+// What an icon is made from, to tell whether a row can keep the one it has.
+function iconKey(spec, size) {
+    const {gicon, name, fallback, file, thumb, mime, isDir, color} = spec ?? {};
+    return [size, gicon?.to_string() ?? (gicon ? NaN : ''), name, fallback, file, thumb, mime, isDir, color].join('\n');
+}
+
 const Row = GObject.registerClass({GTypeName: tn('Row')},
 class Row extends St.BoxLayout {
     _init(list) {
         super._init({style_class: 'sl-row', reactive: true, track_hover: true, x_expand: true});
         this._list = list;
         this.result = null;
+        this._look = null; // the colour it is selected in
         this._iconBin = new St.Bin({style_class: 'sl-row-icon', y_align: Clutter.ActorAlign.CENTER});
         const text = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, y_align: Clutter.ActorAlign.CENTER, x_expand: true, style_class: 'sl-row-text'});
         this._title = new St.Label({style_class: 'sl-title', x_expand: true});
@@ -50,7 +57,12 @@ class Row extends St.BoxLayout {
         this.set_style_class_name(top ? 'sl-row sl-top' : 'sl-row');
         if (result.big)
             this.add_style_class_name('sl-big');
-        this._iconBin.set_child(makeIcon(result.icon, top ? TOP_ICON : (result.big ? 30 : ICON)));
+        const size = top ? TOP_ICON : (result.big ? 30 : ICON);
+        const key = iconKey(result.icon, size);
+        if (key !== this._iconKey || key.includes('NaN')) { // NaN: an icon that cannot be told from another
+            this._iconKey = key;
+            this._iconBin.set_child(makeIcon(result.icon, size));
+        }
         this._title.text = result.title ?? '';
         const sub = result.subtitle ?? '';
         if (result.snippet && !top) {
@@ -61,13 +73,16 @@ class Row extends St.BoxLayout {
         this._sub.visible = this._sub.text.length > 0;
         // paths lose their middle, sentences their end (like Finder)
         this._sub.clutter_text.ellipsize = !result.snippet && (sub.startsWith('~') || sub.startsWith('/')) ? Pango.EllipsizeMode.MIDDLE : Pango.EllipsizeMode.END;
-        this.setSelected(false);
     }
 
     setSelected(on) {
+        const look = on ? this._list.accent : null;
+        if (look === this._look)
+            return;
+        this._look = look;
         if (on) {
             this.add_style_pseudo_class('selected');
-            this.style = `background-color: ${this._list.accent};`;
+            this.style = `background-color: ${look};`;
         } else {
             this.remove_style_pseudo_class('selected');
             this.style = null;
@@ -158,7 +173,7 @@ class ResultList extends St.ScrollView {
 
     // view: {top, sections}; keepId: result id to keep selected if still present
     setView(view, keepId = null) {
-        this._box.remove_all_children();
+        const order = []; // the headers and rows to show, from the top
         this._items = [];
         this._rowFor = [];
         this._sectionStart = [];
@@ -166,10 +181,9 @@ class ResultList extends St.ScrollView {
         if (view.top) {
             const hd = this._header(h++);
             hd.set('top', 'Top Hit', 0);
-            this._box.add_child(hd);
             const row = this._row(r++);
             row.set(view.top, true);
-            this._box.add_child(row);
+            order.push(hd, row);
             this._sectionStart.push(0);
             this._items.push(view.top);
             this._rowFor.push(row);
@@ -177,16 +191,17 @@ class ResultList extends St.ScrollView {
         for (const s of view.sections) {
             const hd = this._header(h++);
             hd.set(s.key, s.title, s.more);
-            this._box.add_child(hd);
+            order.push(hd);
             this._sectionStart.push(this._items.length);
             for (const it of s.items) {
                 const row = this._row(r++);
                 row.set(it, false);
-                this._box.add_child(row);
+                order.push(row);
                 this._items.push(it);
                 this._rowFor.push(row);
             }
         }
+        this._arrange(order);
         // trim pools that grew huge (browsing modes) so memory stays flat
         if (this._rows.length > 160 && r < 80) {
             for (const row of this._rows.splice(80))
@@ -199,9 +214,29 @@ class ResultList extends St.ScrollView {
         this._hoverArmed = false; // content moved under a still pointer: don't steal the selection
         this._pointerAt = global.get_pointer().slice(0, 2);
         this._sel = -1;
+        this._rowFor.forEach((row, i) => i !== idx && row.setSelected(false));
         this.select(idx, false);
         if (idx <= 0)
             this.vadjustment.value = 0;
+    }
+
+    // Put exactly these widgets in the list, in this order, touching only what differs: a widget
+    // taken out and put back is styled and laid out anew, and results come in several waves per
+    // key press, each mostly the same as the one before.
+    _arrange(order) {
+        const wanted = new Set(order);
+        for (const child of this._box.get_children()) {
+            if (!wanted.has(child))
+                this._box.remove_child(child);
+        }
+        order.forEach((child, i) => {
+            if (this._box.get_child_at_index(i) === child)
+                return;
+            if (child.get_parent() === this._box)
+                this._box.set_child_at_index(child, i);
+            else
+                this._box.insert_child_at_index(child, i);
+        });
     }
 
     clear() {

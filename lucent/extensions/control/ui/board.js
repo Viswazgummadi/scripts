@@ -208,6 +208,11 @@ class GlassBoard extends St.Widget {
     }
 
     _frame() {
+        // Opening: the menu says it is open a moment before it is on the screen, when nothing on it
+        // can be measured yet. Keep the pieces of last time until then: taking "nothing there" for
+        // an answer threw them away and made them all anew, in the first frame of every opening.
+        if (!this.mapped)
+            return;
         this._buildFresh();
         if (this._track) {
             const pieces = this._track(this);

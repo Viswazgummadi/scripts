@@ -12,7 +12,9 @@ ones, and plays each animation a few times. For each one it reports, per drawn f
 
   gpu ms   time the GPU was busy; must stay well under the frame budget (16.7 ms at 60 Hz)
   Mcyc     the same in millions of GPU clock cycles: comparable between power modes and runs
-  cpu ms   time the shell itself spent (median, and the slowest 5 %)
+  cpu ms   time the shell itself spent (average over the frames that did any work, and the slowest 5 %)
+  >8 ms    share of those frames too slow for a 120 Hz screen even before the GPU starts
+  freeze   the longest the shell was busy with one thing and could not draw (ms)
   late     share of frames that came more than half a frame too late
 
 GPU numbers come from the kernel (i915 or xe, and amdgpu's gfx time); without them only cpu and late are shown.
@@ -258,15 +260,15 @@ def measure(shell, args):
                 continue
             # a gap longer than 6 frames is a rest between two movements, not a late frame
             gaps = [y - x for x, y in zip(begin, begin[1:]) if y - x < 6 * budget]
-            got.append({'frames': len(cpu), 'gpu': ns and ns / 1e6 / len(cpu), 'mhz': mhz, 'cpu': cpu,
+            got.append({'stall': r['frames']['stall'] / 1e3, 'frames': len(cpu), 'gpu': ns and ns / 1e6 / len(cpu), 'mhz': mhz, 'cpu': cpu,
                         'late': sum(g > 1.5 * budget for g in gaps) / max(1, len(gaps))})
         if not got:
             print(f'{name}: not available here', file=sys.stderr)
             continue
-        cpu = sorted(c for g in got for c in g['cpu'])
+        cpu = sorted(c for g in got for c in g['cpu'] if c > 300) or [0]  # the rest: nothing was moving
         med = lambda key: statistics.median(g[key] for g in got) if all(g[key] is not None for g in got) else None
-        row = {'frames': med('frames'), 'gpu_ms': med('gpu'), 'mhz': med('mhz'), 'cpu_ms': statistics.median(cpu) / 1e3,
-               'cpu95_ms': cpu[int(len(cpu) * 0.95)] / 1e3, 'late': med('late')}
+        row = {'frames': med('frames'), 'gpu_ms': med('gpu'), 'mhz': med('mhz'), 'cpu_ms': statistics.fmean(cpu) / 1e3, 'slow': sum(c > 8333 for c in cpu) / len(cpu),
+               'cpu95_ms': cpu[int(len(cpu) * 0.95)] / 1e3, 'late': med('late'), 'stall': med('stall')}
         row['mcyc'] = statistics.median(g['gpu'] * g['mhz'] / 1e3 for g in got) if row['gpu_ms'] and row['mhz'] else None
         rows[name] = row
     clock.on = False
@@ -275,9 +277,9 @@ def measure(shell, args):
 
 def show(rows):
     f = lambda v, n=1: '-' if v is None else f'{v:.{n}f}'
-    print(f'{"":16}{"frames":>7}{"gpu ms":>8}{"MHz":>6}{"Mcyc":>7}{"cpu ms":>8}{"cpu 95%":>9}{"late":>6}')
+    print(f'{"":16}{"frames":>7}{"gpu ms":>8}{"MHz":>6}{"Mcyc":>7}{"cpu ms":>8}{"cpu 95%":>9}{">8 ms":>7}{"freeze":>8}{"late":>6}')
     for name, r in rows.items():
-        print(f'{name:16}{r["frames"]:>7.0f}{f(r["gpu_ms"], 2):>8}{f(r["mhz"], 0):>6}{f(r["mcyc"], 2):>7}{r["cpu_ms"]:>8.1f}{r["cpu95_ms"]:>9.1f}{r["late"]:>6.0%}')
+        print(f'{name:16}{r["frames"]:>7.0f}{f(r["gpu_ms"], 2):>8}{f(r["mhz"], 0):>6}{f(r["mcyc"], 2):>7}{r["cpu_ms"]:>8.1f}{r["cpu95_ms"]:>9.1f}{r["slow"]:>7.0%}{r["stall"]:>8.0f}{r["late"]:>6.0%}')
 
 
 def main():
@@ -305,10 +307,12 @@ def main():
             if name in b:
                 key = 'mcyc' if a[name]['mcyc'] and b[name]['mcyc'] else 'cpu_ms'
                 x, y = a[name], b[name]
-                print(f'{name:16} {key} {x[key]:7.2f} -> {y[key]:7.2f} ({y[key] / x[key] - 1:+.0%})   cpu {x["cpu_ms"]:.1f} -> {y["cpu_ms"]:.1f} ms')
+                print(f'{name:16} {key} {x[key]:7.2f} -> {y[key]:7.2f} ({y[key] / x[key] - 1:+.0%})   cpu {x["cpu_ms"]:.1f} -> {y["cpu_ms"]:.1f} ms   freeze {x["stall"]:.0f} -> {y["stall"]:.0f} ms   late {x["late"]:.0%} -> {y["late"]:.0%}')
         return
     args.scenes = args.scenes or list(SCENES)
-    mode = subprocess.run(['powerprofilesctl', 'get'], capture_output=True, text=True).stdout.strip() if shutil.which('powerprofilesctl') else '?'
+    said = subprocess.run(['gdbus', 'call', '--system', '-d', 'net.hadess.PowerProfiles', '-o', '/net/hadess/PowerProfiles',
+                           '-m', 'org.freedesktop.DBus.Properties.Get', 'net.hadess.PowerProfiles', 'ActiveProfile'], capture_output=True, text=True).stdout
+    mode = (re.findall(r"'([^']+)'", said) or ['?'])[0]
     db = REAL / '.config/dconf/user'
     before = db.read_bytes() if db.exists() else None
     shell = Shell(args)
@@ -318,7 +322,7 @@ def main():
             shots(shell, Path(args.shots))
     finally:
         shell.stop()
-    print(f'{args.size} at {args.hz} Hz, scale {args.scale:g} (budget {1000 / args.hz:.1f} ms), power mode: {mode or "?"}')
+    print(f'{args.size} at {args.hz} Hz, scale {args.scale:g} (budget {1000 / args.hz:.1f} ms), power mode: {mode}')
     show(rows)
     if args.out:
         Path(args.out).write_text(json.dumps({'mode': mode, 'size': args.size, 'scale': args.scale, 'hz': args.hz, 'rows': rows}, indent=1))

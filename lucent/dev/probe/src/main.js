@@ -490,15 +490,26 @@ export class Probe {
     }
 
     // The stage's frames between start and stop: when each began (us), and how long the shell's own
-    // work on it took (layout, paint, handing it to the GPU; not the GPU's time).
+    // work on it took (layout, paint, handing it to the GPU; not the GPU's time). `stall`: the longest
+    // the shell was busy with one thing, in a frame or between two, and so could not draw.
     _frames(what) {
         const old = this._recorder;
         this._recorder = null;
         for (const id of old?.ids ?? [])
             global.stage.disconnect(id);
+        if (old?.beat)
+            GLib.source_remove(old.beat);
         if (what !== 'start')
-            return old ? {begin: old.begin, cpu: old.cpu} : null;
-        const r = {begin: [], cpu: [], ids: []};
+            return old ? {begin: old.begin, cpu: old.cpu, stall: old.stall} : null;
+        const r = {begin: [], cpu: [], ids: [], stall: 0, beat: 0};
+        const BEAT = 2; // ms
+        let last = GLib.get_monotonic_time();
+        r.beat = GLib.timeout_add(GLib.PRIORITY_HIGH, BEAT, () => {
+            const now = GLib.get_monotonic_time();
+            r.stall = Math.max(r.stall, now - last - BEAT * 1000);
+            last = now;
+            return GLib.SOURCE_CONTINUE;
+        });
         let t0 = 0;
         r.ids.push(global.stage.connect('before-update', () => (t0 = GLib.get_monotonic_time())));
         r.ids.push(global.stage.connect('after-update', () => {

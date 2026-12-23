@@ -40,6 +40,7 @@ const DOCK_SCHEMA = 'org.gnome.shell.extensions.dash-to-dock'; // Ubuntu Dock's 
 // against the edge showed it again at once: the dock blinked. Over a dark window the dock's glass
 // is hard to see, so where the dock ends is easy to overshoot.
 const REACH_MARGIN = 16;
+const PARTS_AGE = 200000; // us, see _parts()
 const GROW_TIME = 160; // ms for the icons to swell when the pointer arrives
 
 // For each side the dock can sit on: the axis icons run along, and the pivot (the edge they grow from).
@@ -100,6 +101,7 @@ export default class LucentDockExtension extends Extension {
             strength: 0, // of the swell, 0 to 1
             ramp: null, // the timeline moving it
             clearIdle: 0,
+            parts: null, // what the dock is made of, see partsOf()
         };
         // 'enter' too: the dock can slide in under a pointer that is not moving
         controller.connect('enter', () => this._hover(dock, entry));
@@ -132,7 +134,8 @@ export default class LucentDockExtension extends Extension {
             this._ramp(dock, entry, 1, GROW_TIME);
         }
         entry.pointer = pointer;
-        this._render(dock, entry);
+        if (!entry.ramp) // while growing, the ramp draws every frame anyway
+            this._render(dock, entry);
     }
 
     // The pointer left: back to the icons' own size and place, then hand over to them. The dock may
@@ -203,13 +206,48 @@ export default class LucentDockExtension extends Extension {
         }
     }
 
+    // What the dock is made of. Finding it takes a walk through the whole dock, several times over:
+    // once per hover frame that was most of the magnifier's work. It is kept until the dock's row of
+    // icons changes or is laid out anew, and for PARTS_AGE at most (for what sends no signal).
+    _parts(dock, entry) {
+        const now = GLib.get_monotonic_time();
+        if (entry.parts && now - entry.parts.at < PARTS_AGE)
+            return entry.parts;
+        this._forgetParts(entry);
+        const icons = dockIcons(dock);
+        const parts = {at: now, icons, side: dockSide(dock), background: dockBackground(dock),
+            separators: dockSeparators(dock), boxes: null, watched: new Set()};
+        const forget = () => this._forgetParts(entry);
+        const watch = actor => {
+            if (!actor || parts.watched.has(actor))
+                return;
+            parts.watched.add(actor);
+            actor.connectObject('child-added', forget, 'child-removed', forget, 'notify::allocation', forget,
+                'destroy', () => {
+                    parts.watched.delete(actor);
+                    forget();
+                }, parts);
+        };
+        for (const actor of [...icons.map(i => i.container), ...parts.separators, parts.background])
+            watch(actor?.get_parent());
+        entry.parts = parts;
+        return parts;
+    }
+
+    _forgetParts(entry) {
+        const parts = entry.parts;
+        entry.parts = null;
+        for (const actor of parts?.watched ?? [])
+            actor.disconnectObject(parts);
+    }
+
     // Draw the magnified dock as it is now: the only place that does.
     _render(dock, entry) {
-        const icons = dockIcons(dock);
-        const dash = dockBackground(dock)?.get_parent();
+        const parts = this._parts(dock, entry);
+        const {icons, side, background} = parts;
+        const dash = background?.get_parent();
         if (!icons.length || !dash)
             return;
-        const side = dockSide(dock);
         const magnification = 1 + (this._settings.get_double('magnification') - 1) * entry.strength;
         const layer = this._layer(entry, dash);
         // Where the layer is on the stage. Icons are placed relative to it: both slide together, so
@@ -218,32 +256,33 @@ export default class LucentDockExtension extends Extension {
         if (!Number.isFinite(ox) || !Number.isFinite(oy))
             return;
         // Clones for icons that appeared, none for icons that went.
-        const live = new Set(icons.map(i => i.icon));
-        for (const icon of [...entry.clones.keys()]) {
-            if (!live.has(icon))
-                this._drop(entry, icon, true);
+        if (!parts.boxes) {
+            const live = new Set(icons.map(i => i.icon));
+            for (const icon of [...entry.clones.keys()]) {
+                if (!live.has(icon))
+                    this._drop(entry, icon, true);
+            }
+            // Where each icon is laid out, from the layer: they slide together and the icons
+            // themselves are never moved, so this holds until the dock is laid out anew.
+            parts.boxes = icons.map(({icon}) => {
+                const [x, y] = icon.get_transformed_position();
+                const [w, h] = icon.get_transformed_size();
+                return {x: x - ox, y: y - oy, w, h};
+            });
         }
-
-        // Where each icon is laid out: the icons themselves are never moved, so this is exact.
-        const boxes = icons.map(({icon}) => {
-            const [x, y] = icon.get_transformed_position();
-            const [w, h] = icon.get_transformed_size();
-            return {x, y, w, h};
-        });
+        const boxes = parts.boxes.map(b => ({x: b.x + ox, y: b.y + oy, w: b.w, h: b.h}));
         const along = b => (side.vertical ? b.y + b.h / 2 : b.x + b.w / 2);
         const length = b => (side.vertical ? b.h : b.w);
         const result = layout(boxes.map(along), boxes.map(length), entry.pointer + entry.lag,
             magnification, this._settings.get_double('reach'));
         const grown = result.reduce((sum, r, i) => sum + (r.scale - 1) * length(boxes[i]), 0);
-        this._stretch(dock, entry, side, grown);
-        this._moveSeparators(dock, entry, side, boxes.map(along), boxes.map(length), result);
+        this._stretch(background, entry, side, grown);
+        this._moveSeparators(parts.separators, entry, side, boxes.map(along), boxes.map(length), result);
         this._reach(entry, side, boxes, result);
 
-        const steady = (actor, props) => { // only what changed: setting a position asks for a new layout
-            for (const [key, value] of Object.entries(props)) {
-                if (Math.abs(actor[key] - value) > 0.01)
-                    actor[key] = value;
-            }
+        const steady = (actor, key, value) => { // only what changed: setting a position asks for a new layout
+            if (Math.abs(actor[key] - value) > 0.01)
+                actor[key] = value;
         };
         icons.forEach(({icon, container}, i) => {
             let clone = entry.clones.get(icon)?.clone;
@@ -253,14 +292,33 @@ export default class LucentDockExtension extends Extension {
                 // the dock may rebuild its icons at any time, even while they settle
                 const destroyId = icon.connect('destroy', () => this._drop(entry, icon, false));
                 entry.clones.set(icon, {clone, destroyId});
+                clone._pivot = null;
+                clone._box = null;
             }
             const b = boxes[i];
-            steady(clone, {x: b.x - ox, y: b.y - oy, width: b.w, height: b.h});
-            clone.set_pivot_point(...side.pivot);
-            clone.scale_x = clone.scale_y = result[i].scale;
-            clone.translation_x = side.vertical ? 0 : result[i].shift;
-            clone.translation_y = side.vertical ? result[i].shift : 0;
-            icon.opacity = 0;
+            if (clone._box !== parts.boxes[i]) {
+                clone._box = parts.boxes[i];
+                steady(clone, 'x', clone._box.x);
+                steady(clone, 'y', clone._box.y);
+                steady(clone, 'width', b.w);
+                steady(clone, 'height', b.h);
+            }
+            if (clone._pivot !== side.pivot) {
+                clone._pivot = side.pivot;
+                clone.set_pivot_point(...side.pivot);
+            }
+            const {scale, shift} = result[i];
+            if (clone._scale !== scale) {
+                clone._scale = scale;
+                clone.set_scale(scale, scale);
+            }
+            if (clone._shift !== shift) {
+                clone._shift = shift;
+                clone[side.vertical ? 'translation_y' : 'translation_x'] = shift;
+                clone[side.vertical ? 'translation_x' : 'translation_y'] = 0;
+            }
+            if (icon.opacity !== 0)
+                icon.opacity = 0;
 
             // The dock shows an icon's name just beyond its normal size: move it out by what the
             // icon gained. Set directly, without touching transitions: the dock fades labels.
@@ -278,8 +336,7 @@ export default class LucentDockExtension extends Extension {
     // equally on both sides. A transform, not a new size: the dock's layout and input stay as they
     // are, and a glass drawn behind the dock from the background's transformed box (Blur my Shell
     // does this) grows with it.
-    _stretch(dock, entry, side, grown) {
-        const background = dockBackground(dock);
+    _stretch(background, entry, side, grown) {
         if (entry.stretch?.background !== background) {
             entry.stretch?.release();
             entry.stretch = background ? new Stretch(background, side.vertical) : null;
@@ -289,8 +346,8 @@ export default class LucentDockExtension extends Extension {
 
     // A separator (between pinned and running apps) stays in the dock: move it to the middle of
     // the gap between the grown icons on either side of it.
-    _moveSeparators(dock, entry, side, centers, sizes, result) {
-        for (const separator of dockSeparators(dock)) {
+    _moveSeparators(separators, entry, side, centers, sizes, result) {
+        for (const separator of separators) {
             const [x, y] = separator.get_transformed_position();
             const [w, h] = separator.get_transformed_size();
             // where it is laid out, without the move already made
@@ -411,6 +468,8 @@ export default class LucentDockExtension extends Extension {
         const it = entry.clones.get(icon);
         if (!it)
             return;
+        if (!alive)
+            this._forgetParts(entry);
         entry.clones.delete(icon);
         icon.disconnect(it.destroyId);
         it.clone.destroy();
@@ -427,6 +486,7 @@ export default class LucentDockExtension extends Extension {
         this._stopRamp(entry);
         entry.hovered = false;
         entry.strength = entry.lag = 0;
+        this._forgetParts(entry);
         this._dropReach(entry);
         const stretch = entry.stretch;
         entry.stretch = null;
