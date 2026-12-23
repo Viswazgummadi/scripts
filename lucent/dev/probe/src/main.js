@@ -25,6 +25,7 @@
 //   {"op":"close-window","title":"..."}       close the first window whose title contains the text
 //   {"op":"workspace","to":"empty|back"}      show the empty last workspace (bare wallpaper), then return
 //   {"op":"switcher","show":true|false}       show the Alt+Tab popup (no grab, switches nothing) / remove it
+//   {"op":"frames","do":"start|stop"}         record every drawn frame; stop answers their times (tools/smooth)
 //   {"op":"reload"}                           run a fresh copy of this tool's own code
 //
 // Files named in "name" land in ~/.cache/lucent-probe/. Nothing here ships in a Lucent release.
@@ -91,6 +92,7 @@ export class Probe {
     }
 
     disable() {
+        this._frames('stop');
         this._monitor?.cancel();
         this._monitor = null;
         for (const name of [...this._trials.keys()])
@@ -149,6 +151,7 @@ export class Probe {
                 case 'workspace': results.workspace = this._workspace(c.to); break;
                 case 'switcher': results.switcher = this._switcher(c.show !== false); break;
                 case 'js': results[c.as ?? 'js'] = await this._js(c.code); break;
+                case 'frames': results.frames = this._frames(c.do); break;
                 case 'reload':
                     this._write(`done-${id}.json`, {id, errors, results, reloaded: true});
                     GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
@@ -484,6 +487,29 @@ export class Probe {
             this._wsBack = null;
         }
         return {active: wm.get_active_workspace_index(), count: wm.get_n_workspaces()};
+    }
+
+    // The stage's frames between start and stop: when each began (us), and how long the shell's own
+    // work on it took (layout, paint, handing it to the GPU; not the GPU's time).
+    _frames(what) {
+        const old = this._recorder;
+        this._recorder = null;
+        for (const id of old?.ids ?? [])
+            global.stage.disconnect(id);
+        if (what !== 'start')
+            return old ? {begin: old.begin, cpu: old.cpu} : null;
+        const r = {begin: [], cpu: [], ids: []};
+        let t0 = 0;
+        r.ids.push(global.stage.connect('before-update', () => (t0 = GLib.get_monotonic_time())));
+        r.ids.push(global.stage.connect('after-update', () => {
+            if (!t0)
+                return;
+            r.begin.push(t0);
+            r.cpu.push(GLib.get_monotonic_time() - t0);
+            t0 = 0;
+        }));
+        this._recorder = r;
+        return null;
     }
 
     // Show the Alt+Tab popup without show(): no grab, no modifier watch, so nothing gets switched.
