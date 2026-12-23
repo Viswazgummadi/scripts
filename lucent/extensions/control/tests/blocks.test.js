@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Quick Settings as separate blocks: where each block and item goes.
 import {equal} from '../../../tools/assert.js';
-import {dropIndex, layout} from '../core/blocks.js';
+import {dropIndex, layout, packRows, readingOrder} from '../core/blocks.js';
 
 const BASE = {width: 370, pad: 10, gap: 10, rowGap: 8, colGap: 8, columns: 2};
 const tile = (key, extra = {}) => ({key, span: 1, height: 60, ...extra});
@@ -28,10 +28,30 @@ export const tests = {
         equal(l.height, 80);
     },
 
-    'a two-column tile takes its own row'() {
-        const l = layout({...BASE, tiles: [tile('a'), tile('w', {span: 2}), tile('b')]});
+    'a two-column tile takes its own row, and the next that fits fills the gap before it'() {
+        const l = layout({...BASE, tiles: [tile('a'), tile('w', {span: 2}), tile('b'), tile('c')]});
         equal(l.items.w, {x: 10, y: 10 + 68, width: 350, height: 60});
-        equal(l.items.b.y, 10 + 68 + 68);
+        equal([l.items.b.x, l.items.b.y], [10 + COL + 8, 10]);
+        equal(l.items.c.y, 10 + 68 + 68);
+    },
+
+    'four columns: medium tiles stay where two columns had them, every row ends on one pixel'() {
+        const four = {...BASE, columns: 4};
+        const l = layout({...four, tiles: [tile('m', {span: 2}), tile('n', {span: 2}), tile('w', {span: 4}),
+            ...['p', 'q', 'r', 's'].map(k => tile(k))]});
+        equal([l.items.m.x, l.items.m.width, l.items.n.x, l.items.n.width], [10, COL, 10 + COL + 8, COL]);
+        equal(l.items.w.width, 350);
+        equal(l.items.s.x + l.items.s.width, 360);
+        for (const [a, b] of [['p', 'q'], ['q', 'r'], ['r', 's']])
+            equal(l.items[b].x - l.items[a].x - l.items[a].width, 8);
+    },
+
+    'the reading order packs to the same picture'() {
+        const spans = {a: 2, b: 4, c: 1, d: 1, e: 2, f: 1};
+        const order = readingOrder(Object.keys(spans), id => spans[id], 4);
+        equal(order, ['a', 'c', 'd', 'b', 'e', 'f']);
+        equal(readingOrder(order, id => spans[id], 4), order);
+        equal(packRows(order.map(id => ({id, span: spans[id]})), 4).map(r => r.length), [3, 1, 2]);
     },
 
     'the Power list opens inside the header block and pushes the tiles down'() {

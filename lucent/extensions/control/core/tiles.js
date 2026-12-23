@@ -121,6 +121,37 @@ export function reset(present) {
     return [...DEFAULT_SHOWN, ...present.filter(id => !ours.has(id))];
 }
 
+// ---- how each one looks ---------------------------------------------------------------------------
+// The tiles block has four columns; a size is how many of them a tile takes.
+export const COLUMNS = 4;
+export const SIZES = {small: 1, medium: 2, wide: 4};
+// The disc behind an icon: its corner radius as a part of its size.
+export const SHAPES = {circle: 0.5, soft: 0.32, square: 0.12};
+export const ICON_SIZE = {min: 12, max: 28, usual: 18};
+// GNOME's round buttons at the top right, by class.
+export const BUTTONS = {ScreenshotItem: 'screenshot', SettingsItem: 'settings', LockItem: 'lock', ShutdownItem: 'power'};
+
+// v: the settings ({shape, iconSize, look: {id: {size, shape, icon}}}); wide: GNOME made it full width.
+// Whatever a hand-edited file holds, this is something that can be drawn.
+export function lookOf(v, id, wide = false) {
+    const own = (v?.look && typeof v.look === 'object' ? v.look[id] : null) ?? {};
+    const pick = (set, ...names) => names.find(n => typeof n === 'string' && Object.hasOwn(set, n));
+    const size = pick(SIZES, own.size, wide ? 'wide' : 'medium');
+    const wanted = Number(v?.iconSize);
+    return {
+        size, span: SIZES[size], shape: pick(SHAPES, own.shape, v?.shape, 'circle'),
+        icon: typeof own.icon === 'string' && own.icon ? own.icon : null,
+        iconSize: Number.isFinite(wanted) && v?.iconSize !== null
+            ? Math.round(Math.max(ICON_SIZE.min, Math.min(ICON_SIZE.max, wanted))) : ICON_SIZE.usual,
+    };
+}
+
+// The header's buttons to show, in order.
+export function buttonsOf(v) {
+    const all = Object.values(BUTTONS);
+    return Array.isArray(v?.buttons) ? unique(v.buttons).filter(b => all.includes(b)) : all;
+}
+
 function unique(list) {
     return [...new Set(list.filter(x => typeof x === 'string' && x))];
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The sidebar's layout: where Notes, Player and Downloads go for a given room and content.
 import {equal} from '../../../tools/assert.js';
-import {GAP, NOTES_MIN, WIDTH, stack, union} from '../core/stack.js';
+import {GAP, NOTES_MIN, WIDTH, arrangement, stack, union} from '../core/stack.js';
 
 // a 1080p work area below a 40 px top bar, 12 px margin
 const room = {x: 12, y: 52, width: 1896, height: 1016};
@@ -99,5 +99,33 @@ export const tests = {
         equal(union([s.notes, s.player, s.downloads]), box(right, t, 300 + 170 + 90 + 2 * GAP));
         equal(union([s.notes, null]), s.notes);
         equal(union([null]), null);
+    },
+
+    'any order: the same blocks, one under the other'() {
+        const s = stack(room, {notes: 300, player: 170, downloads: 90}, {order: ['downloads', 'notes', 'player']});
+        const t = top(300 + 170 + 90 + 2 * GAP);
+        equal([s.downloads.y, s.notes.y, s.player.y], [t, t + 90 + GAP, t + 90 + 300 + 2 * GAP]);
+    },
+
+    'at the top or the bottom of the room'() {
+        equal(stack(room, {notes: 300, player: 170}, {align: 'top'}).notes.y, 52);
+        const s = stack(room, {notes: 300, player: 170}, {align: 'bottom'});
+        equal(s.player.y + s.player.height, 52 + 1016);
+    },
+
+    'notes held to a part of the room, never under their minimum'() {
+        equal(stack(room, {notes: 5000}, {notesHeight: 50}).notes.height, 508);
+        equal(stack(room, {notes: 200}, {notesHeight: 50}).notes.height, 200);
+        equal(stack({...room, height: 300}, {notes: 5000}, {notesHeight: 20}).notes.height, NOTES_MIN);
+        equal(stack(room, {notes: 0, player: 170}, {notesMin: 0, notesHeight: 50}).notes, null);
+    },
+
+    'the arrangement: usual without settings, and whatever the file holds'() {
+        const usual = {order: ['notes', 'player', 'downloads'], width: 380, align: 'center', notesHeight: 100,
+            playerSize: 'large', downloadRows: 3};
+        equal(arrangement({}), usual);
+        equal(arrangement({order: 'x', width: 'wide', align: 'constructor', notesHeight: null, playerSize: 1, downloadRows: NaN}), usual);
+        const a = arrangement({order: ['player', 'x', 'player'], width: 9000, notesHeight: 3, downloadRows: 2.4});
+        equal([a.order, a.width, a.notesHeight, a.downloadRows], [['player', 'notes', 'downloads'], 560, 20, 2]);
     },
 };

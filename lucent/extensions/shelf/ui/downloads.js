@@ -18,12 +18,12 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 import {DownloadWatch, describe} from '../core/downloads.js';
+import {arrangement} from '../core/stack.js';
 import {GlassBlock} from './block.js';
 import {ms} from './theme.js';
 
 export const RADIUS = 20;
 const SCAN_S = 2;
-const MAX_ROWS = 3;
 const GLOW = 0.3; // the moving light, as a part of the bar
 const GLOW_MS = 1600; // one pass along the bar
 
@@ -195,11 +195,16 @@ export class Downloads {
             r.run(on, this._config.v);
     }
 
+    configChanged() {
+        if (this._active)
+            this.scan();
+    }
+
     scan() {
         const items = this._watch.scan(Date.now());
         const was = this._items.length;
         this._items = items;
-        const shown = items.slice(0, MAX_ROWS);
+        const shown = items.slice(0, arrangement(this._config.v).downloadRows);
         const ids = new Set(shown.map(i => i.id));
         for (const [id, row] of this._rows) {
             if (!ids.has(id)) {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The tile choice: ids, the saved order merged with the tiles that exist, moving and hiding.
 import {equal, ok} from '../../../tools/assert.js';
-import {DEFAULT_SHOWN, add, hide, merge, more, moveTo, reset, settingsFor, shown, tileId} from '../core/tiles.js';
+import {DEFAULT_SHOWN, add, buttonsOf, hide, lookOf, merge, more, moveTo, reset, settingsFor, shown, tileId} from '../core/tiles.js';
 
 // this machine: no modem, no VPN, an extension's toggle
 const HERE = ['wired', 'wifi', 'hotspot', 'bluetooth', 'power-mode', 'night-light', 'dark-style', 'dnd', 'airplane'];
@@ -75,5 +75,26 @@ export const tests = {
 
     'reset keeps the tiles of other extensions'() {
         equal(reset([...HERE, 'ext:tailscale']), [...DEFAULT_SHOWN, 'ext:tailscale']);
+    },
+
+    'a look: its own, else everyone\'s, else GNOME\'s'() {
+        equal(lookOf({}, 'wifi'), {size: 'medium', span: 2, shape: 'circle', icon: null, iconSize: 18});
+        equal(lookOf({}, 'ext:x', true).span, 4);
+        const v = {shape: 'soft', iconSize: 22, look: {wifi: {size: 'small', icon: 'a-symbolic'}, dnd: {shape: 'square'}}};
+        equal(lookOf(v, 'wifi'), {size: 'small', span: 1, shape: 'soft', icon: 'a-symbolic', iconSize: 22});
+        equal(lookOf(v, 'dnd').shape, 'square');
+    },
+
+    'junk in a look draws as usual'() {
+        const v = {shape: 7, iconSize: 'big', look: {wifi: {size: 'toString', shape: null, icon: 4}}};
+        equal(lookOf(v, 'wifi'), lookOf({}, 'wifi'));
+        equal(lookOf({look: 'x', iconSize: 900}, 'wifi').iconSize, 28);
+        equal(lookOf({iconSize: null}, 'wifi').iconSize, 18);
+    },
+
+    'header buttons: all by default, only real ones, in the order given'() {
+        equal(buttonsOf({}), ['screenshot', 'settings', 'lock', 'power']);
+        equal(buttonsOf({buttons: ['power', 'nope', 'power', 'lock']}), ['power', 'lock']);
+        equal(buttonsOf({buttons: []}), []);
     },
 };

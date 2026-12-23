@@ -5,10 +5,10 @@
 //   ┌ header ───────────────────────┐   pencil left; Screenshot, Settings, Lock, Power right
 //   │ (the Power list, when open)   │   opens under the buttons, inside the block
 //   └───────────────────────────────┘
-//   ┌ tiles ────────────────────────┐   two columns; a tile spanning two takes a row
-//   │ [tile] [tile]                 │   an open list (GNOME's submenu) opens under its row,
-//   │ [tile] [tile]                 │   inside the block, pushing the rows below down
-//   └───────────────────────────────┘
+//   ┌ tiles ────────────────────────┐   four columns: a small tile takes one, a medium one two, a
+//   │ [tile] [tile]                 │   wide one the row. A gap a tile leaves at the end of its row
+//   │ [t] [t] [tile]                │   is filled by the next tile that fits. An open list (GNOME's
+//   └───────────────────────────────┘   submenu) opens under its row, pushing the rows below down
 //   ┌ sliders ──────────────────────┐   volume, microphone, brightness: one per row
 //   └───────────────────────────────┘
 //   ┌ extras ───────────────────────┐   anything else full-width (background apps)
@@ -20,6 +20,26 @@
 
 export const BLOCKS = ['header', 'tiles', 'sliders', 'extras', 'more'];
 
+// Which row each item goes in: the first with room for its span. -> [[item with span], …]
+export function packRows(list, cols) {
+    const rows = [];
+    for (const it of list) {
+        const span = Math.max(1, Math.min(it.span ?? 1, cols));
+        let row = rows.find(r => r.used + span <= cols);
+        if (!row)
+            rows.push(row = {used: 0, items: []});
+        row.used += span;
+        row.items.push({...it, span});
+    }
+    return rows.map(r => r.items);
+}
+
+// The same tiles in the order the eye reads them. Saved this way, a list means what is on screen
+// (packing it again changes nothing).
+export function readingOrder(ids, spanOf, cols) {
+    return packRows(ids.map(id => ({id, span: spanOf(id)})), cols).flat().map(it => it.id);
+}
+
 // spec: {width, pad, gap, rowGap, colGap, columns,
 //        header: {height, menu (open list height, 0)} | null,
 //        tiles / sliders / extras / more: [{key, span (columns), height, menu (open list height, 0)}],
@@ -30,7 +50,8 @@ export function layout(spec) {
     const rowGap = spec.rowGap ?? 8;
     const colGap = spec.colGap ?? 8;
     const inner = Math.max(0, width - 2 * pad);
-    const colWidth = Math.floor((inner - (columns - 1) * colGap) / columns);
+    // where column `c` starts, from whole-row arithmetic, so that every row ends on the same pixel
+    const edge = (c, cols) => Math.floor(c * (inner + colGap) / cols);
     const blocks = {};
     const items = {};
     const menus = {};
@@ -46,35 +67,15 @@ export function layout(spec) {
 
     // a grid of items inside a block, starting at y (the block's inner top)
     const grid = (list, cols) => {
-        let row = [];
-        let used = 0;
-        const rows = [];
-        for (const it of list) {
-            const span = Math.max(1, Math.min(it.span ?? 1, cols));
-            if (used + span > cols) {
-                rows.push(row);
-                row = [];
-                used = 0;
-            }
-            row.push({...it, span});
-            used += span;
-            if (used === cols) {
-                rows.push(row);
-                row = [];
-                used = 0;
-            }
-        }
-        if (row.length)
-            rows.push(row);
+        const rows = packRows(list, cols);
         rows.forEach((r, i) => {
             if (i > 0)
                 y += rowGap;
             const h = Math.max(...r.map(it => it.height ?? 0));
             let col = 0;
             for (const it of r) {
-                const w = cols === 1 ? inner : colWidth * it.span + colGap * (it.span - 1);
-                const x = pad + (cols === 1 ? 0 : col * (colWidth + colGap));
-                items[it.key] = {x, y, width: w, height: h};
+                const x = edge(col, cols), w = edge(col + it.span, cols) - colGap - x;
+                items[it.key] = {x: pad + x, y, width: w, height: h};
                 col += it.span;
             }
             const menu = Math.max(0, ...r.map(it => it.menu ?? 0));

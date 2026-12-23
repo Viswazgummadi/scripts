@@ -28,7 +28,7 @@ import {accentColor, artPath, artStyle} from '../art.js';
 import {markUnsupported, supports} from '../caps.js';
 import {Marquee} from '../marquee.js';
 import {MprisWatcher} from '../mpris.js';
-import {WIDTH} from '../core/stack.js';
+import {arrangement} from '../core/stack.js';
 import {GlassBlock} from './block.js';
 import {EASE, SMOOTH, EASE_IN, ms} from './theme.js';
 
@@ -38,8 +38,6 @@ const SYNC_S = 2; // most players never announce their position: ask, while one 
 const VERIFY_MS = 900; // how long a player gets to apply shuffle/repeat before we call it unsupported
 const BACKDROP = {playing: 255, paused: 190}; // the art behind the block
 const PAD_X = 24; // the card's padding left and right (ln-player-box)
-// the line's room: the block less its padding
-const LINE_ROOM = WIDTH - 2 * PAD_X;
 const SEP = '  •  ';
 
 const two = n => String(n).padStart(2, '0');
@@ -250,11 +248,12 @@ export class Player {
         this._appBtn.connect('clicked', () => this._appMenuToggle());
         top.add_child(this._appBtn);
         box.add_child(top);
+        this._top = top;
 
         // Title  •  Artist  •  Album   ♫   Title …   (scrolls while it plays)
         this._seamIcon = new St.Icon({style_class: 'ln-player-seam'});
-        this._title = new Marquee({width: LINE_ROOM, styleClass: 'ln-player-title', seam: this._seamIcon});
-        this._title.textWidth = LINE_ROOM;
+        this._title = new Marquee({width: this._lineRoom(), styleClass: 'ln-player-title', seam: this._seamIcon});
+        this._title.textWidth = this._lineRoom();
         this._title.add_style_class_name('ln-player-line');
         box.add_child(this._title);
 
@@ -335,6 +334,21 @@ export class Player {
         this._watchSink();
 
         this._mpris = new MprisWatcher(() => this._changed());
+        this.configChanged();
+    }
+
+    // The title's room: the block less its padding.
+    _lineRoom() {
+        return arrangement(this._config.v).width - 2 * PAD_X;
+    }
+
+    // The size chosen: small keeps the title and the buttons, medium the seek line too.
+    configChanged() {
+        this._size = arrangement(this._config.v).playerSize;
+        this._top.visible = this._size === 'large';
+        this._title.textWidth = this._lineRoom();
+        this._progress.visible = this._size !== 'small' && (this._st()?.length ?? 0) > 0;
+        this.tick();
     }
 
     // The output's name on top, kept up to date (another sink, or headphones plugged in).
@@ -468,7 +482,7 @@ export class Player {
         const st = this._st();
         if (!st)
             return;
-        const has = st.length > 0;
+        const has = st.length > 0 && this._size !== 'small';
         this._progress.visible = has;
         if (!has)
             return;

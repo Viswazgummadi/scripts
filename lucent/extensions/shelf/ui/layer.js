@@ -68,9 +68,9 @@ export class Layer {
         this.panel = new Panel({layer: this, config});
         this.column.add('notes', this.panel.block, width => this.notesOn ? this.panel.naturalHeight(width) : 0);
         this.player = new Player({layer: this, config});
-        this.column.add('player', this.player.block, width => this.player.naturalHeight(width));
+        this.column.add('player', this.player.block, width => this.config.v.player !== false ? this.player.naturalHeight(width) : 0);
         this.downloads = new Downloads({layer: this, config});
-        this.column.add('downloads', this.downloads.block, width => this.downloads.naturalHeight(width));
+        this.column.add('downloads', this.downloads.block, width => this.config.v.downloads !== false ? this.downloads.naturalHeight(width) : 0);
         this.popover = new Popover(this.actor, config);
 
         // Only reactive actors see events on their way down. The layer is reactive while editing
@@ -194,6 +194,8 @@ export class Layer {
             this.endSession({close: false});
         this.applyTheme();
         this._useEdge(this._configuredEdge());
+        this.player.configChanged();
+        this.downloads.configChanged();
         this.column.queueResize();
     }
 

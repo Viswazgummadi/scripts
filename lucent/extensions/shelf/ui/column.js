@@ -9,7 +9,7 @@ import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 import {onPixel} from '../liquid.js';
-import {NOTES_MIN, WIDTH, stack, union} from '../core/stack.js';
+import {NOTES_MIN, arrangement, stack, union} from '../core/stack.js';
 import {EASE_IN, SMOOTH, ms} from './theme.js';
 
 const RESIZE_MS = 220;
@@ -44,12 +44,13 @@ export class Column {
     // Where every block belongs for its content as it is now ({key: rect|null}).
     geometry() {
         const room = this._layer.room();
-        const width = Math.min(WIDTH, room.width);
+        const how = arrangement(this._config.v);
+        const width = Math.min(how.width, room.width);
         const sizes = {};
         for (const e of this._blocks)
             sizes[e.key] = Math.ceil(e.height(width));
         const notesMin = this._layer.notesOn ? NOTES_MIN : 0;
-        const rects = stack(room, sizes, {edge: this._layer.edge, notesMin});
+        const rects = stack(room, sizes, {edge: this._layer.edge, notesMin, ...how});
         const s = this._layer.scale;
         for (const [key, r] of Object.entries(rects)) {
             if (r)

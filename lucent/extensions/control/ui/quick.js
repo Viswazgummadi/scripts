@@ -9,7 +9,9 @@
 //
 // On a tile: tap the disc = switch it; tap the words = open its list (a tile without a list
 // switches there too). Hold, right-click or Ctrl+click (Menu key / Shift+F10 from the keyboard)
-// = open its page in Settings. Shift+Enter opens the list from the keyboard.
+// = open its page in Settings. Shift+Enter opens the list from the keyboard. A small tile is only
+// its disc: tap = switch, hold = its page. Sizes, shapes and icons (ui/looks.js) are chosen in the
+// Goldengate app and kept in the settings file.
 // The pencil in the header = edit layout: − hides a tile, + (or a click) adds it, drag to reorder
 // or to hide; Ctrl+arrows move the focused tile, Delete hides it, Enter adds it; Done or Esc ends.
 import Clutter from 'gi://Clutter';
@@ -19,10 +21,11 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Util from 'resource:///org/gnome/shell/misc/util.js';
 import {QuickMenuToggle, QuickSlider, QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
-import {layout as blockLayout, dropIndex} from '../core/blocks.js';
-import {SLIDER_SETTINGS, add, hide, merge, more, moveTo, reset, settingsFor, shown, tileId} from '../core/tiles.js';
+import {layout as blockLayout, dropIndex, readingOrder} from '../core/blocks.js';
+import {COLUMNS, SLIDER_SETTINGS, add, hide, lookOf, merge, more, moveTo, reset, settingsFor, shown, tileId} from '../core/tiles.js';
 import {GlassBoard} from './board.js';
 import {keepBlurMyShellOff} from './bms.js';
+import {Looks} from './looks.js';
 import {glassParams, ms} from './theme.js';
 
 const SUFFIX = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, import.meta.url, -1).slice(0, 8);
@@ -129,6 +132,7 @@ export class QuickControl {
         this._drag = null;
         this._holdId = 0;
         this._presentKey = '';
+        this._looks = new Looks();
         this._enable();
     }
 
@@ -214,6 +218,7 @@ export class QuickControl {
             }
         }
         this._menuParts.clear();
+        this._looks.destroy();
         const spacer = this._systemItem?._desktopSpacer;
         if (spacer) {
             spacer.visible = !this._systemItem._powerToggle?.visible;
@@ -281,6 +286,7 @@ export class QuickControl {
         if (child.has_style_class_name?.('quick-settings-system-item') && child._desktopSpacer) {
             child._desktopSpacer.hide();
             this._systemItem = child;
+            this._looks.dressHeader(child, this._config.v);
         }
         if (child instanceof QuickMenuToggle && !this._menuParts.has(child)) {
             // the list opens from the words now: the arrow button and its separator go
@@ -305,6 +311,7 @@ export class QuickControl {
         child.disconnectObject?.(this);
         this._concealed.delete(child);
         this._menuParts.delete(child);
+        this._looks.forget(child);
         this._badges.get(child)?.destroy();
         this._badges.delete(child);
         if (this._grid)
@@ -361,6 +368,22 @@ export class QuickControl {
         });
     }
 
+    // How a tile is to look, by its id.
+    _look(actor, id) {
+        let wide = false;
+        try {
+            wide = this._layout.get_child_meta(this._grid, actor).column_span >= 2;
+        } catch {}
+        return lookOf(this._config.v, id, wide);
+    }
+
+    _dress() {
+        for (const {actor, id} of this._tiles())
+            this._looks.dress(actor, this._look(actor, id));
+        if (this._systemItem)
+            this._looks.dressHeader(this._systemItem, this._config.v);
+    }
+
     // A tile's id as the layout knows it (with the suffix of a duplicate).
     _id(tile) {
         return this._idNow?.get(tile) ?? this.idOf(tile);
@@ -374,6 +397,7 @@ export class QuickControl {
     _syncPresent() {
         if (!this._grid)
             return;
+        this._dress(); // also when an id is the same but its actor is new
         const present = this._present();
         const key = present.join(',');
         if (key === this._presentKey)
@@ -391,6 +415,10 @@ export class QuickControl {
 
     _save(tiles) {
         const m = merge({tiles, known: this._config.saved.known}, this._present());
+        // as the eye reads them, so that "one to the left" always means what is on the left
+        const actors = new Map(this._tiles().map(t => [t.id, t.actor]));
+        const read = readingOrder(shown(m.tiles, [...actors.keys()]), id => this._look(actors.get(id), id).span, COLUMNS);
+        m.tiles = m.tiles.map(id => (actors.has(id) ? read.shift() : id));
         this._config.saveTiles({tiles: m.tiles, known: m.known});
         this._grid?.queue_relayout();
     }
@@ -431,15 +459,12 @@ export class QuickControl {
             if (dragTarget?.where === 'tiles')
                 order.splice(Math.min(dragTarget.index, order.length), 0, exclude);
         }
-        const colW = Math.floor((width - 2 * PAD * s - COL_GAP * s) / 2);
+        const inner = width - 2 * PAD * s;
         const overlayH = this._placeholder.get_preferred_height(width)[1];
         const tileSpec = id => {
             const a = byId.get(id);
-            let span = 1;
-            try {
-                span = this._layout.get_child_meta(this._grid, a).column_span;
-            } catch {}
-            const w = span >= 2 ? width - 2 * PAD * s : colW;
+            const {span} = this._look(a, id);
+            const w = Math.floor((inner + COL_GAP * s) * span / COLUMNS - COL_GAP * s);
             return {key: id, span, height: a.get_preferred_height(w)[1], menu: a.menu?.actor.visible ? overlayH : 0};
         };
         const itemSpec = (a, i) => ({key: `${a.constructor.name}#${i}`, actor: a, span: 1,
@@ -453,7 +478,7 @@ export class QuickControl {
         // the header's list is Power (Suspend, Restart, Power Off, Log Out): room for it in the header
         const headMenu = !this._editing && header?.menu?.actor.visible ? overlayH : 0;
         const spec = {
-            width, pad: PAD * s, gap: GAP * s, rowGap: ROW_GAP * s, colGap: COL_GAP * s, columns: 2,
+            width, pad: PAD * s, gap: GAP * s, rowGap: ROW_GAP * s, colGap: COL_GAP * s, columns: COLUMNS,
             header: {height: headH, menu: headMenu},
             tiles: order.map(tileSpec),
             sliders, extras,
@@ -556,7 +581,7 @@ export class QuickControl {
         }
         // the hold ring over the held tile's disc
         if (this._ring.visible && this._press?.item) {
-            const icon = iconOf(this._press.item);
+            const icon = this._looks.iconOf(this._press.item);
             const rect = icon && this._board.rectOf(icon);
             if (rect) {
                 const pad = 4 * s;
@@ -752,7 +777,8 @@ export class QuickControl {
             }
             if (button !== 1 || kind !== 'tile')
                 return Clutter.EVENT_PROPAGATE;
-            const words = item instanceof QuickMenuToggle && item.menuEnabled && !onDisc(item, x, y);
+            const words = item instanceof QuickMenuToggle && item.menuEnabled && !this._looks.isSmall(item) &&
+                !onDisc(this._looks.iconOf(item), x, y);
             this._press = {item, settings, words, x, y, held: false};
             if (settings && gestures) {
                 const hold = Math.max(200, this._config.v.hold ?? 500);
@@ -952,6 +978,18 @@ export class QuickControl {
         return {where: 'tiles', index: dropIndex(rects, gx, gy)};
     }
 
+    // The place in `order` of the tile nearest above (-1) or below (1) the one at `i`.
+    _beside(order, i, step) {
+        const at = id => this._last?.items[id];
+        const from = at(order[i]);
+        const middle = r => r.x + r.width / 2;
+        const rows = from ? order.map((id, n) => [at(id), n]).filter(([r]) => r && (r.y - from.y) * step > 0) : [];
+        if (!rows.length)
+            return i;
+        rows.sort(([a], [b]) => (a.y - b.y) * step || Math.abs(middle(a) - middle(from)) - Math.abs(middle(b) - middle(from)));
+        return rows[0][1];
+    }
+
     _editKey(event) {
         const sym = event.get_key_symbol();
         const ctrl = (event.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0;
@@ -984,9 +1022,10 @@ export class QuickControl {
         if (ctrl && isShown) {
             const order = shown(chosen, present);
             const i = order.indexOf(id);
-            const step = {[Clutter.KEY_Left]: -1, [Clutter.KEY_Up]: -2, [Clutter.KEY_Right]: 1, [Clutter.KEY_Down]: 2}[sym];
+            const step = {[Clutter.KEY_Left]: -1, [Clutter.KEY_Up]: -1, [Clutter.KEY_Right]: 1, [Clutter.KEY_Down]: 1}[sym];
             if (step !== undefined) {
-                const to = Math.max(0, Math.min(order.length - 1, i + step));
+                const vertical = sym === Clutter.KEY_Up || sym === Clutter.KEY_Down;
+                const to = vertical ? this._beside(order, i, step) : Math.max(0, Math.min(order.length - 1, i + step));
                 if (to !== i)
                     this._save(moveTo(chosen, present, id, to));
                 return Clutter.EVENT_STOP;
@@ -996,15 +1035,8 @@ export class QuickControl {
     }
 }
 
-// The disc (icon) of a tile, GNOME's QuickToggle or the inner one of a QuickMenuToggle.
-function iconOf(tile) {
-    if (tile._icon)
-        return tile._icon;
-    return tile._box?.get_first_child()?._icon ?? null;
-}
-
-function onDisc(tile, x, y) {
-    const icon = iconOf(tile);
+// Is the point on a tile's disc?
+function onDisc(icon, x, y) {
     if (!icon?.mapped)
         return false;
     const e = icon.get_transformed_extents();
