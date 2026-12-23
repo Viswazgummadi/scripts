@@ -43,5 +43,8 @@ First version, for GNOME Shell 51.
   clock menu, the media player left out of it; glass pop-up notifications; keyboard focus ring and
   Tab in on-screen order; preferences window. GNOME's own widgets are restyled, not replaced, and
   are put back exactly when it is turned off.
+- **Lucent Shelf**: a Calendar block at the top of the sidebar: a month, a line under each day with
+  something on, and the picked day's events (from GNOME's calendars) and tasks. A switch turns it off;
+  Lucent Control's `hideCalendar` takes the calendar out of the clock menu instead.
 - **Lucent Launcher**: `@` plans and lists tasks with Lucent Shelf.
 - Design tokens with build-time contrast checks; release checks; development probe.

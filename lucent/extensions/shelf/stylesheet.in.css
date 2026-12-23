@@ -94,6 +94,29 @@
 .ln-pop-scroll StScrollBar #trough { background-color: transparent; border: none; }
 .ln-pop-scroll StScrollBar .vhandle { width: 3px; border-radius: 2px; border: none; }
 
+/* ---- the calendar block (ui/calendar.js) -------------------------------------------------------- */
+.ln-cal { padding: 14px 16px 10px 16px; spacing: 0; }
+.ln-cal-head { padding: 0 2px 8px 2px; spacing: 4px; }
+.ln-cal-title { font-size: 15px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background-color: transparent; transition-duration: 120ms; }
+.ln-cal-turn { width: 28px; height: 28px; padding: 0; border-radius: 14px; background-color: transparent; transition-duration: 120ms; }
+.ln-cal-letters { padding-bottom: 4px; }
+.ln-cal-letter { font-size: 11.5px; font-weight: 600; }
+.ln-cal-week { padding: 1px 0; }
+.ln-cal-day { width: 34px; height: 34px; padding: 0; border-radius: 17px; font-size: 13px; font-weight: 500;
+  font-feature-settings: "tnum"; background-color: transparent; transition-duration: 120ms; }
+.ln-cal-day.ln-cal-today { font-weight: 700; }
+.ln-cal-mark { width: 10px; height: 2px; border-radius: 1px; margin-bottom: 5px; }
+.ln-cal-divider { height: 1px; margin: 8px 8px 6px 8px; }
+.ln-cal-agenda { padding: 6px 8px; border-radius: 12px; background-color: transparent; transition-duration: 120ms; }
+.ln-cal-line { spacing: 8px; }
+.ln-cal-dayname { font-size: 13px; font-weight: 700; }
+.ln-cal-detail,
+.ln-cal-time { font-size: 12px; font-weight: 500; font-feature-settings: "tnum"; }
+.ln-cal-rows { padding-top: 8px; spacing: 6px; }
+.ln-cal-item { spacing: 10px; }
+.ln-cal-bar { width: 3px; min-height: 18px; border-radius: 2px; }
+.ln-cal-name { font-size: 13px; font-weight: 500; }
+
 /* ---- the player block (ui/player.js) ----------------------------------------------------------- */
 .ln-player-bg { background-size: cover; }
 /* One UI's media card at the Shelf's width: 16 / 24 / 14 inside; rows: output 26, line 22,
@@ -199,6 +222,30 @@
 .ln-@side .ln-danger .ln-pop-title, .ln-@side .ln-danger .ln-pop-icon { color: @{rgb:danger}; }
 .ln-@side .ln-pop-scroll StScrollBar .vhandle { background-color: @{rgba:fill,0.2}; }
 .ln-@side .ln-scroll StScrollBar .vhandle { background-color: @{rgba:fill,0.18}; }
+/* the calendar */
+.ln-@side .ln-cal-title { color: @{rgba:fill,0.96}; }
+.ln-@side .ln-cal-turn { color: @{rgba:fill,0.8}; }
+.ln-@side .ln-cal-letter { color: @{rgba:fill,0.55}; }
+.ln-@side .ln-cal-day { color: @{rgba:fill,0.94}; }
+.ln-@side .ln-cal-day.ln-cal-weekend { color: @{rgba:fill,0.66}; }
+.ln-@side .ln-cal-day.ln-cal-other { color: @{rgba:fill,0.34}; }
+.ln-@side .ln-cal-title:hover, .ln-@side .ln-cal-title:focus,
+.ln-@side .ln-cal-turn:hover, .ln-@side .ln-cal-turn:focus,
+.ln-@side .ln-cal-day:hover, .ln-@side .ln-cal-day:focus,
+.ln-@side .ln-cal-agenda:hover, .ln-@side .ln-cal-agenda:focus { background-color: @{rgba:fill,0.09}; }
+.ln-@side .ln-cal-day.ln-cal-picked { background-color: @{rgba:fill,0.18}; color: @{rgba:fill,0.96}; }
+.ln-@side .ln-cal-day.ln-cal-today,
+.ln-@side .ln-cal-day.ln-cal-today:hover,
+.ln-@side .ln-cal-day.ln-cal-today:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.ln-@side .ln-cal-mark { background-color: -st-accent-color; }
+.ln-@side .ln-cal-today .ln-cal-mark { background-color: -st-accent-fg-color; }
+.ln-@side .ln-cal-divider { background-color: @{rgba:fill,0.1}; }
+.ln-@side .ln-cal-dayname { color: @{rgba:fill,0.95}; }
+.ln-@side .ln-cal-detail,
+.ln-@side .ln-cal-time { color: @{rgba:fill,0.62}; }
+.ln-@side .ln-cal-name { color: @{rgba:fill,0.92}; }
+.ln-@side .ln-cal-bar { background-color: -st-accent-color; }
+.ln-@side .ln-cal-bar-task { background-color: @{rgba:fill,0.36}; }
 /* the player without art: the side's own ink */
 .ln-@side .ln-player-app-icon { color: @{rgba:fill,0.86}; }
 .ln-@side .ln-player-output { color: @{rgba:fill,0.86}; }

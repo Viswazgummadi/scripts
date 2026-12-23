@@ -24,7 +24,7 @@ export const PARTS = [
     {id: 'dock', title: 'Dock', about: 'Icons that swell under the pointer.', onStage: true, uuids: [UUID.dash, UUID.dock]},
     {id: 'bar', title: 'Top bar', about: 'The strip along the top, and its tiles.', onStage: true, uuids: [UUID.glass, UUID.tiles, UUID.corner]},
     {id: 'launcher', title: 'Launcher', about: 'Apps, files, sums and commands from one line.', onStage: true, uuids: [UUID.launcher]},
-    {id: 'sidebar', title: 'Sidebar', about: 'Your player and downloads, from the screen edge.', onStage: true, uuids: [UUID.shelf]},
+    {id: 'sidebar', title: 'Sidebar', about: 'Your calendar, player and downloads, from the screen edge.', onStage: true, uuids: [UUID.shelf]},
     {id: 'quick', title: 'Quick Settings', about: 'Your tiles, the clock menu and notifications.', onStage: true, uuids: [UUID.control]},
     {id: 'windows', title: 'Windows', about: 'How windows switch, shrink and close.', onStage: true, uuids: [UUID.dissolve, UUID.glass, UUID.lamp]},
     {id: 'lock', title: 'Lock screen', about: 'What waits for you when you come back.', onStage: true, uuids: [UUID.lock, UUID.unlock]},
@@ -219,6 +219,7 @@ export class Model extends Emitter {
 
         part = 'sidebar'; group = null;
         choice('edge', S.shelf, 'edge', 'Side', [['left', 'Left'], ['right', 'Right']], {uuid: UUID.shelf, keywords: 'edge position'});
+        toggle('calendar', S.shelf, 'calendar', 'Calendar', {uuid: UUID.shelf, hint: 'Events come from Settings, Online Accounts', keywords: 'month events agenda widget date'});
         toggle('notes', S.shelf, 'notes', 'Notes', {uuid: UUID.shelf, hint: 'Tasks and lists above the player', keywords: 'todo tasks'});
         choice('style', S.shelf, 'glass.style', 'Glass', [['liquid', 'Liquid'], ['frosted', 'Frosted']], {uuid: UUID.shelf, hint: 'Quick Settings uses the same glass'});
         const liquid = m => m.v('sidebar.style') === 'liquid', frosted = m => m.v('sidebar.style') === 'frosted';
@@ -238,6 +239,7 @@ export class Model extends Emitter {
         toggle('gestures', S.control, 'gestures', 'Hold or right-click opens a tile’s page', {uuid: UUID.control, keywords: 'gesture settings'});
         range('hold', S.control, 'hold', 'Hold for', 200, 2000, 50, ms, {uuid: UUID.control, when: 'quick.gestures', keywords: 'long press'});
         toggle('hidemedia', S.control, 'hideMedia', 'Leave the player out of the clock menu', {uuid: UUID.control, hint: 'The sidebar has one', keywords: 'music media calendar'});
+        toggle('hidecal', S.control, 'hideCalendar', 'Leave the calendar out of the clock menu', {uuid: UUID.control, hint: 'The sidebar can show it instead', keywords: 'month date move'});
         choice('theme', S.control, 'theme', 'Style', THEMES, {uuid: UUID.control, keywords: 'dark light'});
         toggle('anim', S.control, 'animations', 'Animations', {uuid: UUID.control});
         group = 'Notifications';

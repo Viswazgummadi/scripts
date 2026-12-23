@@ -10,7 +10,7 @@ export const DEFAULTS = {
         'Lucent Control settings. Saved changes apply immediately; the preferences window edits this file.',
         'tiles: the Quick Settings tiles shown, in order (edit them with the pencil in Quick Settings). known: every tile seen so far; a tile not in it is new and gets shown.',
         'hold: how long (ms) to hold a tile before its Settings page opens. gestures: false turns hold, right-click and Ctrl+click off.',
-        'banners: pop-up notifications get the same glass. hideMedia: the clock menu leaves out the media player (Lucent Shelf has one).',
+        'banners: pop-up notifications get the same glass. hideMedia: the clock menu leaves out the media player (Lucent Shelf has one). hideCalendar: it leaves out the calendar too (Lucent Shelf can show one) and is only the notifications.',
         'swipe: drag a pop-up notification sideways to put it away; it stays in the clock menu. dots: an app with notifications gets a dot on its dock icon instead of a number.',
         'theme: "auto" follows the system dark/light style; or "dark" / "light".',
         'glass.style: "liquid" (clear, with a bright rim) or "frosted". tint 0..1, blur in px, saturation >= 1, ceiling 0..1: the brightest dark glass may get over a bright window (lower: darker, text easier to read; 1: no limit). Left out: Lucent Shelf\'s glass, so the menus and the sidebar look the same.',
@@ -21,6 +21,7 @@ export const DEFAULTS = {
     swipe: true,
     dots: true,
     hideMedia: true,
+    hideCalendar: false,
     theme: 'auto',
     animations: true,
 };

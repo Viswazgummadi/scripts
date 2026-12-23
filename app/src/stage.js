@@ -26,6 +26,9 @@ export function rounded(x, y, w, h, r) {
     return box;
 }
 const BAR = 32;
+// Sunday where the week starts then (GJS has no Intl week data; the real sidebar asks GNOME)
+const WEEK_START = /_(US|CA|MX|BR|IN|JP|KR|TW|HK|IL|ZA|PH)\b/.test(GLib.getenv('LC_TIME') || GLib.getenv('LANG') || '') ? 0 : 1;
+const CAL_H = 340; // the sidebar's calendar with nothing planned
 
 // A very soft copy: 96 pixels across, blurred three times each way, which no eye tells from a real
 // blur once it is drawn large. Done once per wallpaper, so the window's glass costs nothing.
@@ -520,7 +523,7 @@ export const Stage = GObject.registerClass({
     }
 
     _sidebarEnd() {
-        return Math.min(this._desk.h, this._m.v('sidebar.notes') ? 640 : 460);
+        return Math.min(this._desk.h, (this._m.v('sidebar.notes') ? 640 : 460) + (this._m.v('sidebar.calendar') ? CAL_H + 12 : 0));
     }
 
     // the shape of a part that can be pointed at
@@ -770,6 +773,28 @@ export const Stage = GObject.registerClass({
         };
     }
 
+    // The sidebar's calendar: this month, today filled.
+    _month(s, x, y, w, on, g, ink) {
+        const now = new Date(), first = new Date(now.getFullYear(), now.getMonth(), 1), lead = (first.getDay() - WEEK_START + 7) % 7;
+        const h = CAL_H * on, col = (w - 32) / 7;
+        this.glass(s, x, y, w, h, 28, {...g, alpha: on});
+        s.push_opacity(on);
+        s.push_clip(rect(x, y, w, h));
+        this.text(s, first.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'}), x + 24, y + 18, 15, {weight: 700, colour: ink(1)});
+        for (let i = 0; i < 42; i++) {
+            const d = new Date(now.getFullYear(), now.getMonth(), 1 + i - lead), cx = x + 16 + col * (i % 7 + 0.5), cy = y + 70 + Math.floor(i / 7) * 36;
+            const today = d.toDateString() === now.toDateString();
+            if (today)
+                this._fill(s, cx - 17, cy - 17, 34, 34, 17, this._accent);
+            this.text(s, String(d.getDate()), cx, cy, 13, {middle: true, align: 0.5, weight: today ? 700 : 500,
+                colour: today ? white(1) : ink(d.getMonth() === now.getMonth() ? 0.94 : 0.34)});
+        }
+        this.text(s, 'Today', x + 24, y + CAL_H - 28, 13, {middle: true, weight: 700, colour: ink(0.95)});
+        this.text(s, 'Nothing planned', x + w - 24, y + CAL_H - 28, 12, {middle: true, align: 1, colour: ink(0.62)});
+        s.pop();
+        s.pop();
+    }
+
     _sidebar(s) {
         const a = this._open('sidebar');
         const m = this._m, D = this._desk, W = 380, pad = 12;
@@ -780,7 +805,11 @@ export const Stage = GObject.registerClass({
         const away = (1 - a) * (W + pad * 2) * (side > 0.5 ? 1 : -1);
         const x = pad + (D.w - W - pad * 2) * side + away;
         const notes = this.ease('sidebar.notes', m.v('sidebar.notes') ? 1 : 0, 8);
-        const top = BAR + pad, bottom = this.ease('sidebar.end', this._sidebarEnd(), 8) - pad;
+        const cal = this.ease('sidebar.calendar', m.v('sidebar.calendar') ? 1 : 0, 8);
+        const start = BAR + pad, bottom = this.ease('sidebar.end', this._sidebarEnd(), 8) - pad;
+        if (cal > 0.01)
+            this._month(s, x, start, W, cal, g, ink);
+        const top = start + (CAL_H + pad) * cal;
         if (notes > 0.01) {
             const h = 224 * notes;
             this.glass(s, x, top, W, h, 20, {...g, alpha: notes});
@@ -808,7 +837,7 @@ export const Stage = GObject.registerClass({
         this.glass(s, x, dy, W, 46, 20, g);
         this.text(s, 'slides-final.pdf', x + 20, dy + 23, 13, {middle: true, colour: ink(1)});
         this.text(s, 'Downloaded · Show', x + W - 20, dy + 23, 13, {middle: true, align: 1, weight: 600, colour: ink(0.85)});
-        this._spot('sidebar', x, top, W, bottom - top, 20);
+        this._spot('sidebar', x, start, W, bottom - start, 20);
     }
 
     _quick(s) {
