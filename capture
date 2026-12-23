@@ -195,6 +195,10 @@ PY
     [ -f "$src" ] || [ "${f%%/*}" != lucent-shelf ] || src=$HOME/.config/lucent-notes/config.json
     [ -f "$src" ] && { mkdir -p "$D/config/$(dirname "$f")"; cp "$src" "$D/config/$f"; ok "~/.config/$f"; }
   done
+  # pictures chosen as icons in the app
+  if [ -n "$(ls -A "$HOME/.config/lucent-control/icons" 2>/dev/null)" ]; then
+    mkdir -p "$D/config/lucent-control"; cp -r "$HOME/.config/lucent-control/icons" "$D/config/lucent-control/"; ok "~/.config/lucent-control/icons"
+  fi
   mkdir -p "$D/bin"
   # wl-copy shim: sets the clipboard through the Clipboard Bridge extension (no flashing window)
   [ -f "$BIN/wl-copy" ] && grep -q ClipboardBridge "$BIN/wl-copy" && { cp "$BIN/wl-copy" "$D/bin/"; ok "~/.local/bin/wl-copy"; }

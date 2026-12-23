@@ -80,8 +80,21 @@ when you save it.
   A tile this computer gains later (a new extension's, say) is shown at the end.
 - **Hotspot**: switches the hotspot saved in Settings > Wi-Fi on and off. With none saved, it opens
   that page; the network name and password are only ever set there.
+- **Sizes, shapes and icons**: in the Goldengate app, Quick Settings page. A tile is small (only its
+  disc: a tap switches it, holding it opens its page), medium or wide; the disc is a circle, soft or
+  square; any icon of the icon theme, or a picture, can stand in for its own. The round buttons at the
+  top right can be reordered, hidden and given icons too.
 - Everything (the tile order too) is kept in `~/.config/lucent-control/config.json`; the
   preferences window edits the same file.
+
+## Arranging the sidebar
+
+In the Goldengate app, Sidebar page: drag the notes, the player and the downloads into any order or
+out of the sidebar, and pull a bottom edge to size one (how much of the screen the notes may take; the
+player with or without its seek line; how many downloads show). The sidebar's width, and whether it
+sits at the top, middle or bottom of the screen, are under it. The same settings are in
+`~/.config/lucent-shelf/config.json`: `order`, `notes`, `player`, `downloads`, `width`, `align`,
+`notesHeight`, `playerSize`, `downloadRows`.
 
 ## Using the notes
 

@@ -43,5 +43,8 @@ First version, for GNOME Shell 51.
   clock menu, the media player left out of it; glass pop-up notifications; keyboard focus ring and
   Tab in on-screen order; preferences window. GNOME's own widgets are restyled, not replaced, and
   are put back exactly when it is turned off.
+  Tiles in three sizes, icons on a circle, soft or square disc, any icon in place of a tile's or a
+  button's own, the header's buttons in any order. **Lucent Shelf**: its blocks in any order and size,
+  the sidebar's width and place. All of it arranged by dragging in the Goldengate app.
 - **Lucent Launcher**: `@` plans and lists tasks with Lucent Shelf.
 - Design tokens with build-time contrast checks; release checks; development probe.

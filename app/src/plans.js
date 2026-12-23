@@ -68,7 +68,8 @@ function marks(face, s, w, h, tone) {
     if (!over && !pulled)
         return;
     if (face.zone === board.plan.tray) {
-        badge(s, tone, false);
+        if (over)
+            badge(s, tone, false);
         return;
     }
     const axis = board.plan.sizes(face.id, board.get_width())?.axis, strong = pulled || board.hover?.part === 'grip' ? 0.9 : 0.4;
