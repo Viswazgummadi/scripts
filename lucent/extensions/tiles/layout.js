@@ -9,6 +9,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {SIDES, arrange, keyOf, wanted} from './bar.js';
+import {goHome, move} from './move.js';
 import {timing} from './tile.js';
 import {DEFAULTS, DIR, FILE} from './settings.js';
 
@@ -217,10 +218,8 @@ export class Layout {
             for (const s of SIDES) {
                 const box = boxFor(s);
                 for (const key of new Set(goal[s])) {
-                    for (const c of all.get(key) ?? []) {
-                        c.get_parent()?.remove_child(c);
-                        box.add_child(c);
-                    }
+                    for (const c of all.get(key) ?? [])
+                        move(c, box);
                 }
             }
             this._tiles.drawer.afterPlace(); // its strip goes with the arrow
@@ -281,8 +280,8 @@ export class Layout {
             return;
         }
         if (hadBar) { // the choice was taken back
-            this._putBack();
             this._tiles.drawer.applyBar();
+            this._putBack();
             for (const [name, tile] of Object.entries(this._tiles))
                 this._placeTile(name, tile);
             this._publish();
@@ -313,14 +312,16 @@ export class Layout {
         this._before.forEach((children, i) => {
             const box = boxFor(SIDES[i]);
             children.filter(c => alive.has(c) && !ours.has(c) && !behind.has(c)).forEach((c, at) => {
-                c.remove_all_transitions();
-                c.translation_x = 0;
-                if (c.get_parent() === box && box.get_children()[at] === c)
-                    return;
-                c.get_parent()?.remove_child(c);
-                box.insert_child_at_index(c, at);
+                goHome(c);
+                move(c, box, at);
             });
         });
+        // those that came after we did (an app's icon) have only the place they came to
+        const known = new Set(this._before.flat());
+        for (const c of alive) {
+            if (!known.has(c) && !ours.has(c) && !behind.has(c))
+                goHome(c);
+        }
         this._placing = false;
     }
 

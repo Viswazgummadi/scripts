@@ -24,6 +24,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {keyOf, wanted as wantedBar} from './bar.js';
 import {mist} from './dissolve.js';
+import {goHome, move} from './move.js';
 import {Tile, timing} from './tile.js';
 
 const POLL_MS = 1000;
@@ -102,7 +103,7 @@ class DrawerTile extends Tile {
         this.strip = new Strip();
         // the strip lives in a panel box, which can go first when the shell tears the panel down
         this.strip.connect('destroy', () => (this._stripGone = true));
-        this._items = new Map(); // container -> {role, indicator, parent, index, destroyId, menuId}
+        this._items = new Map(); // container -> {role, indicator, destroyId, menuId}
         this._open = false;
         this._busy = false;
         this._idleMs = 0;
@@ -129,8 +130,10 @@ class DrawerTile extends Tile {
         const parent = this.container.get_parent();
         if (!parent)
             return;
+        const {visible} = this.strip;
         this.strip.get_parent()?.remove_child(this.strip);
         parent.insert_child_below(this.strip, this.container);
+        this.strip.visible = visible; // a new parent shows what was hidden
         this._capture();
     }
 
@@ -169,17 +172,16 @@ class DrawerTile extends Tile {
                     : cfg.include.some(r => r.test(role)) && !cfg.pinned.some(r => r.test(role));
             const mine = this._items.has(c);
             if (wanted && c.get_parent() !== this.strip.row) {
-                const parent = c.get_parent();
-                const index = parent ? parent.get_children().indexOf(c) : -1;
                 if (mine)
                     this._forget(c);
-                parent?.remove_child(c);
                 if (!this._open)
                     c.opacity = 255;
-                this.strip.row.add_child(c);
+                c.remove_transition('translation-x');
+                c.translation_x = 0;
+                move(c, this.strip.row);
                 const destroyId = c.connect('destroy', () => this._items.delete(c));
                 const menuId = ind.menu?.connect?.('open-state-changed', (menu, open) => this._menuOpened(menu, open)) ?? 0;
-                this._items.set(c, {role, indicator: ind, parent, index, destroyId, menuId});
+                this._items.set(c, {role, indicator: ind, destroyId, menuId});
                 // an app started after us: show where its icon went
                 const settled = GLib.get_monotonic_time() - this._startedAt > SETTLE_MS * 1000;
                 if (settled && !mine && !this._open && !this._quiet)
@@ -262,10 +264,8 @@ class DrawerTile extends Tile {
         this._forget(c);
         if (!it)
             return;
-        c.get_parent()?.remove_child(c);
         c.opacity = 255;
-        const parent = it.parent ?? Main.panel._rightBox;
-        parent.insert_child_at_index(c, Math.max(0, Math.min(parent.get_n_children(), it.index)));
+        goHome(c);
     }
 
     _updateEmpty() {

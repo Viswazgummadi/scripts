@@ -25,9 +25,7 @@
   box-shadow: none !important;
 }
 
-/* header row: the pencil, and Reset / Done while editing */
-.lucent-control .lc-qs .lc-grid .lc-pencil { padding: 11px; border-radius: 999px; }
-.lucent-control .lc-qs .lc-grid .lc-pencil StIcon { icon-size: 18px; }
+/* header row: GNOME's round buttons with our pencil among them; Reset / Done while editing here */
 .lc-edit-bar { spacing: 8px; }
 .lucent-control .lc-qs .lc-grid .lc-chip { padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; }
 

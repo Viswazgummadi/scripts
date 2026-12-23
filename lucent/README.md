@@ -74,7 +74,9 @@ when you save it.
   keyboard: Enter switches, Shift+Enter opens the list.
 - **Its Settings page**: hold the tile for half a second (a ring fills), right-click it or Ctrl+click
   it; from the keyboard, the Menu key or Shift+F10.
-- **Arranging**: the pencil. A red − hides a tile, a blue + (or a click) brings one back from
+- **Arranging**: the pencil opens the Goldengate app, where everything here is dragged into place (the
+  pencil too: it is one of the round buttons). Right-click the pencil, or have no app, and the tiles
+  can be arranged in the menu itself: a red − hides a tile, a blue + (or a click) brings one back from
   *More tiles*, and a tile can be dragged to its place or dropped into More. With the keyboard:
   Delete hides, Enter adds, Ctrl+arrows move, Escape is done. *Reset* goes back to the default set.
   A tile this computer gains later (a new extension's, say) is shown at the end.
@@ -86,6 +88,13 @@ when you save it.
   top right can be reordered, hidden and given icons too.
 - Everything (the tile order too) is kept in `~/.config/lucent-control/config.json`; the
   preferences window edits the same file.
+
+## Arranging the top bar
+
+In the Goldengate app, Top bar page: drag anything that is on the bar (the clock, CPU and memory, the
+tray's arrow, Quick Settings, other extensions' items) to the left, the middle or the right, in any
+order, and the icons of apps in and out of the tray. Kept as `bar` in
+`~/.config/lucent-tiles/layout.json`; `null` puts everything back where it was.
 
 ## Arranging the sidebar
 

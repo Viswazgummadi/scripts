@@ -45,6 +45,8 @@ First version, for GNOME Shell 51.
   are put back exactly when it is turned off.
   Tiles in three sizes, icons on a circle, soft or square disc, any icon in place of a tile's or a
   button's own, the header's buttons in any order. **Lucent Shelf**: its blocks in any order and size,
-  the sidebar's width and place. All of it arranged by dragging in the Goldengate app.
+  the sidebar's width and place. **Lucent Tiles**: every item of the top bar on any side, in any order,
+  app icons in or out of the tray. All of it arranged by dragging in the Goldengate app, which the
+  pencil in Quick Settings opens.
 - **Lucent Launcher**: `@` plans and lists tasks with Lucent Shelf.
 - Design tokens with build-time contrast checks; release checks; development probe.

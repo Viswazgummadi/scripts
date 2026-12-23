@@ -67,6 +67,10 @@ export default class LucentCornerExtension extends Extension {
         // the strip follows the button as the bar's other items come and go
         // (on the next idle: not from inside the bar's layout pass)
         Main.panel.statusArea.quickSettings?.connectObject('notify::allocation', () => this._queuePlace(), this);
+        // the button may be moved within the bar, or its side of the bar grow: its own size says neither
+        this._button = Main.panel.statusArea.quickSettings?.container ?? null;
+        for (const a of [this._button, Main.panel._leftBox, Main.panel._centerBox, Main.panel._rightBox])
+            a?.connectObject('notify::allocation', () => this._queuePlace(), this);
         this._place();
     }
 
@@ -75,6 +79,9 @@ export default class LucentCornerExtension extends Extension {
         this._stopLeave();
         Main.layoutManager.disconnectObject(this);
         Main.panel.statusArea.quickSettings?.disconnectObject(this);
+        for (const a of [this._button, Main.panel._leftBox, Main.panel._centerBox, Main.panel._rightBox])
+            a?.disconnectObject(this);
+        this._button = null;
         if (this._placeId)
             GLib.source_remove(this._placeId);
         this._placeId = 0;
@@ -105,7 +112,7 @@ export default class LucentCornerExtension extends Extension {
         const button = Main.panel.statusArea.quickSettings;
         let width = FALLBACK_WIDTH, left = null;
         if (button?.has_allocation() && button.width > 0) {
-            const [x] = button.get_transformed_position();
+            const x = button.get_transformed_position()[0] - button.container.translation_x; // (where a slide will end)
             width = rtl ? x + button.width - monitor.x : monitor.x + monitor.width - x;
             // other items between it and the corner: they keep their clicks, the strip is over the button only
             if (width > button.width * 1.5 + 24) {

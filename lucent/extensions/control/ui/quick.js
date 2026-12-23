@@ -167,7 +167,7 @@ export class QuickControl {
         this._ours.add(this._board);
 
         this._pencil = new St.Button({style_class: 'icon-button lc-pencil', can_focus: true,
-            button_mask: St.ButtonMask.ONE | St.ButtonMask.THREE, accessible_name: 'Edit Quick Settings',
+            button_mask: St.ButtonMask.PRIMARY | St.ButtonMask.SECONDARY, accessible_name: 'Edit Quick Settings',
             y_align: Clutter.ActorAlign.CENTER, child: new St.Icon({icon_name: 'document-edit-symbolic'})});
         this._pencil.connect('clicked', (b, button) => {
             if (button === Clutter.BUTTON_SECONDARY || !this._openApp())
