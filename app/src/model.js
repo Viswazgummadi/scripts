@@ -138,14 +138,29 @@ export class Model extends Emitter {
         };
         const list = v => (Array.isArray(v) ? v : []);
         this.tileIds = {known: list(defaults.known), shown: list(defaults.shown)};
+        // (the folder first: one that is not there cannot be watched)
+        const said = (dir, file) => {
+            const path = GLib.build_filenamev([GLib.get_user_cache_dir(), dir]);
+            GLib.mkdir_with_parents(path, 0o755);
+            return new JsonStore(GLib.build_filenamev([path, file]));
+        };
         // what is on the top bar right now, as Lucent Tiles last said; only read here
-        this.barNow = new JsonStore(GLib.build_filenamev([GLib.get_user_cache_dir(), 'lucent-tiles', 'bar.json']));
+        this.barNow = said('lucent-tiles', 'bar.json');
         this.barNow.on(() => this.emit('bar.json'));
+        // the tiles Quick Settings has here, as Lucent Control last said; only read here
+        this.quickNow = said('lucent-control', 'quick.json');
+        this.quickNow.on(() => this.emit('quick.json'));
         this.settings = new Map();
         for (const spec of this._table())
             this.settings.set(spec.id, new Setting(this, spec));
         for (const store of Object.values(this.stores))
             store.on(path => this.emit(path));
+    }
+
+    // Is this tile there to be shown? Before Lucent Control has said anything: yes.
+    hasTile(id) {
+        const now = this.quickNow.get('tiles');
+        return !Array.isArray(now) || !now.length || now.includes(id);
     }
 
     set(id, value) {

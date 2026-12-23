@@ -49,6 +49,19 @@ export function arrangeBar(now, want) {
     }));
 }
 
+// The saved order again after a change to only those of it that can be seen: the unseen ones stay
+// right after the one they followed, so they are back in their place when they can be seen.
+export function weave(saved, order, unseen) {
+    const next = [...order];
+    saved.forEach((id, i) => {
+        if (!unseen.includes(id) || next.includes(id))
+            return;
+        const before = saved.slice(0, i).reverse().find(b => next.includes(b));
+        next.splice(before === undefined ? 0 : next.indexOf(before) + 1, 0, id);
+    });
+    return next;
+}
+
 export const without = (lists, id) =>
     Object.fromEntries(Object.entries(lists).map(([zone, ids]) => [zone, ids.filter(i => i !== id)]));
 

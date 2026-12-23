@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The two boards (board.js): Quick Settings' tiles and buttons, and the sidebar's widgets.
-import {COLUMNS, SHAPES, SIDES, SIZES, ZONES, arrangeBar, flow} from './arrange.js';
+import {COLUMNS, SHAPES, SIDES, SIZES, ZONES, arrangeBar, flow, weave} from './arrange.js';
 import {Board} from './board.js';
 import {BUTTON_ICONS, TILE_ICONS, drawIcon, drawText, iconFor, rect, rgba, rounded, tileName} from './stage.js';
 import {clamp} from './util.js';
@@ -28,6 +28,23 @@ export function quickState(model) {
     const sizes = Object.fromEntries(all.map(id => [id, Object.hasOwn(SIZES, look[id]?.size) ? look[id].size : 'medium']));
     return {tiles, left, buttons, all, look, sizes};
 }
+
+// Why GNOME leaves a tile out.
+const WHY = {
+    'keyboard-light': 'Linux has found no keyboard whose light it can change. Many wireless keyboards have a light but do not offer it to the computer.',
+    'battery': 'GNOME shows the battery in the top row by itself, on computers that have one.',
+    'airplane': 'GNOME offers Airplane Mode only on portable computers.',
+    'rotation': 'This needs a screen that knows which way up it is.',
+    'mobile': 'This needs a mobile modem.',
+    'bt-network': 'This needs a paired phone that shares its connection over Bluetooth.',
+    'vpn': 'No VPN is set up. Add one in Settings, under Network.',
+    'wired': 'No network cable socket was found.',
+    'wifi': 'No Wi-Fi adapter was found.',
+    'hotspot': 'No Wi-Fi adapter that can make a hotspot was found.',
+    'bluetooth': 'No Bluetooth adapter was found.',
+    'power-mode': 'The power mode service is not running.',
+};
+export const whyNot = id => WHY[id] ?? 'What it belongs to is not here or not running now.';
 
 // What one looks like: its own shape and icon, else the usual ones.
 export function lookOf(model, id) {
@@ -108,18 +125,19 @@ const PAD = 10, TILE = 58, GAP = 8, ROUND = 38;
 export function quickBoard(app) {
     const {model} = app;
     let trayOrder = []; // the tray's own order lasts as long as the window
+    const here = id => isButton(id) || model.hasTile(id);
     const tileWidth = (span, width) => (width - 2 * PAD + GAP) * span / COLUMNS - GAP;
     const plan = {
-        zones: ['left', 'buttons', 'tiles', 'tray'], tray: 'tray',
+        zones: ['left', 'buttons', 'tiles', 'tray', 'gone'], tray: 'tray', // gone: this computer does not have them
         writable: () => model.stores.control.writable(),
         name: itemName,
-        accepts: (id, zone) => zone === 'tray' || (isButton(id) ? zone === 'left' || zone === 'buttons' : zone === 'tiles'),
+        accepts: (id, zone) => zone !== 'gone' && here(id) && (zone === 'tray' || (isButton(id) ? zone === 'left' || zone === 'buttons' : zone === 'tiles')),
         read() {
             const q = quickState(model);
-            const hidden = [...q.all.filter(id => !q.tiles.includes(id)), ...Object.keys(BUTTONS).filter(id => !q.buttons.includes(id) && !q.left.includes(id))];
+            const hidden = [...q.all.filter(id => !q.tiles.includes(id) && here(id)), ...Object.keys(BUTTONS).filter(id => !q.buttons.includes(id) && !q.left.includes(id))];
             const at = id => trayOrder.indexOf(id) >>> 0; // not in it: last
             const tray = hidden.map((id, i) => [id, i]).sort(([a, i], [b, j]) => at(a) - at(b) || i - j).map(([id]) => id);
-            return {lists: {left: q.left, buttons: q.buttons, tiles: q.tiles, tray}, sizes: q.sizes};
+            return {lists: {left: q.left, buttons: q.buttons, tiles: q.tiles.filter(here), tray, gone: q.all.filter(id => !here(id))}, sizes: q.sizes};
         },
         layout({lists, sizes}, width) {
             const inner = width - 2 * PAD, rects = {}, decor = [];
@@ -146,12 +164,18 @@ export function quickBoard(app) {
             if (!lists.tray.length)
                 decor.push({x: 0, y: title + 16, w: width, h: 48, r: 18, tone: 0.04}, {text: 'Drag here what you do not need', x: PAD + 8, y: title + 40, w: inner - 16});
             Object.assign(rects, tiles.rects, tray.rects);
-            return {rects, decor, height: Math.ceil(low + 4)};
+            if (!lists.gone.length)
+                return {rects, decor, height: Math.ceil(low + 4)};
+            decor.push({text: 'Not available on this computer', x: PAD, y: low + 22});
+            const gone = flow(lists.gone.map(id => ({id, span: 2})), {x: 0, y: low + 38, width, height: 48, gap: GAP});
+            Object.assign(rects, gone.rects);
+            return {rects, decor, height: Math.ceil(gone.bottom + 4)};
         },
-        sizes: (id, width) => (isButton(id) ? null : {axis: 'x', choices: [['small', 'Small'], ['medium', 'Medium'], ['wide', 'Wide']]
+        sizes: (id, width) => (isButton(id) || !here(id) ? null : {axis: 'x', choices: [['small', 'Small'], ['medium', 'Medium'], ['wide', 'Wide']]
             .map(([value, label]) => ({value, label, extent: tileWidth(SIZES[value], width)}))}),
         draw(face, s, w, h) {
-            const tone = toneOf(face), look = lookOf(model, face.id), button = isButton(face.id), tray = face.zone === 'tray';
+            const tone = toneOf(face), look = lookOf(model, face.id), button = isButton(face.id), gone = face.zone === 'gone', tray = face.zone === 'tray' || gone;
+            const strong = gone ? 0.5 : tray ? 0.75 : 1;
             const disc = button && !tray ? Math.min(w, h) : Math.min(36, h - 14), size = button ? 17 : model.v('quick.iconsize') ?? 18;
             if (!button || tray)
                 frame(face, s, w, h, 18, tone, {fill: tray ? 0.03 : 0.08});
@@ -164,10 +188,10 @@ export function quickBoard(app) {
             s.pop();
             if (on)
                 s.append_border(box, [2, 2, 2, 2], Array(4).fill(tone(0.85)));
-            drawIcon(s, iconFor(face, look.icon, look.usual, size), x + (disc - size) / 2, y + (disc - size) / 2, size, tone(tray ? 0.75 : 1));
+            drawIcon(s, iconFor(face, look.icon, look.usual, size), x + (disc - size) / 2, y + (disc - size) / 2, size, tone(strong));
             if (words > 0.02) {
                 s.push_opacity(words);
-                drawText(face, s, tileName(face.id), x + disc + 9, h / 2, 13, {weight: 600, middle: true, lines: 2, width: Math.max(1, w - x - disc - 19), colour: tone(tray ? 0.75 : 1)});
+                drawText(face, s, tileName(face.id), x + disc + 9, h / 2, 13, {weight: 600, middle: true, lines: 2, width: Math.max(1, w - x - disc - 19), colour: tone(strong)});
                 s.pop();
             }
             if (!button || tray)
@@ -183,7 +207,7 @@ export function quickBoard(app) {
             }
             // saved as the eye reads them, so the list means what is on screen
             const {order} = flow(lists.tiles.map(id => ({id, span: SIZES[sizes[id]]})), {width: 342, height: TILE});
-            return {'quick.tiles': order, 'quick.known': q.all, 'quick.buttonsleft': lists.left, 'quick.buttons': lists.buttons, 'quick.look': look};
+            return {'quick.tiles': weave(q.tiles, order, q.tiles.filter(id => !here(id))), 'quick.known': q.all, 'quick.buttonsleft': lists.left, 'quick.buttons': lists.buttons, 'quick.look': look};
         },
         preview: state => model.preview(state && plan.values(state)),
         commit(label, state) {
@@ -191,7 +215,7 @@ export function quickBoard(app) {
             keep(app, label, plan.values(state));
         },
     };
-    return follow(new Board(plan, 'Your tiles and buttons'), model.stores.control);
+    return follow(new Board(plan, 'Your tiles and buttons'), model.stores.control, model.quickNow);
 }
 
 // ---- the top bar --------------------------------------------------------------------------------------
@@ -417,12 +441,12 @@ function keep(app, label, values) {
     app.history.group(label, () => Object.entries(values).forEach(([id, value]) => app.model.set(id, value)));
 }
 
-function follow(board, store) {
-    let stop = null;
+function follow(board, ...stores) {
+    let stops = [];
     board.connect('realize', () => {
-        stop = store.on(() => board.sync());
+        stops = stores.map(store => store.on(() => board.sync()));
         board.sync();
     });
-    board.connect('unrealize', () => stop?.());
+    board.connect('unrealize', () => stops.splice(0).forEach(stop => stop()));
     return board;
 }

@@ -94,6 +94,9 @@ eq(A.nearestPlace(col, 'x', ['a'], column, 50, 480), {zone: 'a', index: 2}, 'onl
 eq(col, {a: ['x', 'y', 'z'], b: []}, 'trying places changes nothing');
 eq(A.nearestSize([{value: 's', extent: 60}, {value: 'm', extent: 140}], 95).value, 's', 'nearest size');
 ok(A.rubber(500, 0, 300) > 300 && A.rubber(5000, 0, 300) < 330 && A.rubber(120, 0, 300) === 120, 'a pull past the end gives a little');
+eq(A.weave(['a', 'x', 'b', 'c', 'y'], ['c', 'a', 'b'], ['x', 'y']), ['c', 'y', 'a', 'x', 'b'], 'tiles that are not here keep their place');
+eq(A.weave(['x', 'a'], ['a', 'n'], ['x']), ['x', 'a', 'n'], 'also at the start');
+eq(A.weave(['x'], [], ['x']), ['x'], 'and alone');
 const {findIcons} = await import('../src/iconpicker.js');
 eq(findIcons(['media-start-symbolic', 'non-starred-symbolic', 'starred', 'starred-symbolic', 'x-star-symbolic'], 'star', true), ['starred-symbolic', 'x-star-symbolic', 'media-start-symbolic', 'non-starred-symbolic'], 'icon search');
 for (const fps of [30, 60, 144]) {

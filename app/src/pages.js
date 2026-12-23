@@ -12,7 +12,7 @@ import {STATE, isMine} from './shell.js';
 import {allowed, caps, normal} from './keys.js';
 import {PARTS, UUID, partOf} from './model.js';
 import {chooseIcon} from './iconpicker.js';
-import {barBoard, changeLook, isButton, itemName, lookOf, quickBoard, sidebarBoard} from './plans.js';
+import {barBoard, changeLook, isButton, itemName, lookOf, quickBoard, sidebarBoard, whyNot} from './plans.js';
 import {box, button, label, picker, settingRows} from './rows.js';
 import {iconFor} from './stage.js';
 import {CONFIG} from './stores.js';
@@ -178,11 +178,16 @@ function quickArranger(app) {
         const id = board.connect('chosen', () => f());
         return () => board.disconnect(id);
     }};
-    const card = live(box(true, 0, [], {css_classes: ['one']}), [model.stores.control, chosen], into => {
+    const card = live(box(true, 0, [], {css_classes: ['one']}), [model.stores.control, model.quickNow, chosen], into => {
         const id = board.chosen;
         if (!id)
             return;
         const {icon, usual, ownShape} = look(id);
+        if (!isButton(id) && !model.hasTile(id)) {
+            into.append(box(false, 8, [new Gtk.Image({paintable: iconFor(board, icon, usual, 24), pixel_size: 24}), label(itemName(id), 'name', {hexpand: true})]));
+            into.append(label(whyNot(id), 'hint', {margin_top: 8, max_width_chars: 34}));
+            return;
+        }
         into.append(box(false, 8, [new Gtk.Image({paintable: iconFor(board, icon, usual, 24), pixel_size: 24}), label(itemName(id), 'name', {hexpand: true}),
             button('Hide', () => board.putAway(id), {css: 'pill quiet'})]));
         if (!isButton(id))
